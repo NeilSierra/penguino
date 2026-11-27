@@ -241,7 +241,7 @@ export function QuizRunner({
     <div className="flex min-h-screen flex-col justify-between bg-[var(--duo-snow)]">
       {/* Top Focus HUD */}
       <div className="mx-auto w-full max-w-[680px] px-4 pt-5">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-4">
           <button
             type="button"
             onClick={() => {
@@ -255,7 +255,7 @@ export function QuizRunner({
           </button>
 
           {/* Gamified Progress Bar */}
-          <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#E5E5E5] dark:bg-[#2B3F49]">
+          <div className="relative h-4 min-w-0 flex-1 overflow-hidden rounded-full bg-[#E5E5E5] dark:bg-[#2B3F49]">
             <div
               className="relative h-full rounded-full bg-[#58CC02]"
               style={{
@@ -285,11 +285,11 @@ export function QuizRunner({
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
-          <span>
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
+          <span className="truncate">
             Question {currentIndex + 1} of {questions.length}
           </span>
-          <span>{typeLabel}</span>
+          <span className="shrink-0">{typeLabel}</span>
         </div>
       </div>
 
@@ -299,7 +299,7 @@ export function QuizRunner({
           <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] dark:bg-[#1E2E3B] dark:text-[#84D8FF]">
             {typeLabel}
           </span>
-          <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
+          <h2 className="mt-3 break-words font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
             {currentQ.original.question}
           </h2>
         </div>
@@ -375,7 +375,7 @@ export function QuizRunner({
           }`}
         >
           <div className="mx-auto flex max-w-[680px] flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3.5">
+            <div className="flex min-w-0 flex-1 items-start gap-3.5">
               <img
                 src={
                   feedback.isCorrect
@@ -387,15 +387,15 @@ export function QuizRunner({
                 alt="Penguino reaction"
                 className="h-14 w-14 shrink-0 object-contain"
               />
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   {feedback.isCorrect || feedback.score > 0 ? (
-                    <CheckCircle2 className="h-5 w-5 text-[#58A700]" strokeWidth={2.5} />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#58A700]" strokeWidth={2.5} />
                   ) : (
-                    <XCircle className="h-5 w-5 text-[#EA2B2B]" strokeWidth={2.5} />
+                    <XCircle className="h-5 w-5 shrink-0 text-[#EA2B2B]" strokeWidth={2.5} />
                   )}
                   <h3
-                    className={`font-display text-lg font-bold ${
+                    className={`break-words font-display text-lg font-bold ${
                       feedback.isCorrect || feedback.score > 0
                         ? 'text-[#58A700] dark:text-[#89E219]'
                         : 'text-[#EA2B2B] dark:text-[#FF7A7A]'
@@ -412,12 +412,12 @@ export function QuizRunner({
                 </div>
 
                 {!feedback.isCorrect && (
-                  <p className="mt-1 text-sm font-bold text-[#EA2B2B] dark:text-[#FF9E9E]">
+                  <p className="mt-1 break-words text-sm font-bold text-[#EA2B2B] dark:text-[#FF9E9E]">
                     Correct answer: {feedback.correctAnswer}
                   </p>
                 )}
                 {feedback.explanation && (
-                  <p className="mt-0.5 text-xs font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                  <p className="mt-0.5 break-words text-xs font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
                     {feedback.explanation}
                   </p>
                 )}

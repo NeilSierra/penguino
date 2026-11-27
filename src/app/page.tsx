@@ -18,8 +18,7 @@ export default function DashboardPage() {
   const [decks, setDecks] = useState<QuizDeck[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
-    currentStreakDays: 0,
-    lastStudyDate: null,
+    bestStreak: 0,
     quizzesCompleted: 0,
   });
   const [showImporter, setShowImporter] = useState(false);
@@ -52,41 +51,41 @@ export default function DashboardPage() {
     >
       <div className="space-y-8">
         {/* Welcome Hero Banner */}
-        <section className="tactile-card flex flex-col items-center justify-between gap-6 bg-[#E8EDF5]/45 p-6 dark:bg-[#1C2C33] sm:flex-row">
-          <div className="flex items-center gap-5">
+        <section className="tactile-card flex flex-col items-center justify-between gap-5 bg-[#E8EDF5]/45 p-5 dark:bg-[#1C2C33] sm:flex-row sm:p-6">
+          <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
             <img
               src="/images/penguin-waving.png"
               alt="Penguino waving"
               className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24"
             />
-            <div>
-              <h1 className="font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
+            <div className="min-w-0">
+              <h1 className="break-words font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
                 Ready to study?
               </h1>
-              <p className="mt-1 max-w-md text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
-                Generate a quiz with AI, import your CSV, and build your study streak with Penguino.
+              <p className="mt-1 max-w-md break-words text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
+                Generate a quiz with AI, import your CSV, and build your best answer streak with Penguino.
               </p>
             </div>
           </div>
 
-          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row">
+          <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row">
             <button
               type="button"
               onClick={() => {
                 playClick();
                 setShowImporter(true);
               }}
-              className="tactile-btn flex items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
             >
-              <Upload className="h-4 w-4" strokeWidth={2.5} />
+              <Upload className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>Import CSV</span>
             </button>
             <Link
               href="/prompt"
               onClick={() => playClick()}
-              className="tactile-btn flex items-center justify-center gap-2 rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
             >
-              <Sparkles className="h-4 w-4" strokeWidth={2.5} />
+              <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>AI Prompt</span>
             </Link>
           </div>
@@ -129,17 +128,17 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={deck.id}
-                    className="tactile-card flex flex-col justify-between p-5"
+                    className="tactile-card flex min-w-0 flex-col justify-between p-5"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           {deck.isStarter && (
                             <span className="mb-1.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
                               Starter Deck
                             </span>
                           )}
-                          <h3 className="font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
+                          <h3 className="break-words font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
                             {deck.title}
                           </h3>
                         </div>
@@ -148,14 +147,14 @@ export default function DashboardPage() {
                           type="button"
                           onClick={() => handleDelete(deck.id, deck.title)}
                           aria-label={`Delete ${deck.title}`}
-                          className="rounded-lg p-1.5 text-[#AFAFAF] transition-colors hover:bg-[#FFDFE0] hover:text-[#EA2B2B] dark:hover:bg-[#3B191B]"
+                          className="shrink-0 rounded-lg p-1.5 text-[#AFAFAF] transition-colors hover:bg-[#FFDFE0] hover:text-[#EA2B2B] dark:hover:bg-[#3B191B]"
                         >
                           <Trash2 className="h-4 w-4" strokeWidth={2.5} />
                         </button>
                       </div>
 
                       {deck.description && (
-                        <p className="mt-1 line-clamp-2 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
+                        <p className="mt-1 line-clamp-2 break-words text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
                           {deck.description}
                         </p>
                       )}

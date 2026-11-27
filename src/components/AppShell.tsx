@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BookOpen, Flame, Sparkles, Trophy, Upload } from 'lucide-react';
@@ -7,6 +8,7 @@ import type { QuizAttempt, UserStats } from '@/types/quiz';
 import { APP_VERSION } from '@/lib/version';
 import { SoundToggle } from './SoundToggle';
 import { ThemeToggle } from './ThemeToggle';
+import { PatchNotesModal } from './PatchNotesModal';
 import { playClick } from '@/lib/soundEffects';
 
 interface AppShellProps {
@@ -23,6 +25,7 @@ export function AppShell({
   onOpenImporter,
 }: AppShellProps) {
   const pathname = usePathname();
+  const [showPatchNotes, setShowPatchNotes] = useState(false);
 
   const navItems = [
     {
@@ -42,21 +45,37 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--duo-snow)]">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-[#E5E5E5] bg-white px-4 py-3 dark:border-[#2B3F49] dark:bg-[#131F24] lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5" onClick={() => playClick()}>
-          <img
-            src="/images/penguino-logo.png"
-            alt="Penguino"
-            className="h-9 w-9 rounded-xl object-contain"
-          />
-          <span className="font-display text-2xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF]">
-            penguino
-          </span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00] dark:border-[#2B3F49] dark:bg-[#2A2218]">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[#E5E5E5] bg-white px-3 py-3 dark:border-[#2B3F49] dark:bg-[#131F24] sm:px-4 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href="/" className="flex min-w-0 items-center gap-2" onClick={() => playClick()}>
+            <img
+              src="/images/penguino-logo.png"
+              alt="Penguino"
+              className="h-8 w-8 shrink-0 rounded-xl object-contain sm:h-9 sm:w-9"
+            />
+            <span className="truncate font-display text-xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF] sm:text-2xl">
+              penguino
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setShowPatchNotes(true);
+            }}
+            title="View Patch Notes"
+            className="shrink-0 rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#777777] hover:border-[#84D8FF] hover:text-[#1899D6] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:border-[#1CB0F6] dark:hover:text-[#84D8FF]"
+          >
+            {APP_VERSION}
+          </button>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div
+            title="Best Correct Streak"
+            className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00] dark:border-[#2B3F49] dark:bg-[#2A2218]"
+          >
             <Flame className="h-3.5 w-3.5 fill-[#FF9600] text-[#E07B00]" strokeWidth={2.5} />
-            <span>{stats.currentStreakDays}d</span>
+            <span>{stats.bestStreak}</span>
           </div>
           <ThemeToggle compact />
           <SoundToggle compact />
@@ -123,10 +142,17 @@ export function AppShell({
             <ThemeToggle />
             <SoundToggle />
             <div className="flex items-center justify-between px-2 pt-1 text-xs font-bold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
-              <span>Penguino</span>
-              <span className="rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]">
+              <span>Patch Notes</span>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShowPatchNotes(true);
+                }}
+                className="cursor-pointer rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-0.5 text-[#777777] transition-colors hover:border-[#84D8FF] hover:bg-[#DDF4FF] hover:text-[#1899D6] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:border-[#1CB0F6] dark:hover:bg-[#163447] dark:hover:text-[#84D8FF]"
+              >
                 {APP_VERSION}
-              </span>
+              </button>
             </div>
           </div>
         </aside>
@@ -139,28 +165,28 @@ export function AppShell({
         {/* Right Gamification Sidebar (320px) */}
         <aside className="hidden xl:block xl:w-[320px] xl:shrink-0 xl:border-l-2 xl:border-[#E5E5E5] xl:p-6 dark:xl:border-[#2B3F49]">
           <div className="sticky top-6 space-y-5">
-            {/* Streak & Quizzes Done */}
+            {/* Best Streak & Quizzes Done */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="tactile-card flex items-center gap-3 p-3.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE8CC] dark:bg-[#2A2218]">
+              <div className="tactile-card flex min-w-0 items-center gap-3 p-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFE8CC] dark:bg-[#2A2218]">
                   <Flame className="h-5 w-5 fill-[#FF9600] text-[#E07B00]" strokeWidth={2.5} />
                 </div>
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-                    Streak
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Best Streak
                   </div>
                   <div className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                    {stats.currentStreakDays}d
+                    {stats.bestStreak}
                   </div>
                 </div>
               </div>
 
-              <div className="tactile-card flex items-center gap-3 p-3.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8EDF5] dark:bg-[#1E2E3B]">
+              <div className="tactile-card flex min-w-0 items-center gap-3 p-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8EDF5] dark:bg-[#1E2E3B]">
                   <Trophy className="h-5 w-5 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
                 </div>
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
                     Quizzes
                   </div>
                   <div className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
@@ -246,6 +272,10 @@ export function AppShell({
           </button>
         )}
       </nav>
+
+      {showPatchNotes && (
+        <PatchNotesModal onClose={() => setShowPatchNotes(false)} />
+      )}
     </div>
   );
 }

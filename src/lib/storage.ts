@@ -92,43 +92,28 @@ export function saveAttempt(attempt: QuizAttempt): void {
 }
 
 const DEFAULT_STATS: UserStats = {
-  currentStreakDays: 0,
-  lastStudyDate: null,
+  bestStreak: 0,
   quizzesCompleted: 0,
 };
 
 export function getUserStats(): UserStats {
   if (!isBrowser()) return DEFAULT_STATS;
-  return safeParse<UserStats>(window.localStorage.getItem(KEYS.STATS), DEFAULT_STATS);
+  const parsed = safeParse<Partial<UserStats>>(
+    window.localStorage.getItem(KEYS.STATS),
+    DEFAULT_STATS
+  );
+  return {
+    bestStreak: typeof parsed.bestStreak === 'number' ? parsed.bestStreak : 0,
+    quizzesCompleted:
+      typeof parsed.quizzesCompleted === 'number' ? parsed.quizzesCompleted : 0,
+  };
 }
 
-function getLocalDateKey(date: Date = new Date()): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function recordStudySession(): UserStats {
+export function recordStudySession(attemptMaxStreak: number = 0): UserStats {
   if (!isBrowser()) return DEFAULT_STATS;
   const current = getUserStats();
-  const today = getLocalDateKey();
-  const yesterdayDate = new Date();
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = getLocalDateKey(yesterdayDate);
-
-  let nextStreak = current.currentStreakDays;
-  if (current.lastStudyDate === today) {
-    nextStreak = Math.max(1, current.currentStreakDays);
-  } else if (current.lastStudyDate === yesterday) {
-    nextStreak = current.currentStreakDays + 1;
-  } else {
-    nextStreak = 1;
-  }
-
   const updated: UserStats = {
-    currentStreakDays: nextStreak,
-    lastStudyDate: today,
+    bestStreak: Math.max(current.bestStreak, attemptMaxStreak),
     quizzesCompleted: current.quizzesCompleted + 1,
   };
   window.localStorage.setItem(KEYS.STATS, JSON.stringify(updated));

@@ -79,7 +79,7 @@ export function MultipleChoiceCard({
             >
               {idx + 1}
             </span>
-            <span className="flex-1 leading-snug">{choice}</span>
+            <span className="min-w-0 flex-1 break-words leading-snug">{choice}</span>
           </button>
         );
       })}

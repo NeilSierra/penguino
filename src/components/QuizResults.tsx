@@ -68,33 +68,33 @@ export function QuizResults({
         </p>
 
         {/* Stat Pills */}
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
-              <Trophy className="h-4 w-4 text-[#58CC02]" />
-              <span>Score</span>
+        <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="min-w-0 rounded-2xl border-2 border-[#E5E5E5] bg-white p-2.5 dark:border-[#2B3F49] dark:bg-[#1C2C33] sm:p-3">
+            <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC] sm:text-xs">
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-[#58CC02] sm:h-4 sm:w-4" />
+              <span className="truncate">Score</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+            <div className="mt-1 font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-2xl">
               {attempt.scorePercent}%
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
-              <CheckCircle2 className="h-4 w-4 text-[#1CB0F6]" />
-              <span>Correct</span>
+          <div className="min-w-0 rounded-2xl border-2 border-[#E5E5E5] bg-white p-2.5 dark:border-[#2B3F49] dark:bg-[#1C2C33] sm:p-3">
+            <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC] sm:text-xs">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#1CB0F6] sm:h-4 sm:w-4" />
+              <span className="truncate">Correct</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#1899D6] dark:text-[#84D8FF]">
+            <div className="mt-1 font-display text-xl font-bold text-[#1899D6] dark:text-[#84D8FF] sm:text-2xl">
               {attempt.earnedPoints}/{attempt.totalPoints}
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
-              <Flame className="h-4 w-4 fill-[#FF9600] text-[#E07B00]" />
-              <span>Best Streak</span>
+          <div className="min-w-0 rounded-2xl border-2 border-[#E5E5E5] bg-white p-2.5 dark:border-[#2B3F49] dark:bg-[#1C2C33] sm:p-3">
+            <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC] sm:text-xs">
+              <Flame className="h-3.5 w-3.5 shrink-0 fill-[#FF9600] text-[#E07B00] sm:h-4 sm:w-4" />
+              <span className="truncate">Best Streak</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9600]">
+            <div className="mt-1 font-display text-xl font-bold text-[#E07B00] dark:text-[#FF9600] sm:text-2xl">
               {attempt.maxStreak}
             </div>
           </div>
@@ -111,7 +111,7 @@ export function QuizResults({
               }}
               className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
             >
-              <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
+              <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>Retry Wrong ({wrongCount})</span>
             </button>
           )}
@@ -124,16 +124,16 @@ export function QuizResults({
             }}
             className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
           >
-            <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
+            <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
             <span>Play Again</span>
           </button>
 
           <Link
             href="/"
             onClick={() => playClick()}
-            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49]"
+            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]"
           >
-            <Home className="h-4 w-4" strokeWidth={2.5} />
+            <Home className="h-4 w-4 shrink-0" strokeWidth={2.5} />
             <span>Dashboard</span>
           </Link>
         </div>
@@ -163,7 +163,7 @@ export function QuizResults({
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-base font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                <p className="min-w-0 flex-1 break-words text-base font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                   <span className="mr-2 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
                     #{idx + 1}
                   </span>
@@ -182,7 +182,7 @@ export function QuizResults({
               </div>
 
               <div className="mt-2.5 space-y-1 text-sm">
-                <p className="font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                <p className="break-words font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
                   <span className="text-[#777777] dark:text-[#9BB0BC]">Your answer: </span>
                   <span
                     className={
@@ -195,7 +195,7 @@ export function QuizResults({
                   </span>
                 </p>
                 {!res.isCorrect && (
-                  <p className="font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                  <p className="break-words font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
                     <span className="text-[#777777] dark:text-[#9BB0BC]">Correct answer: </span>
                     <span className="font-bold text-[#58A700] dark:text-[#89E219]">
                       {res.correctAnswer}
@@ -203,7 +203,7 @@ export function QuizResults({
                   </p>
                 )}
                 {res.explanation && (
-                  <p className="pt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
+                  <p className="break-words pt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
                     {res.explanation}
                   </p>
                 )}

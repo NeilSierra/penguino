@@ -187,7 +187,7 @@ export function PromptBuilder() {
               className={`tactile-btn rounded-xl border-2 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
                 !isCustomCount && questionCount === 'max'
                   ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
-                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
               }`}
             >
               Max Possible
@@ -201,7 +201,7 @@ export function PromptBuilder() {
                 className={`tactile-btn rounded-xl border-2 px-4 py-2 text-sm font-extrabold transition-colors ${
                   !isCustomCount && questionCount === preset
                     ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
-                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
                 }`}
               >
                 {preset}
@@ -254,7 +254,7 @@ export function PromptBuilder() {
                   className={`tactile-btn flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
                     active
                       ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_2px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_2px_0_#58A700]'
-                      : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                      : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
                   }`}
                 >
                   <span
@@ -309,7 +309,7 @@ export function PromptBuilder() {
             <button
               type="button"
               onClick={handleReset}
-              className="tactile-btn flex items-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49]"
+              className="tactile-btn flex items-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49]"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
               <span>Reset</span>
@@ -356,7 +356,7 @@ export function PromptBuilder() {
         <p className="mb-4 text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
           Copy the prompt above, open your favorite chatbot below, and attach your lecture notes or PPT.
         </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
           {CHATBOT_LINKS.map((bot) => (
             <a
               key={bot.name}
@@ -364,10 +364,10 @@ export function PromptBuilder() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => playClick()}
-              className={`tactile-btn flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-extrabold uppercase tracking-[0.04em] ${bot.accent}`}
+              className={`tactile-btn flex min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-3 text-xs font-extrabold uppercase tracking-[0.04em] sm:px-4 sm:text-sm ${bot.accent}`}
             >
-              <span>{bot.name}</span>
-              <ExternalLink className="h-4 w-4" strokeWidth={2.5} />
+              <span className="truncate">{bot.name}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" strokeWidth={2.5} />
             </a>
           ))}
         </div>

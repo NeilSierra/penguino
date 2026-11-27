@@ -2,7 +2,16 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckSquare, Flame, Heart, Play, Shuffle, ShieldCheck, Zap } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckSquare,
+  Flame,
+  Heart,
+  Play,
+  ShieldCheck,
+  Shuffle,
+  Zap,
+} from 'lucide-react';
 import type {
   CheckingMode,
   FormatConversion,
@@ -31,19 +40,19 @@ const MODE_OPTIONS: {
     title: 'Check Immediately',
     desc: 'Instant feedback, sound, and explanation after each question.',
     icon: Zap,
-    color: 'text-[#1899D6]',
+    color: 'text-[#1899D6] dark:text-[#84D8FF]',
   },
   {
     id: 'end',
     title: 'Check at the End',
     desc: 'Exam mode — no hints until you finish all questions.',
     icon: CheckSquare,
-    color: 'text-[#3F5783]',
+    color: 'text-[#3F5783] dark:text-[#84D8FF]',
   },
   {
     id: 'gamified',
     title: 'Gamified (Lives)',
-    desc: '3 or 5 hearts + combo XP multipliers. 0 hearts = Game Over!',
+    desc: '3 or 5 hearts + combo streaks. 0 hearts = Game Over!',
     icon: Heart,
     color: 'text-[#FF4B4B]',
   },
@@ -91,27 +100,27 @@ export function QuizLobby({
       <Link
         href="/"
         onClick={() => playClick()}
-        className="mb-5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.05em] text-[#777777] hover:text-[#3F5783]"
+        className="mb-5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.05em] text-[#777777] hover:text-[#3F5783] dark:text-[#9BB0BC] dark:hover:text-[#84D8FF]"
       >
         <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
         <span>Back to Decks</span>
       </Link>
 
       {/* Deck Hero */}
-      <div className="tactile-card mb-6 flex items-center gap-5 p-5 sm:p-6">
+      <div className="tactile-card mb-6 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:gap-5 sm:p-6 sm:text-left">
         <img
           src="/images/penguin-standing.png"
           alt="Penguino ready"
           className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24"
         />
-        <div className="min-w-0">
-          <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-0.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783]">
+        <div className="min-w-0 w-full">
+          <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-0.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] dark:bg-[#1E2E3B] dark:text-[#84D8FF]">
             Pre-Quiz Lobby
           </span>
-          <h1 className="mt-1.5 font-display text-2xl font-bold text-[#3F5783] sm:text-3xl">
+          <h1 className="mt-1.5 break-words font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
             {deck.title}
           </h1>
-          <p className="mt-1 text-sm font-semibold text-[#777777]">
+          <p className="mt-1 text-sm font-semibold text-[#777777] dark:text-[#9BB0BC]">
             {deck.questions.length} total questions · {activeQuestionCount} selected
           </p>
         </div>
@@ -119,8 +128,8 @@ export function QuizLobby({
 
       <div className="space-y-6">
         {/* 1. Checking Mode */}
-        <section className="tactile-card p-5">
-          <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B]">
+        <section className="tactile-card p-4 sm:p-5">
+          <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
             1. Checking Mode
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -135,17 +144,17 @@ export function QuizLobby({
                     playClick();
                     onChangeConfig({ ...config, checkingMode: mode.id });
                   }}
-                  className={`tactile-btn flex flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
+                  className={`tactile-btn flex min-w-0 flex-col items-start rounded-2xl border-2 p-4 text-left transition-colors ${
                     selected
-                      ? 'border-[#84D8FF] bg-[#DDF4FF] shadow-[0_3px_0_#84D8FF]'
-                      : 'border-[#E5E5E5] bg-white shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7]'
+                      ? 'border-[#84D8FF] bg-[#DDF4FF] shadow-[0_3px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:shadow-[0_3px_0_#1CB0F6]'
+                      : 'border-[#E5E5E5] bg-white shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]'
                   }`}
                 >
-                  <Icon className={`mb-2 h-6 w-6 ${mode.color}`} strokeWidth={2.5} />
-                  <span className="font-display text-base font-bold text-[#4B4B4B]">
+                  <Icon className={`mb-2 h-6 w-6 shrink-0 ${mode.color}`} strokeWidth={2.5} />
+                  <span className="break-words font-display text-base font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                     {mode.title}
                   </span>
-                  <span className="mt-1 text-xs font-medium leading-snug text-[#777777]">
+                  <span className="mt-1 break-words text-xs font-medium leading-snug text-[#777777] dark:text-[#9BB0BC]">
                     {mode.desc}
                   </span>
                 </button>
@@ -154,9 +163,9 @@ export function QuizLobby({
           </div>
 
           {config.checkingMode === 'gamified' && (
-            <div className="mt-4 flex items-center justify-between rounded-xl border-2 border-[#FFDFE0] bg-[#FFDFE0]/50 px-4 py-3">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#EA2B2B]">
-                <Heart className="h-4 w-4 fill-[#FF4B4B] text-[#FF4B4B]" />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#FFDFE0] bg-[#FFDFE0]/50 px-4 py-3 dark:border-[#5C2426] dark:bg-[#3B191B]/70">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#EA2B2B] dark:text-[#FF7A7A]">
+                <Heart className="h-4 w-4 shrink-0 fill-[#FF4B4B] text-[#FF4B4B]" />
                 <span>Starting Lives</span>
               </div>
               <div className="flex gap-2">
@@ -171,7 +180,7 @@ export function QuizLobby({
                     className={`rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase ${
                       config.livesCount === lives
                         ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white'
-                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B]'
+                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
                     }`}
                   >
                     {lives} Hearts
@@ -183,9 +192,9 @@ export function QuizLobby({
         </section>
 
         {/* 2. Question Types & Format Conversion */}
-        <section className="tactile-card space-y-5 p-5">
+        <section className="tactile-card space-y-5 p-4 sm:p-5">
           <div>
-            <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B]">
+            <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               2. Question Types
             </h2>
             <div className="grid gap-2.5 sm:grid-cols-3">
@@ -204,16 +213,16 @@ export function QuizLobby({
                     type="button"
                     disabled={count === 0}
                     onClick={() => toggleType(item.id)}
-                    className={`flex items-center justify-between rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
+                    className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
                       count === 0
-                        ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F7F7F7] text-[#AFAFAF]'
+                        ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F7F7F7] text-[#AFAFAF] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#637985]'
                         : checked
-                        ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700]'
-                        : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7]'
+                        ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                        : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
                     }`}
                   >
-                    <span>{item.label}</span>
-                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-extrabold">
+                    <span className="min-w-0 truncate">{item.label}</span>
+                    <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs font-extrabold dark:bg-[#131F24]/80">
                       {count}
                     </span>
                   </button>
@@ -223,7 +232,7 @@ export function QuizLobby({
           </div>
 
           <div>
-            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777]">
+            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
               Format Conversion (MC ↔ Identification)
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -237,10 +246,10 @@ export function QuizLobby({
                       playClick();
                       onChangeConfig({ ...config, formatConversion: opt.id });
                     }}
-                    className={`rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-colors ${
+                    className={`min-w-0 break-words rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-colors ${
                       active
-                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]'
-                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] hover:bg-[#F7F7F7]'
+                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:hover:bg-[#243740]'
                     }`}
                   >
                     {opt.label}
@@ -252,8 +261,8 @@ export function QuizLobby({
         </section>
 
         {/* 3. Additional Toggles */}
-        <section className="tactile-card p-5">
-          <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B]">
+        <section className="tactile-card p-4 sm:p-5">
+          <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
             3. Quiz Options
           </h2>
           <div className="space-y-2.5">
@@ -284,19 +293,22 @@ export function QuizLobby({
                     playClick();
                     onChangeConfig({ ...config, [toggle.key]: !enabled });
                   }}
-                  className="flex w-full items-center justify-between rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7]"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
                 >
-                  <div className="flex items-center gap-3">
-                    <Icon className="h-5 w-5 text-[#3F5783]" strokeWidth={2.3} />
-                    <span className="text-sm font-bold text-[#4B4B4B]">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Icon
+                      className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
+                      strokeWidth={2.3}
+                    />
+                    <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                       {toggle.label}
                     </span>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-0.5 text-xs font-extrabold uppercase ${
+                    className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-extrabold uppercase ${
                       enabled
                         ? 'bg-[#58CC02] text-white'
-                        : 'bg-[#E5E5E5] text-[#777777]'
+                        : 'bg-[#E5E5E5] text-[#777777] dark:bg-[#2B3F49] dark:text-[#9BB0BC]'
                     }`}
                   >
                     {enabled ? 'On' : 'Off'}

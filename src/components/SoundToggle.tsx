@@ -16,12 +16,12 @@ export function SoundToggle({ compact = false }: SoundToggleProps) {
       onClick={toggleMute}
       aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
       title={muted ? 'Sound Off — Click to unmute' : 'Sound On — Click to mute'}
-      className={`tactile-btn flex items-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white font-bold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] ${
+      className={`tactile-btn flex items-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white font-bold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] ${
         compact ? 'px-3 py-2 text-xs' : 'w-full px-4 py-2.5 text-sm'
       }`}
     >
       {muted ? (
-        <VolumeX className="h-5 w-5 text-[#AFAFAF]" strokeWidth={2.5} />
+        <VolumeX className="h-5 w-5 text-[#AFAFAF] dark:text-[#637985]" strokeWidth={2.5} />
       ) : (
         <Volume2 className="h-5 w-5 text-[#1CB0F6]" strokeWidth={2.5} />
       )}

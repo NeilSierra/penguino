@@ -108,7 +108,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
               onClose();
             }}
             aria-label="Close importer"
-            className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]"
+            className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]"
           >
             <X className="h-5 w-5" strokeWidth={2.5} />
           </button>
@@ -143,7 +143,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-extrabold uppercase tracking-[0.04em] transition-colors ${
               tab === 'upload'
                 ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
+                : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
             }`}
           >
             <Upload className="h-4 w-4" strokeWidth={2.5} />
@@ -158,7 +158,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-extrabold uppercase tracking-[0.04em] transition-colors ${
               tab === 'paste'
                 ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
+                : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
             }`}
           >
             <ClipboardPaste className="h-4 w-4" strokeWidth={2.5} />
@@ -183,15 +183,15 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             onClick={() => fileInputRef.current?.click()}
             className={`mb-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${
               isDragging
-                ? 'border-[#1CB0F6] bg-[#DDF4FF]'
-                : 'border-[#AFAFAF] bg-[#F7F7F7] hover:border-[#1CB0F6] hover:bg-[#DDF4FF]/40'
+                ? 'border-[#1CB0F6] bg-[#DDF4FF] dark:bg-[#163447]'
+                : 'border-[#AFAFAF] bg-[#F7F7F7] hover:border-[#1CB0F6] hover:bg-[#DDF4FF]/40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:border-[#1CB0F6] dark:hover:bg-[#163447]/60'
             }`}
           >
-            <FileSpreadsheet className="mb-3 h-10 w-10 text-[#3F5783]" strokeWidth={2.2} />
-            <p className="font-display text-lg font-bold text-[#4B4B4B]">
+            <FileSpreadsheet className="mb-3 h-10 w-10 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.2} />
+            <p className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               Drop your .csv file here, or click to browse
             </p>
-            <p className="mt-1 text-xs font-semibold text-[#777777]">
+            <p className="mt-1 text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
               Supports UTF-8 CSV with headers: type, question, answer, distractor_1..3, explanation
             </p>
             <input
@@ -213,7 +213,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="raw-csv-input"
-                className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B]"
+                className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
               >
                 Raw CSV Content {fileName ? `(${fileName})` : ''}
               </label>
@@ -235,14 +235,14 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
               value={rawCsv}
               onChange={(e) => setRawCsv(e.target.value)}
               placeholder={`type,question,answer,distractor_1,distractor_2,distractor_3,explanation\nmultiple_choice,"...",...`}
-              className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3 font-mono text-xs text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white"
+              className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3 font-mono text-xs text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
             />
           </div>
         )}
 
         {/* Validation Preview */}
         {parseResult && (
-          <div className="mb-5 space-y-3 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4">
+          <div className="mb-5 space-y-3 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {canSave ? (
@@ -250,27 +250,27 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
                 ) : (
                   <AlertTriangle className="h-5 w-5 text-[#FF4B4B]" strokeWidth={2.5} />
                 )}
-                <span className="font-display text-base font-bold text-[#4B4B4B]">
+                <span className="font-display text-base font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                   {parseResult.validQuestions.length} Valid Question
                   {parseResult.validQuestions.length === 1 ? '' : 's'} Found
                 </span>
               </div>
 
               <div className="flex flex-wrap gap-1.5 text-xs font-extrabold uppercase">
-                <span className="rounded-full bg-[#DDF4FF] px-2.5 py-0.5 text-[#1899D6]">
+                <span className="rounded-full bg-[#DDF4FF] px-2.5 py-0.5 text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
                   {typeCounts.mc} MC
                 </span>
-                <span className="rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[#E5A400]">
+                <span className="rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[#E5A400] dark:bg-[#2A2218]">
                   {typeCounts.id} ID
                 </span>
-                <span className="rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-[#A559D9]">
+                <span className="rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-[#A559D9] dark:bg-[#281A36] dark:text-[#CE82FF]">
                   {typeCounts.en} Enum
                 </span>
               </div>
             </div>
 
             {parseResult.errors.length > 0 && (
-              <div className="flex items-start gap-3 rounded-xl border-2 border-[#FF4B4B] bg-[#FFDFE0] p-3 text-xs font-semibold text-[#EA2B2B]">
+              <div className="flex items-start gap-3 rounded-xl border-2 border-[#FF4B4B] bg-[#FFDFE0] p-3 text-xs font-semibold text-[#EA2B2B] dark:bg-[#3B191B] dark:text-[#FF7A7A]">
                 <img
                   src="/images/penguin-confused.png"
                   alt="Confused Penguino"
@@ -288,7 +288,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             )}
 
             {parseResult.warnings.length > 0 && (
-              <div className="rounded-xl border-2 border-[#FFC800] bg-[#FFF5CC] p-3 text-xs font-semibold text-[#946800]">
+              <div className="rounded-xl border-2 border-[#FFC800] bg-[#FFF5CC] p-3 text-xs font-semibold text-[#946800] dark:bg-[#2A2218] dark:text-[#FFC800]">
                 <ul className="list-disc space-y-1 pl-4">
                   {parseResult.warnings.slice(0, 3).map((w, i) => (
                     <li key={i}>{w}</li>
@@ -305,7 +305,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             type="button"
             disabled={!canSave}
             onClick={() => handleSave(false)}
-            className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7]"
+            className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]"
           >
             Save to Library
           </button>

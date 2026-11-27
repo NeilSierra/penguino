@@ -77,7 +77,6 @@ export interface QuizAttempt {
 }
 
 export interface UserStats {
-  currentStreakDays: number;
-  lastStudyDate: string | null;
+  bestStreak: number;
   quizzesCompleted: number;
 }
