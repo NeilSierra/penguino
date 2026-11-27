@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import type { Question } from '@/types/quiz';
+import { transformQuestions } from '../quizTransformer';
+
+const SAMPLE_QUESTIONS: Question[] = [
+  {
+    id: '1',
+    type: 'multiple_choice',
+    question: 'MC Question',
+    answer: 'A',
+    distractor_1: 'B',
+    distractor_2: 'C',
+    distractor_3: 'D',
+    explanation: '',
+    canConvertToMc: true,
+  },
+  {
+    id: '2',
+    type: 'identification',
+    question: 'ID Question with distractors',
+    answer: 'CPU | Central Processing Unit',
+    distractor_1: 'RAM',
+    distractor_2: 'GPU',
+    distractor_3: 'SSD',
+    explanation: '',
+    canConvertToMc: true,
+  },
+  {
+    id: '3',
+    type: 'identification',
+    question: 'ID Question without distractors',
+    answer: 'HTTP',
+    distractor_1: '',
+    distractor_2: '',
+    distractor_3: '',
+    explanation: '',
+    canConvertToMc: false,
+  },
+  {
+    id: '4',
+    type: 'enumeration',
+    question: 'Enum Question',
+    answer: 'Red | Green | Blue',
+    distractor_1: '',
+    distractor_2: '',
+    distractor_3: '',
+    explanation: '',
+    canConvertToMc: false,
+  },
+];
+
+describe('transformQuestions', () => {
+  it('filters by includedTypes', () => {
+    const res = transformQuestions(SAMPLE_QUESTIONS, {
+      includedTypes: ['multiple_choice', 'enumeration'],
+      formatConversion: 'original',
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+    expect(res).toHaveLength(2);
+    expect(res.map((r) => r.original.id)).toEqual(['1', '4']);
+  });
+
+  it('converts eligible identification to multiple_choice in all_mc mode', () => {
+    const res = transformQuestions(SAMPLE_QUESTIONS, {
+      includedTypes: ['multiple_choice', 'identification'],
+      formatConversion: 'all_mc',
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+
+    expect(res[0].effectiveType).toBe('multiple_choice');
+    expect(res[1].effectiveType).toBe('multiple_choice');
+    expect(res[1].choices).toEqual(['CPU', 'RAM', 'GPU', 'SSD']);
+    // Question 3 lacks distractors so it must remain identification
+    expect(res[2].effectiveType).toBe('identification');
+  });
+
+  it('converts multiple_choice to identification in all_id mode', () => {
+    const res = transformQuestions(SAMPLE_QUESTIONS, {
+      includedTypes: ['multiple_choice', 'identification', 'enumeration'],
+      formatConversion: 'all_id',
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+
+    expect(res[0].effectiveType).toBe('identification');
+    expect(res[0].choices).toEqual([]);
+    expect(res[3].effectiveType).toBe('enumeration');
+    expect(res[3].enumerationCount).toBe(3);
+  });
+});

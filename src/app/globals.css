@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+:root {
+  /* Brand */
+  --brand-primary: #3f5783;
+  --brand-primary-dark: #2c3e60;
+  --brand-primary-tint: #e8edf5;
+
+  --brand-accent: #ff9428;
+  --brand-accent-dark: #d9730d;
+  --brand-accent-tint: #fff0df;
+
+  /* Semantic Success (Feather Green) */
+  --duo-green: #58cc02;
+  --duo-green-dark: #58a700;
+  --duo-green-light: #89e219;
+  --duo-green-tint: #d7ffb8;
+
+  /* Neutrals */
+  --duo-snow: #ffffff;
+  --duo-polar: #f7f7f7;
+  --duo-swan: #e5e5e5;
+  --duo-hare: #afafaf;
+  --duo-wolf: #777777;
+  --duo-eel: #4b4b4b;
+
+  /* Semantic & Gamification */
+  --duo-blue: #1cb0f6;
+  --duo-blue-dark: #1899d6;
+  --duo-blue-tint: #ddf4ff;
+
+  --duo-red: #ff4b4b;
+  --duo-red-dark: #ea2b2b;
+  --duo-red-tint: #ffdfe0;
+
+  --duo-yellow: #ffc800;
+  --duo-yellow-dark: #e5a400;
+  --duo-yellow-tint: #fff5cc;
+
+  --duo-orange: #ff9600;
+  --duo-orange-dark: #e07b00;
+  --duo-orange-tint: #ffe8cc;
+
+  --duo-purple: #ce82ff;
+  --duo-purple-dark: #a559d9;
+  --duo-purple-tint: #f3e5ff;
+
+  --duo-navy: #042c60;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+body {
+  background-color: var(--duo-snow);
+  color: var(--duo-eel);
+  font-family: var(--font-body), 'Nunito', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), 'Fredoka', sans-serif;
+}
+
+/* Tactile 3D Button Physics */
+.tactile-btn {
+  transition: transform 100ms ease-out, box-shadow 100ms ease-out, filter 100ms ease-out;
+  cursor: pointer;
+}
+
+.tactile-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: none !important;
+}
+
+.tactile-btn:disabled {
+  background-color: var(--duo-swan) !important;
+  color: var(--duo-hare) !important;
+  border-color: var(--duo-swan) !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* Tactile Card */
+.tactile-card {
+  background: var(--duo-snow);
+  border: 2px solid var(--duo-swan);
+  box-shadow: 0 3px 0 var(--duo-swan);
+  border-radius: var(--radius-lg);
+}
+
+/* Animations */
+@keyframes shake-horizontal {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes float-up {
+  0% { transform: translateY(6px); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-18px); opacity: 0; }
+}
+
+.animate-shake {
+  animation: shake-horizontal 250ms ease-in-out;
+}
+
+.animate-pop {
+  animation: pop-in 260ms var(--ease-spring);
+}
+
+.animate-float-up {
+  animation: float-up 850ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-pop,
+  .animate-float-up {
+    animation: none !important;
+  }
+  .tactile-btn {
+    transition: none !important;
+  }
+}

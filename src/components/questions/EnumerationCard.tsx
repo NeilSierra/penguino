@@ -1,0 +1,69 @@
+'use client';
+
+import React from 'react';
+
+interface EnumerationCardProps {
+  values: string[];
+  onChange: (index: number, value: string) => void;
+  onSubmit: () => void;
+  strictMode: boolean;
+  disabled?: boolean;
+  matchedItems?: boolean[] | null;
+}
+
+export function EnumerationCard({
+  values,
+  onChange,
+  onSubmit,
+  strictMode,
+  disabled = false,
+  matchedItems = null,
+}: EnumerationCardProps) {
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2.5">
+        {values.map((val, idx) => {
+          const matched = matchedItems ? matchedItems[idx] : null;
+          let inputClass =
+            'border-[#E5E5E5] bg-[#F7F7F7] text-[#4B4B4B] focus:border-[#1CB0F6] focus:bg-white';
+          if (matched === true) {
+            inputClass = 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700]';
+          } else if (matched === false) {
+            inputClass = 'border-[#FF4B4B] bg-[#FFDFE0] text-[#EA2B2B]';
+          }
+
+          return (
+            <div key={idx} className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-sm font-extrabold text-[#777777]">
+                {idx + 1}
+              </span>
+              <input
+                type="text"
+                value={val}
+                disabled={disabled}
+                onChange={(e) => onChange(idx, e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' &&
+                    idx === values.length - 1 &&
+                    values.some((v) => v.trim()) &&
+                    !disabled
+                  ) {
+                    e.preventDefault();
+                    onSubmit();
+                  }
+                }}
+                placeholder={`Item ${idx + 1}`}
+                className={`w-full rounded-2xl border-2 px-4 py-3 text-base font-bold outline-none transition-colors ${inputClass}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777]">
+        Any order accepted · Partial credit enabled ·{' '}
+        {strictMode ? 'Strict spelling' : 'Lenient spelling'}
+      </p>
+    </div>
+  );
+}
