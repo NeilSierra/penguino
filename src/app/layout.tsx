@@ -17,9 +17,13 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: 'Penguino — Gamified CSV Quiz & Reviewer',
+  title: 'Penguino - Review, Quiz & Learn',
   description:
     'Turn AI-generated or custom CSVs into playful, gamified study sessions with instant feedback, streaks, and sound effects.',
+  icons: {
+    icon: '/images/penguino-logo.png',
+    apple: '/images/penguino-logo.png',
+  },
 };
 
 export default function RootLayout({
