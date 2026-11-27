@@ -64,7 +64,7 @@ export function AppShell({
       </header>
 
       {/* Desktop 3-Column Layout */}
-      <div className="mx-auto flex max-w-[1360px] flex-col lg:flex-row">
+      <div className="flex min-h-screen w-full flex-col lg:flex-row">
         {/* Left Navigation Rail (240px) */}
         <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[240px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r-2 lg:border-[#E5E5E5] lg:bg-white lg:p-5 dark:lg:border-[#2B3F49] dark:lg:bg-[#131F24]">
           <div className="space-y-6">
@@ -133,7 +133,7 @@ export function AppShell({
 
         {/* Center Content Canvas */}
         <main className="min-w-0 flex-1 px-4 py-6 pb-24 sm:px-8 lg:py-8 lg:pb-12">
-          {children}
+          <div className="mx-auto w-full max-w-4xl">{children}</div>
         </main>
 
         {/* Right Gamification Sidebar (320px) */}

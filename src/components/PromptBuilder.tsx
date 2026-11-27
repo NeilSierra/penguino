@@ -1,28 +1,55 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, FileUp, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, Copy, ExternalLink, FileUp, RotateCcw } from 'lucide-react';
 import {
   DEFAULT_MASTER_PROMPT,
-  TYPE_MIX_SHORT_LABELS,
+  QUESTION_TYPE_LABELS,
   buildPrompt,
-  type TypeMixOption,
 } from '@/lib/defaultPrompt';
 import { getSavedPrompt, resetPrompt, savePrompt } from '@/lib/storage';
 import { playClick, playCorrect } from '@/lib/soundEffects';
+import type { QuestionType } from '@/types/quiz';
 
-const TYPE_MIX_OPTIONS: TypeMixOption[] = [
-  'balanced',
-  'mostly_mc',
-  'mostly_id',
-  'include_enum',
-  'mc_only',
+const ALL_TYPES: QuestionType[] = [
+  'multiple_choice',
+  'identification',
+  'enumeration',
+];
+
+const CHATBOT_LINKS = [
+  {
+    name: 'Gemini',
+    url: 'https://gemini.google.com/app',
+    accent:
+      'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_3px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#1CB0F6]',
+  },
+  {
+    name: 'Claude',
+    url: 'https://claude.ai/new',
+    accent:
+      'border-[#FF9428] bg-[#FFF0DF] text-[#D9730D] shadow-[0_3px_0_#FF9428] dark:border-[#FF9428] dark:bg-[#2A2014] dark:text-[#FF9428] dark:shadow-[0_3px_0_#D9730D]',
+  },
+  {
+    name: 'ChatGPT',
+    url: 'https://chatgpt.com/',
+    accent:
+      'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_3px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_3px_0_#58A700]',
+  },
+  {
+    name: 'DeepSeek',
+    url: 'https://chat.deepseek.com/',
+    accent:
+      'border-[#CE82FF] bg-[#F3E5FF] text-[#A559D9] shadow-[0_3px_0_#CE82FF] dark:border-[#A559D9] dark:bg-[#281A36] dark:text-[#CE82FF] dark:shadow-[0_3px_0_#A559D9]',
+  },
 ];
 
 export function PromptBuilder() {
   const [topicOrNotes, setTopicOrNotes] = useState('');
-  const [questionCount, setQuestionCount] = useState<number>(15);
-  const [typeMix, setTypeMix] = useState<TypeMixOption>('balanced');
+  const [questionCount, setQuestionCount] = useState<number | 'max'>('max');
+  const [customCount, setCustomCount] = useState<string>('25');
+  const [isCustomCount, setIsCustomCount] = useState(false);
+  const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
   const [promptText, setPromptText] = useState(DEFAULT_MASTER_PROMPT);
   const [customEdited, setCustomEdited] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -36,33 +63,64 @@ export function PromptBuilder() {
       setPromptText(
         buildPrompt({
           template: DEFAULT_MASTER_PROMPT,
-          count: 15,
-          typeMix: 'balanced',
+          count: 'max',
+          selectedTypes: ALL_TYPES,
           topicOrNotes: '',
         })
       );
     }
   }, []);
 
-  const handleControlChange = (
+  const syncPrompt = (
     nextTopic: string,
-    nextCount: number,
-    nextMix: TypeMixOption
+    nextCount: number | 'max',
+    nextTypes: QuestionType[]
   ) => {
-    setTopicOrNotes(nextTopic);
-    setQuestionCount(nextCount);
-    setTypeMix(nextMix);
-
     if (!customEdited) {
       const updated = buildPrompt({
         template: DEFAULT_MASTER_PROMPT,
         count: nextCount,
-        typeMix: nextMix,
+        selectedTypes: nextTypes,
         topicOrNotes: nextTopic,
       });
       setPromptText(updated);
       savePrompt(updated);
     }
+  };
+
+  const handleToggleType = (type: QuestionType) => {
+    playClick();
+    const exists = selectedTypes.includes(type);
+    // Keep at least 1 type selected
+    if (exists && selectedTypes.length === 1) return;
+
+    const nextTypes = exists
+      ? selectedTypes.filter((t) => t !== type)
+      : [...selectedTypes, type];
+    setSelectedTypes(nextTypes);
+    syncPrompt(topicOrNotes, questionCount, nextTypes);
+  };
+
+  const handleSelectPresetCount = (count: number | 'max') => {
+    playClick();
+    setIsCustomCount(false);
+    setQuestionCount(count);
+    syncPrompt(topicOrNotes, count, selectedTypes);
+  };
+
+  const handleCustomCountChange = (raw: string) => {
+    setCustomCount(raw);
+    setIsCustomCount(true);
+    const parsed = parseInt(raw, 10);
+    if (!Number.isNaN(parsed) && parsed > 0) {
+      setQuestionCount(parsed);
+      syncPrompt(topicOrNotes, parsed, selectedTypes);
+    }
+  };
+
+  const handleTopicChange = (nextTopic: string) => {
+    setTopicOrNotes(nextTopic);
+    syncPrompt(nextTopic, questionCount, selectedTypes);
   };
 
   const handlePromptManualEdit = (value: string) => {
@@ -78,7 +136,7 @@ export function PromptBuilder() {
     const rebuilt = buildPrompt({
       template: DEFAULT_MASTER_PROMPT,
       count: questionCount,
-      typeMix,
+      selectedTypes,
       topicOrNotes,
     });
     setPromptText(rebuilt);
@@ -98,19 +156,13 @@ export function PromptBuilder() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
-            AI Prompt Builder
-          </h1>
-          <p className="mt-1 text-base font-medium text-[#777777] dark:text-[#9BB0BC]">
-            Copy this prompt and upload your lecture notes, PPT, or topic to any AI chatbot.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 self-start rounded-2xl border-2 border-[#E5E5E5] bg-[#FFF0DF] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#D9730D] dark:border-[#2B3F49] dark:bg-[#2A2014] dark:text-[#FF9428]">
-          <Sparkles className="h-4 w-4" strokeWidth={2.5} />
-          <span>7-Column CSV Ready</span>
-        </div>
+      <div>
+        <h1 className="font-display text-3xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
+          AI Prompt Builder
+        </h1>
+        <p className="mt-1 text-base font-medium text-[#777777] dark:text-[#9BB0BC]">
+          Copy this prompt and upload your lecture notes, PPT, or topic to any AI chatbot.
+        </p>
       </div>
 
       {/* Upload Reminder Callout */}
@@ -123,60 +175,101 @@ export function PromptBuilder() {
 
       {/* Controls Card */}
       <div className="tactile-card space-y-5 p-5 sm:p-6">
-        <div className="space-y-4">
-          {/* Question Count Buttons */}
-          <div>
-            <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Number of Questions
-            </label>
-            <div className="grid grid-cols-4 gap-2 sm:max-w-md">
-              {[10, 15, 20, 30].map((preset) => (
+        {/* Number of Questions (Max Possible + Presets + Custom) */}
+        <div>
+          <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+            Number of Questions
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSelectPresetCount('max')}
+              className={`tactile-btn rounded-xl border-2 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                !isCustomCount && questionCount === 'max'
+                  ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+              }`}
+            >
+              Max Possible
+            </button>
+
+            {[10, 15, 20, 30].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => handleSelectPresetCount(preset)}
+                className={`tactile-btn rounded-xl border-2 px-4 py-2 text-sm font-extrabold transition-colors ${
+                  !isCustomCount && questionCount === preset
+                    ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
+                Custom:
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={200}
+                aria-label="Custom number of questions"
+                value={customCount}
+                onFocus={() => {
+                  const parsed = parseInt(customCount, 10);
+                  if (!Number.isNaN(parsed) && parsed > 0) {
+                    setIsCustomCount(true);
+                    setQuestionCount(parsed);
+                    syncPrompt(topicOrNotes, parsed, selectedTypes);
+                  }
+                }}
+                onChange={(e) => handleCustomCountChange(e.target.value)}
+                className={`w-20 rounded-xl border-2 px-3 py-1.5 text-center text-sm font-extrabold outline-none transition-colors ${
+                  isCustomCount
+                    ? 'border-[#1CB0F6] bg-[#DDF4FF]/50 text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                    : 'border-[#E5E5E5] bg-[#F7F7F7] text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                }`}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Question Type Mix (Multi-select toggle buttons) */}
+        <div>
+          <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+            Question Type Mix (Select one or more)
+          </label>
+          <div className="flex flex-wrap gap-2.5">
+            {ALL_TYPES.map((type) => {
+              const active = selectedTypes.includes(type);
+              return (
                 <button
-                  key={preset}
+                  key={type}
                   type="button"
-                  onClick={() => {
-                    playClick();
-                    handleControlChange(topicOrNotes, preset, typeMix);
-                  }}
-                  className={`tactile-btn rounded-xl border-2 py-2 text-sm font-extrabold transition-colors ${
-                    questionCount === preset
-                      ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                  aria-pressed={active}
+                  onClick={() => handleToggleType(type)}
+                  className={`tactile-btn flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                    active
+                      ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_2px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_2px_0_#58A700]'
                       : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
                   }`}
                 >
-                  {preset}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Question Type Mix Buttons */}
-          <div>
-            <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Question Type Mix
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {TYPE_MIX_OPTIONS.map((option) => {
-                const active = typeMix === option;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      handleControlChange(topicOrNotes, questionCount, option);
-                    }}
-                    className={`tactile-btn rounded-xl border-2 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                  <span
+                    className={`flex h-4 w-4 items-center justify-center rounded border-2 ${
                       active
-                        ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_2px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_2px_0_#58A700]'
-                        : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                        ? 'border-[#58A700] bg-[#58CC02] text-white'
+                        : 'border-[#AFAFAF] bg-transparent'
                     }`}
                   >
-                    {TYPE_MIX_SHORT_LABELS[option]}
-                  </button>
-                );
-              })}
-            </div>
+                    {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
+                  </span>
+                  <span>{QUESTION_TYPE_LABELS[type]}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -191,9 +284,7 @@ export function PromptBuilder() {
             id="topic-notes"
             rows={4}
             value={topicOrNotes}
-            onChange={(e) =>
-              handleControlChange(e.target.value, questionCount, typeMix)
-            }
+            onChange={(e) => handleTopicChange(e.target.value)}
             placeholder="Optional: Add extra instructions, paste notes, or leave blank if you are uploading your lecture notes / PPT directly to the AI..."
             className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3.5 text-sm font-medium text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:placeholder-[#637985] dark:focus:bg-[#131F24]"
           />
@@ -255,6 +346,31 @@ export function PromptBuilder() {
           onChange={(e) => handlePromptManualEdit(e.target.value)}
           className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 font-mono text-xs leading-relaxed text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
         />
+      </div>
+
+      {/* Chatbot Quick-Launch Links */}
+      <div className="tactile-card p-5 sm:p-6">
+        <h3 className="mb-1 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+          Open in AI Chatbot
+        </h3>
+        <p className="mb-4 text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+          Copy the prompt above, open your favorite chatbot below, and attach your lecture notes or PPT.
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {CHATBOT_LINKS.map((bot) => (
+            <a
+              key={bot.name}
+              href={bot.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => playClick()}
+              className={`tactile-btn flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-extrabold uppercase tracking-[0.04em] ${bot.accent}`}
+            >
+              <span>{bot.name}</span>
+              <ExternalLink className="h-4 w-4" strokeWidth={2.5} />
+            </a>
+          ))}
+        </div>
       </div>
     </div>
   );

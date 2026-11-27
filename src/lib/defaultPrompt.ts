@@ -1,3 +1,5 @@
+import type { QuestionType } from '@/types/quiz';
+
 export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a study quiz in valid CSV format based on the lecture notes, PowerPoint (PPT/PDF), or topic that I am uploading/attaching alongside this prompt (and any extra notes below).
 
 ### OUTPUT FORMAT (STRICT CSV)
@@ -32,42 +34,35 @@ type,question,answer,distractor_1,distractor_2,distractor_3,explanation
 - Source Material (Lecture Notes / PPT / Topic uploaded alongside this prompt):
 {{TOPIC_OR_NOTES}}`;
 
-export type TypeMixOption =
-  | 'balanced'
-  | 'mostly_mc'
-  | 'mostly_id'
-  | 'include_enum'
-  | 'mc_only';
-
-export const TYPE_MIX_LABELS: Record<TypeMixOption, string> = {
-  balanced: 'Balanced (Multiple Choice, Identification, Enumeration)',
-  mostly_mc: 'Mostly Multiple Choice + Identification',
-  mostly_id: 'Mostly Identification + Multiple Choice',
-  include_enum: 'All Three Types (Equal Mix)',
-  mc_only: 'Multiple Choice Only',
-};
-
-export const TYPE_MIX_SHORT_LABELS: Record<TypeMixOption, string> = {
-  balanced: 'Balanced Mix',
-  mostly_mc: 'Mostly MC',
-  mostly_id: 'Mostly ID',
-  include_enum: 'All 3 Equal',
-  mc_only: 'MC Only',
+export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
+  multiple_choice: 'Multiple Choice',
+  identification: 'Identification',
+  enumeration: 'Enumeration',
 };
 
 export function buildPrompt(params: {
   template: string;
-  count: number;
-  typeMix: TypeMixOption;
+  count: number | 'max';
+  selectedTypes: QuestionType[];
   topicOrNotes: string;
 }): string {
-  const { template, count, typeMix, topicOrNotes } = params;
+  const { template, count, selectedTypes, topicOrNotes } = params;
+  const resolvedCount =
+    count === 'max'
+      ? 'Maximum possible (cover all key concepts from the source material thoroughly without filler)'
+      : String(count);
+
+  const typesList =
+    selectedTypes.length > 0
+      ? selectedTypes.map((t) => `${QUESTION_TYPE_LABELS[t]} (\`${t}\`)`).join(', ')
+      : 'Multiple Choice (`multiple_choice`)';
+
   const resolvedTopic =
     topicOrNotes.trim() ||
     'Use the lecture notes, PowerPoint (PPT/PDF), or topic files I uploaded alongside this prompt.';
 
   return template
-    .replace('{{QUESTION_COUNT}}', String(count))
-    .replace('{{QUESTION_TYPES}}', TYPE_MIX_LABELS[typeMix])
+    .replace('{{QUESTION_COUNT}}', resolvedCount)
+    .replace('{{QUESTION_TYPES}}', typesList)
     .replace('{{TOPIC_OR_NOTES}}', resolvedTopic);
 }
