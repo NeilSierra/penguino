@@ -260,7 +260,7 @@ export function PromptBuilder() {
                   <span
                     className={`flex h-4 w-4 items-center justify-center rounded border-2 ${
                       active
-                        ? 'border-[#58A700] bg-[#58CC02] text-white'
+                        ? 'border-[#58A700] bg-[#58CC02] text-white dark:border-[#255C12] dark:bg-[#36821B]'
                         : 'border-[#AFAFAF] bg-transparent'
                     }`}
                   >
@@ -320,8 +320,8 @@ export function PromptBuilder() {
               onClick={() => void handleCopy()}
               className={`tactile-btn flex items-center gap-1.5 rounded-xl border-2 px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white ${
                 copied
-                  ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700]'
-                  : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D]'
+                  ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]'
+                  : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A]'
               }`}
             >
               {copied ? (

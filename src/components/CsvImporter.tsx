@@ -313,7 +313,7 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
             type="button"
             disabled={!canSave}
             onClick={() => handleSave(true)}
-            className="tactile-btn rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-6 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
+            className="tactile-btn rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-6 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
           >
             Save & Play Quiz
           </button>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { playClick } from '@/lib/soundEffects';
 
 export type Theme = 'light' | 'dark';
@@ -19,6 +19,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('light');
+  const transitionTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(THEME_KEY) as Theme | null;
@@ -26,6 +27,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const initial: Theme = saved ?? (prefersDark ? 'dark' : 'light');
     setTheme(initial);
     document.documentElement.classList.toggle('dark', initial === 'dark');
+
+    return () => {
+      if (transitionTimerRef.current !== null) {
+        window.clearTimeout(transitionTimerRef.current);
+      }
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -33,7 +40,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
     window.localStorage.setItem(THEME_KEY, next);
-    document.documentElement.classList.toggle('dark', next === 'dark');
+
+    const root = document.documentElement;
+    root.classList.add('theme-transition');
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+    }
+    void root.offsetHeight;
+    root.classList.toggle('dark', next === 'dark');
+    transitionTimerRef.current = window.setTimeout(() => {
+      root.classList.remove('theme-transition');
+      transitionTimerRef.current = null;
+    }, 200);
   };
 
   return (

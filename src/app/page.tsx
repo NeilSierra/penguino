@@ -75,7 +75,7 @@ export default function DashboardPage() {
                 playClick();
                 setShowImporter(true);
               }}
-              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
             >
               <Upload className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>Import CSV</span>
@@ -83,7 +83,7 @@ export default function DashboardPage() {
             <Link
               href="/prompt"
               onClick={() => playClick()}
-              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
             >
               <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>AI Prompt</span>
@@ -164,22 +164,22 @@ export default function DashboardPage() {
                           {deck.questions.length} Qs
                         </span>
                         {mc > 0 && (
-                          <span className="rounded-full bg-[#DDF4FF] px-2.5 py-0.5 text-[#1899D6]">
+                          <span className="rounded-full bg-[#DDF4FF] px-2.5 py-0.5 text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
                             {mc} MC
                           </span>
                         )}
                         {id > 0 && (
-                          <span className="rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[#E5A400]">
+                          <span className="rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[#E5A400] dark:bg-[#2A2218] dark:text-[#FFC800]">
                             {id} ID
                           </span>
                         )}
                         {en > 0 && (
-                          <span className="rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-[#A559D9]">
+                          <span className="rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-[#A559D9] dark:bg-[#281A36] dark:text-[#CE82FF]">
                             {en} Enum
                           </span>
                         )}
                         {deck.bestScore !== undefined && (
-                          <span className="rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700]">
+                          <span className="rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]">
                             Best: {deck.bestScore}%
                           </span>
                         )}
@@ -190,7 +190,7 @@ export default function DashboardPage() {
                       <Link
                         href={`/quiz/${deck.id}`}
                         onClick={() => playClick()}
-                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#58A700]"
+                        className="tactile-btn flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12]"
                       >
                         <Play className="h-4 w-4 fill-white" />
                         <span>Play Quiz</span>

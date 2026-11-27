@@ -74,7 +74,17 @@ body {
   color: var(--duo-eel);
   font-family: var(--font-body), 'Nunito', sans-serif;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Synchronized light <-> dark theme transition across all elements */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow !important;
+  transition-duration: 180ms !important;
+  transition-timing-function: ease !important;
+  transition-delay: 0ms !important;
 }
 
 h1, h2, h3, .font-display {
@@ -140,7 +150,11 @@ h1, h2, h3, .font-display {
   .animate-pop {
     animation: none !important;
   }
-  .tactile-btn {
+  .tactile-btn,
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
     transition: none !important;
   }
 }

@@ -356,7 +356,7 @@ export function QuizRunner({
               type="button"
               disabled={!canSubmit}
               onClick={handleSubmit}
-              className="tactile-btn w-full rounded-2xl border-2 border-[#58A700] bg-[#58CC02] px-8 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#58A700] sm:w-auto"
+              className="tactile-btn w-full rounded-2xl border-2 border-[#58A700] bg-[#58CC02] px-8 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12] sm:w-auto"
             >
               {isEndMode
                 ? currentIndex + 1 === questions.length
@@ -430,8 +430,8 @@ export function QuizRunner({
                 onClick={handleContinue}
                 className={`tactile-btn shrink-0 rounded-2xl border-2 px-7 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white ${
                   feedback.isCorrect || feedback.score > 0
-                    ? 'border-[#58A700] bg-[#58CC02] shadow-[0_4px_0_#58A700]'
-                    : 'border-[#EA2B2B] bg-[#FF4B4B] shadow-[0_4px_0_#EA2B2B]'
+                    ? 'border-[#58A700] bg-[#58CC02] shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12]'
+                    : 'border-[#EA2B2B] bg-[#FF4B4B] shadow-[0_4px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_4px_0_#8F2424]'
                 }`}
               >
                 {currentIndex + 1 === questions.length ? 'See Results' : 'Continue'}
@@ -463,7 +463,7 @@ export function QuizRunner({
                   playClick();
                   finalizeAttempt(results, maxStreak);
                 }}
-                className="tactile-btn rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
+                className="tactile-btn rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
               >
                 Review Answers So Far
               </button>

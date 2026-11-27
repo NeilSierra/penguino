@@ -179,7 +179,7 @@ export function QuizLobby({
                     }}
                     className={`rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase ${
                       config.livesCount === lives
-                        ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white'
+                        ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white dark:border-[#BD3535] dark:bg-[#BD3535]'
                         : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
                     }`}
                   >
@@ -307,7 +307,7 @@ export function QuizLobby({
                   <span
                     className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-extrabold uppercase ${
                       enabled
-                        ? 'bg-[#58CC02] text-white'
+                        ? 'bg-[#58CC02] text-white dark:bg-[#36821B]'
                         : 'bg-[#E5E5E5] text-[#777777] dark:bg-[#2B3F49] dark:text-[#9BB0BC]'
                     }`}
                   >
@@ -327,7 +327,7 @@ export function QuizLobby({
             playClick();
             onStart();
           }}
-          className="tactile-btn flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-4 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D]"
+          className="tactile-btn flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-4 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
         >
           <Play className="h-5 w-5 fill-white" />
           <span>Start Quiz ({activeQuestionCount} Questions)</span>

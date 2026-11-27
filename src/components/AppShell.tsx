@@ -51,7 +51,7 @@ export function AppShell({
             <img
               src="/images/penguino-logo.png"
               alt="Penguino"
-              className="h-8 w-8 shrink-0 rounded-xl object-contain sm:h-9 sm:w-9"
+              className="h-8 w-8 shrink-0 rounded-md bg-[#DDF4FF] object-contain sm:h-9 sm:w-9"
             />
             <span className="truncate font-display text-xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF] sm:text-2xl">
               penguino
@@ -95,7 +95,7 @@ export function AppShell({
               <img
                 src="/images/penguino-logo.png"
                 alt="Penguino Mascot"
-                className="h-11 w-11 rounded-xl object-contain"
+                className="h-11 w-11 rounded-md bg-[#DDF4FF] object-contain"
               />
               <span className="font-display text-3xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF]">
                 penguino
@@ -129,7 +129,7 @@ export function AppShell({
                     playClick();
                     onOpenImporter();
                   }}
-                  className="tactile-btn flex w-full items-center gap-3 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-4 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D]"
+                  className="tactile-btn flex w-full items-center gap-3 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-4 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
                 >
                   <Upload className="h-5 w-5" strokeWidth={2.5} />
                   <span>Import CSV</span>

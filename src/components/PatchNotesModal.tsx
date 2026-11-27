@@ -145,7 +145,7 @@ export function PatchNotesModal({ onClose }: PatchNotesModalProps) {
               playClick();
               onClose();
             }}
-            className="tactile-btn w-full rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
+            className="tactile-btn w-full rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
           >
             Got It
           </button>
