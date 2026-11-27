@@ -16,8 +16,9 @@ import { playClick, playCorrect } from '@/lib/soundEffects';
 import type { QuizDeck } from '@/types/quiz';
 
 interface CsvImporterProps {
-  onClose: () => void;
+  onClose?: () => void;
   onSaved: (deck: QuizDeck) => void;
+  inline?: boolean;
 }
 
 const EXAMPLE_CSV = `type,question,answer,distractor_1,distractor_2,distractor_3,explanation
@@ -25,7 +26,7 @@ multiple_choice,"Which data structure operates on a Last-In, First-Out (LIFO) pr
 identification,"A _____ is a named storage location in memory whose value can change during program execution.",Variable,Constant,Function,Operator,"Variables store mutable data, unlike constants."
 enumeration,"List the three primary colors in the RGB additive color model.",Red | Green | Blue,,,,"RGB stands for Red, Green, and Blue."`;
 
-export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
+export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,16 +82,23 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
 
     if (andPlay) {
       router.push(`/quiz/${deck.id}`);
-    } else {
+    } else if (onClose) {
       onClose();
+    } else {
+      router.push('/library');
     }
   };
 
   const canSave = Boolean(parseResult && parseResult.validQuestions.length > 0);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]">
-      <div className="animate-pop relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] border-2 border-[#E5E5E5] bg-white p-6 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]">
+  const cardContent = (
+      <div
+        className={
+          inline
+            ? 'tactile-card w-full p-5 sm:p-6'
+            : 'animate-pop relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] border-2 border-[#E5E5E5] bg-white p-6 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]'
+        }
+      >
         {/* Header */}
         <div className="mb-5 flex items-center justify-between">
           <div>
@@ -101,17 +109,19 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
               Upload a 7-column CSV file or paste chatbot output directly.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              playClick();
-              onClose();
-            }}
-            aria-label="Close importer"
-            className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]"
-          >
-            <X className="h-5 w-5" strokeWidth={2.5} />
-          </button>
+          {!inline && onClose && (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                onClose();
+              }}
+              aria-label="Close importer"
+              className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]"
+            >
+              <X className="h-5 w-5" strokeWidth={2.5} />
+            </button>
+          )}
         </div>
 
         {/* Deck Title */}
@@ -319,6 +329,15 @@ export function CsvImporter({ onClose, onSaved }: CsvImporterProps) {
           </button>
         </div>
       </div>
+  );
+
+  if (inline) {
+    return cardContent;
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]">
+      {cardContent}
     </div>
   );
 }

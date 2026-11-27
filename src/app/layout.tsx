@@ -3,6 +3,7 @@ import { Fredoka, Nunito } from 'next/font/google';
 import './globals.css';
 import { SoundProvider } from '@/components/SoundContext';
 import { ThemeProvider } from '@/components/ThemeContext';
+import { UiSizeProvider } from '@/components/UiSizeContext';
 
 const fredoka = Fredoka({
   subsets: ['latin'],
@@ -35,7 +36,9 @@ export default function RootLayout({
     <html lang="en" className={`${fredoka.variable} ${nunito.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-[var(--duo-snow)] text-[var(--duo-eel)] antialiased">
         <ThemeProvider>
-          <SoundProvider>{children}</SoundProvider>
+          <UiSizeProvider>
+            <SoundProvider>{children}</SoundProvider>
+          </UiSizeProvider>
         </ThemeProvider>
       </body>
     </html>
