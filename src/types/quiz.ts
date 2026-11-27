@@ -70,7 +70,6 @@ export interface QuizAttempt {
   scorePercent: number;
   earnedPoints: number;
   totalPoints: number;
-  xpEarned: number;
   maxStreak: number;
   passed: boolean;
   mode: CheckingMode;
@@ -78,7 +77,6 @@ export interface QuizAttempt {
 }
 
 export interface UserStats {
-  totalXp: number;
   currentStreakDays: number;
   lastStudyDate: string | null;
   quizzesCompleted: number;

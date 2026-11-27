@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Flame, Heart, X, XCircle, Zap } from 'lucide-react';
+import { CheckCircle2, Flame, Heart, X, XCircle } from 'lucide-react';
 import type {
   QuestionResult,
   QuizAttempt,
@@ -33,13 +33,6 @@ interface QuizRunnerProps {
   onComplete: (attempt: QuizAttempt) => void;
 }
 
-function getMultiplier(streak: number): number {
-  if (streak >= 5) return 3;
-  if (streak >= 3) return 2;
-  if (streak >= 2) return 1.5;
-  return 1;
-}
-
 export function QuizRunner({
   deckId,
   deckTitle,
@@ -60,25 +53,21 @@ export function QuizRunner({
   const [results, setResults] = useState<QuestionResult[]>([]);
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
-  const [xpEarned, setXpEarned] = useState(0);
   const [lives, setLives] = useState<number>(config.livesCount);
   const [gameOver, setGameOver] = useState(false);
 
-  // Non-null when immediate/gamified feedback banner is visible
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     score: number;
     correctAnswer: string;
     explanation: string;
     matchedItems?: boolean[];
-    xpGained: number;
   } | null>(null);
 
   const currentQ = questions[currentIndex];
   const isEndMode = config.checkingMode === 'end';
   const isGamified = config.checkingMode === 'gamified';
 
-  // Reset input state when moving to a new question
   useEffect(() => {
     if (!currentQ) return;
     setMcSelection('');
@@ -103,11 +92,12 @@ export function QuizRunner({
 
   const finalizeAttempt = (
     finalResults: QuestionResult[],
-    finalXp: number,
     finalMaxStreak: number
   ) => {
     const totalPoints = questions.length;
-    const earnedPoints = finalResults.reduce((sum, r) => sum + r.score, 0);
+    const earnedPoints = Number(
+      finalResults.reduce((sum, r) => sum + r.score, 0).toFixed(2)
+    );
     const scorePercent =
       totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
 
@@ -119,7 +109,6 @@ export function QuizRunner({
       scorePercent,
       earnedPoints,
       totalPoints,
-      xpEarned: finalXp,
       maxStreak: finalMaxStreak,
       passed: scorePercent >= 70 && !gameOver,
       mode: config.checkingMode,
@@ -176,29 +165,21 @@ export function QuizRunner({
     const nextResults = [...results, nextResult];
     setResults(nextResults);
 
-    // Update streak & XP
     const nextStreak = isCorrect ? streak + 1 : score > 0 ? streak : 0;
     const nextMaxStreak = Math.max(maxStreak, nextStreak);
-    const multiplier = isGamified ? getMultiplier(nextStreak) : 1;
-    const baseXp = Math.round(score * 10);
-    const xpGained = Math.round(baseXp * multiplier);
-    const nextTotalXp = xpEarned + xpGained;
-
     setStreak(nextStreak);
     setMaxStreak(nextMaxStreak);
-    setXpEarned(nextTotalXp);
 
     if (isEndMode) {
       playClick();
       if (currentIndex + 1 < questions.length) {
         setCurrentIndex(currentIndex + 1);
       } else {
-        finalizeAttempt(nextResults, nextTotalXp, nextMaxStreak);
+        finalizeAttempt(nextResults, nextMaxStreak);
       }
       return;
     }
 
-    // Immediate or Gamified feedback
     if (isCorrect) {
       if (nextStreak >= 3) playStreak();
       else playCorrect();
@@ -216,7 +197,6 @@ export function QuizRunner({
             correctAnswer: currentQ.original.answer,
             explanation: currentQ.original.explanation,
             matchedItems,
-            xpGained,
           });
           setGameOver(true);
           return;
@@ -232,7 +212,6 @@ export function QuizRunner({
       correctAnswer: currentQ.original.answer,
       explanation: currentQ.original.explanation,
       matchedItems,
-      xpGained,
     });
   };
 
@@ -241,7 +220,7 @@ export function QuizRunner({
     if (currentIndex + 1 < questions.length) {
       setCurrentIndex(currentIndex + 1);
     } else {
-      finalizeAttempt(results, xpEarned, maxStreak);
+      finalizeAttempt(results, maxStreak);
     }
   };
 
@@ -250,7 +229,6 @@ export function QuizRunner({
   const progressPercent = Math.round(
     ((currentIndex + (feedback ? 1 : 0)) / questions.length) * 100
   );
-  const multiplier = getMultiplier(streak);
 
   const typeLabel =
     currentQ.effectiveType === 'multiple_choice'
@@ -260,7 +238,7 @@ export function QuizRunner({
       : `Enumeration (${currentQ.enumerationCount} items)`;
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-white">
+    <div className="flex min-h-screen flex-col justify-between bg-[var(--duo-snow)]">
       {/* Top Focus HUD */}
       <div className="mx-auto w-full max-w-[680px] px-4 pt-5">
         <div className="flex items-center gap-4">
@@ -271,13 +249,13 @@ export function QuizRunner({
               onExit();
             }}
             aria-label="Exit quiz"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] text-[#777777] hover:bg-[#F7F7F7]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33]"
           >
             <X className="h-5 w-5" strokeWidth={2.5} />
           </button>
 
           {/* Gamified Progress Bar */}
-          <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#E5E5E5]">
+          <div className="relative h-4 flex-1 overflow-hidden rounded-full bg-[#E5E5E5] dark:bg-[#2B3F49]">
             <div
               className="relative h-full rounded-full bg-[#58CC02]"
               style={{
@@ -291,22 +269,15 @@ export function QuizRunner({
 
           {/* Stats Pills */}
           <div className="flex shrink-0 items-center gap-2">
-            {!isEndMode && (
-              <div className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFF5CC] px-2.5 py-1 text-xs font-extrabold text-[#E5A400]">
-                <Zap className="h-3.5 w-3.5 fill-[#FFC800]" />
-                <span>{xpEarned}</span>
-              </div>
-            )}
-
-            {isGamified && streak >= 2 && (
-              <div className="animate-pop flex items-center gap-1 rounded-full bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00]">
+            {!isEndMode && streak >= 2 && (
+              <div className="animate-pop flex items-center gap-1 rounded-full bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00] dark:bg-[#2A2218]">
                 <Flame className="h-3.5 w-3.5 fill-[#FF9600]" />
-                <span>{multiplier}x</span>
+                <span>{streak}</span>
               </div>
             )}
 
             {isGamified && (
-              <div className="flex items-center gap-1 rounded-full border-2 border-[#FFDFE0] bg-[#FFDFE0]/60 px-2.5 py-1 text-xs font-extrabold text-[#EA2B2B]">
+              <div className="flex items-center gap-1 rounded-full border-2 border-[#FFDFE0] bg-[#FFDFE0]/60 px-2.5 py-1 text-xs font-extrabold text-[#EA2B2B] dark:border-[#5C2426] dark:bg-[#3B191B]">
                 <Heart className="h-4 w-4 fill-[#FF4B4B] text-[#FF4B4B]" />
                 <span>{lives}</span>
               </div>
@@ -314,7 +285,7 @@ export function QuizRunner({
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.04em] text-[#AFAFAF]">
+        <div className="mt-2 flex items-center justify-between text-xs font-extrabold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
           <span>
             Question {currentIndex + 1} of {questions.length}
           </span>
@@ -325,10 +296,10 @@ export function QuizRunner({
       {/* Main Question Canvas */}
       <main className="mx-auto my-auto w-full max-w-[680px] px-4 py-8">
         <div className="mb-6">
-          <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783]">
+          <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] dark:bg-[#1E2E3B] dark:text-[#84D8FF]">
             {typeLabel}
           </span>
-          <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-[#4B4B4B] sm:text-[28px]">
+          <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
             {currentQ.original.question}
           </h2>
         </div>
@@ -379,7 +350,7 @@ export function QuizRunner({
 
       {/* Bottom Action / Feedback Banner */}
       {!feedback ? (
-        <div className="border-t-2 border-[#E5E5E5] bg-white px-4 py-5">
+        <div className="border-t-2 border-[#E5E5E5] bg-white px-4 py-5 dark:border-[#2B3F49] dark:bg-[#131F24]">
           <div className="mx-auto flex max-w-[680px] justify-end">
             <button
               type="button"
@@ -399,8 +370,8 @@ export function QuizRunner({
         <div
           className={`animate-pop border-t-2 px-4 py-5 ${
             feedback.isCorrect || feedback.score > 0
-              ? 'border-[#58CC02] bg-[#D7FFB8]'
-              : 'border-[#FF4B4B] bg-[#FFDFE0]'
+              ? 'border-[#58CC02] bg-[#D7FFB8] dark:bg-[#1A2F12]'
+              : 'border-[#FF4B4B] bg-[#FFDFE0] dark:bg-[#331618]'
           }`}
         >
           <div className="mx-auto flex max-w-[680px] flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -426,8 +397,8 @@ export function QuizRunner({
                   <h3
                     className={`font-display text-lg font-bold ${
                       feedback.isCorrect || feedback.score > 0
-                        ? 'text-[#58A700]'
-                        : 'text-[#EA2B2B]'
+                        ? 'text-[#58A700] dark:text-[#89E219]'
+                        : 'text-[#EA2B2B] dark:text-[#FF7A7A]'
                     }`}
                   >
                     {feedback.isCorrect
@@ -438,20 +409,15 @@ export function QuizRunner({
                       ? `Partial credit (${Math.round(feedback.score * 100)}%)`
                       : 'Not quite!'}
                   </h3>
-                  {feedback.xpGained > 0 && (
-                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-extrabold text-[#E5A400]">
-                      +{feedback.xpGained} XP
-                    </span>
-                  )}
                 </div>
 
                 {!feedback.isCorrect && (
-                  <p className="mt-1 text-sm font-bold text-[#EA2B2B]">
+                  <p className="mt-1 text-sm font-bold text-[#EA2B2B] dark:text-[#FF9E9E]">
                     Correct answer: {feedback.correctAnswer}
                   </p>
                 )}
                 {feedback.explanation && (
-                  <p className="mt-0.5 text-xs font-semibold text-[#4B4B4B]">
+                  <p className="mt-0.5 text-xs font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
                     {feedback.explanation}
                   </p>
                 )}
@@ -477,17 +443,17 @@ export function QuizRunner({
 
       {/* Game Over Modal (0 Lives) */}
       {gameOver && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/50 p-4 backdrop-blur-[2px]">
-          <div className="animate-pop w-full max-w-md rounded-[20px] border-2 border-[#FF4B4B] bg-white p-6 text-center shadow-[0_6px_0_#EA2B2B]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]">
+          <div className="animate-pop w-full max-w-md rounded-[20px] border-2 border-[#FF4B4B] bg-white p-6 text-center shadow-[0_6px_0_#EA2B2B] dark:bg-[#131F24]">
             <img
               src="/images/penguin-sad.png"
               alt="Out of lives"
               className="mx-auto mb-3 h-24 w-24 object-contain"
             />
-            <h2 className="font-display text-2xl font-bold text-[#EA2B2B]">
+            <h2 className="font-display text-2xl font-bold text-[#EA2B2B] dark:text-[#FF7A7A]">
               Out of Hearts!
             </h2>
-            <p className="mt-1 text-sm font-medium text-[#777777]">
+            <p className="mt-1 text-sm font-medium text-[#777777] dark:text-[#9BB0BC]">
               You ran out of lives, but every mistake is a step closer to mastery.
             </p>
             <div className="mt-6 flex flex-col gap-3">
@@ -495,7 +461,7 @@ export function QuizRunner({
                 type="button"
                 onClick={() => {
                   playClick();
-                  finalizeAttempt(results, xpEarned, maxStreak);
+                  finalizeAttempt(results, maxStreak);
                 }}
                 className="tactile-btn rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60]"
               >
@@ -507,7 +473,7 @@ export function QuizRunner({
                   playClick();
                   onExit();
                 }}
-                className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5]"
+                className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49]"
               >
                 Back to Lobby
               </button>

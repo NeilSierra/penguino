@@ -1,4 +1,4 @@
-export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a study quiz in valid CSV format based on the topic/notes below.
+export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a study quiz in valid CSV format based on the lecture notes, PowerPoint (PPT/PDF), or topic that I am uploading/attaching alongside this prompt (and any extra notes below).
 
 ### OUTPUT FORMAT (STRICT CSV)
 Output ONLY a raw CSV code block with these exact 7 headers:
@@ -29,7 +29,7 @@ type,question,answer,distractor_1,distractor_2,distractor_3,explanation
 ### QUIZ PARAMETERS
 - Number of questions: {{QUESTION_COUNT}}
 - Question types to include: {{QUESTION_TYPES}}
-- Topic / Source Material:
+- Source Material (Lecture Notes / PPT / Topic uploaded alongside this prompt):
 {{TOPIC_OR_NOTES}}`;
 
 export type TypeMixOption =
@@ -47,6 +47,14 @@ export const TYPE_MIX_LABELS: Record<TypeMixOption, string> = {
   mc_only: 'Multiple Choice Only',
 };
 
+export const TYPE_MIX_SHORT_LABELS: Record<TypeMixOption, string> = {
+  balanced: 'Balanced Mix',
+  mostly_mc: 'Mostly MC',
+  mostly_id: 'Mostly ID',
+  include_enum: 'All 3 Equal',
+  mc_only: 'MC Only',
+};
+
 export function buildPrompt(params: {
   template: string;
   count: number;
@@ -55,7 +63,8 @@ export function buildPrompt(params: {
 }): string {
   const { template, count, typeMix, topicOrNotes } = params;
   const resolvedTopic =
-    topicOrNotes.trim() || '[Paste your lecture notes, textbook excerpt, or topic here]';
+    topicOrNotes.trim() ||
+    'Use the lecture notes, PowerPoint (PPT/PDF), or topic files I uploaded alongside this prompt.';
 
   return template
     .replace('{{QUESTION_COUNT}}', String(count))

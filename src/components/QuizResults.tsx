@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, Flame, Home, RotateCcw, Trophy, XCircle, Zap } from 'lucide-react';
+import { CheckCircle2, Flame, Home, RotateCcw, Trophy, XCircle } from 'lucide-react';
 import type { QuizAttempt } from '@/types/quiz';
 import { playClick, playFail, playPass } from '@/lib/soundEffects';
 
@@ -38,10 +38,10 @@ export function QuizResults({
     <div className="mx-auto max-w-[680px] px-4 py-8">
       {/* Hero Summary Card */}
       <div
-        className={`animate-pop mb-6 rounded-[20px] border-2 p-6 text-center shadow-[0_4px_0_#E5E5E5] ${
+        className={`animate-pop mb-6 rounded-[20px] border-2 p-6 text-center shadow-[0_4px_0_#E5E5E5] dark:shadow-[0_4px_0_#2B3F49] ${
           attempt.passed
-            ? 'border-[#58CC02] bg-[#D7FFB8]/45'
-            : 'border-[#FF4B4B] bg-[#FFDFE0]/45'
+            ? 'border-[#58CC02] bg-[#D7FFB8]/45 dark:bg-[#1A2F12]/70'
+            : 'border-[#FF4B4B] bg-[#FFDFE0]/45 dark:bg-[#331618]/70'
         }`}
       >
         <img
@@ -56,43 +56,45 @@ export function QuizResults({
 
         <h1
           className={`font-display text-3xl font-bold ${
-            attempt.passed ? 'text-[#58A700]' : 'text-[#EA2B2B]'
+            attempt.passed
+              ? 'text-[#58A700] dark:text-[#89E219]'
+              : 'text-[#EA2B2B] dark:text-[#FF7A7A]'
           }`}
         >
           {attempt.passed ? 'Lesson Complete!' : 'Keep Practicing!'}
         </h1>
-        <p className="mt-1 text-sm font-semibold text-[#4B4B4B]">
+        <p className="mt-1 text-sm font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
           {attempt.deckTitle}
         </p>
 
         {/* Stat Pills */}
         <div className="mt-5 grid grid-cols-3 gap-3">
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777]">
+          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
               <Trophy className="h-4 w-4 text-[#58CC02]" />
               <span>Score</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#4B4B4B]">
+            <div className="mt-1 font-display text-2xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               {attempt.scorePercent}%
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777]">
-              <Zap className="h-4 w-4 fill-[#FFC800] text-[#E5A400]" />
-              <span>XP Earned</span>
+          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
+              <CheckCircle2 className="h-4 w-4 text-[#1CB0F6]" />
+              <span>Correct</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#E5A400]">
-              +{attempt.xpEarned}
+            <div className="mt-1 font-display text-2xl font-bold text-[#1899D6] dark:text-[#84D8FF]">
+              {attempt.earnedPoints}/{attempt.totalPoints}
             </div>
           </div>
 
-          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3">
-            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777]">
+          <div className="rounded-2xl border-2 border-[#E5E5E5] bg-white p-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+            <div className="flex items-center justify-center gap-1 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
               <Flame className="h-4 w-4 fill-[#FF9600] text-[#E07B00]" />
               <span>Best Streak</span>
             </div>
-            <div className="mt-1 font-display text-2xl font-bold text-[#E07B00]">
+            <div className="mt-1 font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9600]">
               {attempt.maxStreak}
             </div>
           </div>
@@ -129,7 +131,7 @@ export function QuizResults({
           <Link
             href="/"
             onClick={() => playClick()}
-            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7]"
+            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49]"
           >
             <Home className="h-4 w-4" strokeWidth={2.5} />
             <span>Dashboard</span>
@@ -139,7 +141,7 @@ export function QuizResults({
 
       {/* Question-by-Question Review */}
       <div className="space-y-3">
-        <h2 className="font-display text-xl font-bold text-[#3F5783]">
+        <h2 className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
           Question Breakdown
         </h2>
         {attempt.results.map((res, idx) => {
@@ -154,15 +156,15 @@ export function QuizResults({
               key={`${res.questionId}-${idx}`}
               className={`rounded-2xl border-2 p-4 ${
                 res.isCorrect
-                  ? 'border-[#58CC02] bg-[#D7FFB8]/30'
+                  ? 'border-[#58CC02] bg-[#D7FFB8]/30 dark:bg-[#1A2F12]/50'
                   : isPartial
-                  ? 'border-[#FFC800] bg-[#FFF5CC]/45'
-                  : 'border-[#FF4B4B] bg-[#FFDFE0]/35'
+                  ? 'border-[#FFC800] bg-[#FFF5CC]/45 dark:bg-[#332A10]/50'
+                  : 'border-[#FF4B4B] bg-[#FFDFE0]/35 dark:bg-[#331618]/50'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-base font-bold text-[#4B4B4B]">
-                  <span className="mr-2 text-xs font-extrabold uppercase text-[#777777]">
+                <p className="text-base font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                  <span className="mr-2 text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
                     #{idx + 1}
                   </span>
                   {res.prompt}
@@ -180,24 +182,28 @@ export function QuizResults({
               </div>
 
               <div className="mt-2.5 space-y-1 text-sm">
-                <p className="font-semibold text-[#4B4B4B]">
-                  <span className="text-[#777777]">Your answer: </span>
+                <p className="font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                  <span className="text-[#777777] dark:text-[#9BB0BC]">Your answer: </span>
                   <span
                     className={
-                      res.isCorrect ? 'font-bold text-[#58A700]' : 'font-bold text-[#EA2B2B]'
+                      res.isCorrect
+                        ? 'font-bold text-[#58A700] dark:text-[#89E219]'
+                        : 'font-bold text-[#EA2B2B] dark:text-[#FF7A7A]'
                     }
                   >
                     {formattedUser}
                   </span>
                 </p>
                 {!res.isCorrect && (
-                  <p className="font-semibold text-[#4B4B4B]">
-                    <span className="text-[#777777]">Correct answer: </span>
-                    <span className="font-bold text-[#58A700]">{res.correctAnswer}</span>
+                  <p className="font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                    <span className="text-[#777777] dark:text-[#9BB0BC]">Correct answer: </span>
+                    <span className="font-bold text-[#58A700] dark:text-[#89E219]">
+                      {res.correctAnswer}
+                    </span>
                   </p>
                 )}
                 {res.explanation && (
-                  <p className="pt-1 text-xs font-medium text-[#777777]">
+                  <p className="pt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
                     {res.explanation}
                   </p>
                 )}

@@ -10,7 +10,6 @@ import type { QuizAttempt, UserStats } from '@/types/quiz';
 export default function PromptPage() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
-    totalXp: 0,
     currentStreakDays: 0,
     lastStudyDate: null,
     quizzesCompleted: 0,

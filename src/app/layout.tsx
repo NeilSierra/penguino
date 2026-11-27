@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fredoka, Nunito } from 'next/font/google';
 import './globals.css';
 import { SoundProvider } from '@/components/SoundContext';
+import { ThemeProvider } from '@/components/ThemeContext';
 
 const fredoka = Fredoka({
   subsets: ['latin'],
@@ -27,9 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${fredoka.variable} ${nunito.variable}`}>
-      <body className="min-h-screen bg-white text-[#4B4B4B] antialiased">
-        <SoundProvider>{children}</SoundProvider>
+    <html lang="en" className={`${fredoka.variable} ${nunito.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-[var(--duo-snow)] text-[var(--duo-eel)] antialiased">
+        <ThemeProvider>
+          <SoundProvider>{children}</SoundProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

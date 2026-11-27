@@ -18,7 +18,6 @@ export default function DashboardPage() {
   const [decks, setDecks] = useState<QuizDeck[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
-    totalXp: 0,
     currentStreakDays: 0,
     lastStudyDate: null,
     quizzesCompleted: 0,
@@ -53,7 +52,7 @@ export default function DashboardPage() {
     >
       <div className="space-y-8">
         {/* Welcome Hero Banner */}
-        <section className="tactile-card flex flex-col items-center justify-between gap-6 bg-[#E8EDF5]/45 p-6 sm:flex-row">
+        <section className="tactile-card flex flex-col items-center justify-between gap-6 bg-[#E8EDF5]/45 p-6 dark:bg-[#1C2C33] sm:flex-row">
           <div className="flex items-center gap-5">
             <img
               src="/images/penguin-waving.png"
@@ -61,11 +60,11 @@ export default function DashboardPage() {
               className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24"
             />
             <div>
-              <h1 className="font-display text-2xl font-bold text-[#3F5783] sm:text-3xl">
+              <h1 className="font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
                 Ready to study?
               </h1>
-              <p className="mt-1 max-w-md text-sm font-semibold text-[#777777] sm:text-base">
-                Generate a quiz with AI, import your CSV, and earn XP streaks with Penguino.
+              <p className="mt-1 max-w-md text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
+                Generate a quiz with AI, import your CSV, and build your study streak with Penguino.
               </p>
             </div>
           </div>
@@ -96,7 +95,7 @@ export default function DashboardPage() {
         {/* Saved Decks Grid */}
         <section>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-[#4B4B4B]">
+            <h2 className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               Your Quiz Decks ({decks.length})
             </h2>
           </div>
@@ -106,17 +105,17 @@ export default function DashboardPage() {
               {[1, 2].map((n) => (
                 <div
                   key={n}
-                  className="h-44 animate-pulse rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7]"
+                  className="h-44 animate-pulse rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33]"
                 />
               ))}
             </div>
           ) : decks.length === 0 ? (
             <div className="tactile-card flex flex-col items-center justify-center p-10 text-center">
               <BookOpen className="mb-3 h-10 w-10 text-[#AFAFAF]" strokeWidth={2.2} />
-              <h3 className="font-display text-xl font-bold text-[#4B4B4B]">
+              <h3 className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                 No quiz decks yet
               </h3>
-              <p className="mt-1 max-w-sm text-sm font-medium text-[#777777]">
+              <p className="mt-1 max-w-sm text-sm font-medium text-[#777777] dark:text-[#9BB0BC]">
                 Use the AI Prompt Builder to generate a CSV, then click Import CSV to start studying!
               </p>
             </div>
@@ -136,11 +135,11 @@ export default function DashboardPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           {deck.isStarter && (
-                            <span className="mb-1.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400]">
+                            <span className="mb-1.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
                               Starter Deck
                             </span>
                           )}
-                          <h3 className="font-display text-lg font-bold leading-snug text-[#3F5783]">
+                          <h3 className="font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
                             {deck.title}
                           </h3>
                         </div>
@@ -149,20 +148,20 @@ export default function DashboardPage() {
                           type="button"
                           onClick={() => handleDelete(deck.id, deck.title)}
                           aria-label={`Delete ${deck.title}`}
-                          className="rounded-lg p-1.5 text-[#AFAFAF] transition-colors hover:bg-[#FFDFE0] hover:text-[#EA2B2B]"
+                          className="rounded-lg p-1.5 text-[#AFAFAF] transition-colors hover:bg-[#FFDFE0] hover:text-[#EA2B2B] dark:hover:bg-[#3B191B]"
                         >
                           <Trash2 className="h-4 w-4" strokeWidth={2.5} />
                         </button>
                       </div>
 
                       {deck.description && (
-                        <p className="mt-1 line-clamp-2 text-xs font-medium text-[#777777]">
+                        <p className="mt-1 line-clamp-2 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
                           {deck.description}
                         </p>
                       )}
 
                       <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-extrabold uppercase">
-                        <span className="rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[#4B4B4B]">
+                        <span className="rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[#4B4B4B] dark:bg-[#1C2C33] dark:text-[#CBD5E1]">
                           {deck.questions.length} Qs
                         </span>
                         {mc > 0 && (

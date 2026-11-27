@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* Brand */
   --brand-primary: #3f5783;
@@ -58,11 +60,21 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.dark {
+  --duo-snow: #131f24;
+  --duo-polar: #1c2c33;
+  --duo-swan: #2b3f49;
+  --duo-hare: #637985;
+  --duo-wolf: #9bb0bc;
+  --duo-eel: #f1f5f9;
+}
+
 body {
   background-color: var(--duo-snow);
   color: var(--duo-eel);
   font-family: var(--font-body), 'Nunito', sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 h1, h2, h3, .font-display {
@@ -115,12 +127,6 @@ h1, h2, h3, .font-display {
   100% { transform: scale(1); opacity: 1; }
 }
 
-@keyframes float-up {
-  0% { transform: translateY(6px); opacity: 0; }
-  25% { opacity: 1; }
-  100% { transform: translateY(-18px); opacity: 0; }
-}
-
 .animate-shake {
   animation: shake-horizontal 250ms ease-in-out;
 }
@@ -129,14 +135,9 @@ h1, h2, h3, .font-display {
   animation: pop-in 260ms var(--ease-spring);
 }
 
-.animate-float-up {
-  animation: float-up 850ms ease-out forwards;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-shake,
-  .animate-pop,
-  .animate-float-up {
+  .animate-pop {
     animation: none !important;
   }
   .tactile-btn {

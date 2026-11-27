@@ -70,7 +70,7 @@ export default function QuizSessionPage() {
 
   const handleComplete = (attempt: QuizAttempt) => {
     saveAttempt(attempt);
-    recordStudySession(attempt.xpEarned);
+    recordStudySession();
     setLatestAttempt(attempt);
     setPhase('results');
   };

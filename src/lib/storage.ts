@@ -92,7 +92,6 @@ export function saveAttempt(attempt: QuizAttempt): void {
 }
 
 const DEFAULT_STATS: UserStats = {
-  totalXp: 0,
   currentStreakDays: 0,
   lastStudyDate: null,
   quizzesCompleted: 0,
@@ -110,7 +109,7 @@ function getLocalDateKey(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
-export function recordStudySession(xpEarned: number): UserStats {
+export function recordStudySession(): UserStats {
   if (!isBrowser()) return DEFAULT_STATS;
   const current = getUserStats();
   const today = getLocalDateKey();
@@ -128,7 +127,6 @@ export function recordStudySession(xpEarned: number): UserStats {
   }
 
   const updated: UserStats = {
-    totalXp: current.totalXp + Math.max(0, Math.round(xpEarned)),
     currentStreakDays: nextStreak,
     lastStudyDate: today,
     quizzesCompleted: current.quizzesCompleted + 1,

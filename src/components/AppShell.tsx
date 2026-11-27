@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Flame, Sparkles, Trophy, Upload, Zap } from 'lucide-react';
+import { BookOpen, Flame, Sparkles, Trophy, Upload } from 'lucide-react';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
 import { APP_VERSION } from '@/lib/version';
 import { SoundToggle } from './SoundToggle';
+import { ThemeToggle } from './ThemeToggle';
 import { playClick } from '@/lib/soundEffects';
 
 interface AppShellProps {
@@ -39,28 +40,25 @@ export function AppShell({
   ];
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen bg-[var(--duo-snow)]">
       {/* Mobile Header */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-[#E5E5E5] bg-white px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-[#E5E5E5] bg-white px-4 py-3 dark:border-[#2B3F49] dark:bg-[#131F24] lg:hidden">
         <Link href="/" className="flex items-center gap-2.5" onClick={() => playClick()}>
           <img
             src="/images/penguino-logo.png"
             alt="Penguino"
             className="h-9 w-9 rounded-xl object-contain"
           />
-          <span className="font-display text-2xl font-bold tracking-tight text-[#3F5783]">
+          <span className="font-display text-2xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF]">
             penguino
           </span>
         </Link>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFF5CC] px-2.5 py-1 text-xs font-extrabold text-[#E5A400]">
-            <Zap className="h-3.5 w-3.5 fill-[#FFC800] text-[#E5A400]" strokeWidth={2.5} />
-            <span>{stats.totalXp}</span>
-          </div>
-          <div className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00]">
+          <div className="flex items-center gap-1 rounded-full border-2 border-[#E5E5E5] bg-[#FFE8CC] px-2.5 py-1 text-xs font-extrabold text-[#E07B00] dark:border-[#2B3F49] dark:bg-[#2A2218]">
             <Flame className="h-3.5 w-3.5 fill-[#FF9600] text-[#E07B00]" strokeWidth={2.5} />
-            <span>{stats.currentStreakDays}</span>
+            <span>{stats.currentStreakDays}d</span>
           </div>
+          <ThemeToggle compact />
           <SoundToggle compact />
         </div>
       </header>
@@ -68,7 +66,7 @@ export function AppShell({
       {/* Desktop 3-Column Layout */}
       <div className="mx-auto flex max-w-[1360px] flex-col lg:flex-row">
         {/* Left Navigation Rail (240px) */}
-        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[240px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r-2 lg:border-[#E5E5E5] lg:bg-white lg:p-5">
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[240px] lg:shrink-0 lg:flex-col lg:justify-between lg:border-r-2 lg:border-[#E5E5E5] lg:bg-white lg:p-5 dark:lg:border-[#2B3F49] dark:lg:bg-[#131F24]">
           <div className="space-y-6">
             <Link
               href="/"
@@ -80,7 +78,7 @@ export function AppShell({
                 alt="Penguino Mascot"
                 className="h-11 w-11 rounded-xl object-contain"
               />
-              <span className="font-display text-3xl font-bold tracking-tight text-[#3F5783]">
+              <span className="font-display text-3xl font-bold tracking-tight text-[#3F5783] dark:text-[#84D8FF]">
                 penguino
               </span>
             </Link>
@@ -95,8 +93,8 @@ export function AppShell({
                     onClick={() => playClick()}
                     className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-sm font-extrabold uppercase tracking-[0.05em] transition-colors ${
                       item.active
-                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6]'
-                        : 'border-transparent text-[#777777] hover:bg-[#F7F7F7] hover:text-[#4B4B4B]'
+                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                        : 'border-transparent text-[#777777] hover:bg-[#F7F7F7] hover:text-[#4B4B4B] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33] dark:hover:text-[#F1F5F9]'
                     }`}
                   >
                     <Icon className="h-5 w-5" strokeWidth={2.5} />
@@ -121,11 +119,12 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
+            <ThemeToggle />
             <SoundToggle />
-            <div className="flex items-center justify-between px-2 pt-1 text-xs font-bold uppercase tracking-[0.04em] text-[#AFAFAF]">
+            <div className="flex items-center justify-between px-2 pt-1 text-xs font-bold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
               <span>Penguino</span>
-              <span className="rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[#777777]">
+              <span className="rounded-full border border-[#E5E5E5] bg-[#F7F7F7] px-2 py-0.5 text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]">
                 {APP_VERSION}
               </span>
             </div>
@@ -138,90 +137,68 @@ export function AppShell({
         </main>
 
         {/* Right Gamification Sidebar (320px) */}
-        <aside className="hidden xl:block xl:w-[320px] xl:shrink-0 xl:border-l-2 xl:border-[#E5E5E5] xl:p-6">
+        <aside className="hidden xl:block xl:w-[320px] xl:shrink-0 xl:border-l-2 xl:border-[#E5E5E5] xl:p-6 dark:xl:border-[#2B3F49]">
           <div className="sticky top-6 space-y-5">
-            {/* XP & Streak Pills */}
+            {/* Streak & Quizzes Done */}
             <div className="grid grid-cols-2 gap-3">
               <div className="tactile-card flex items-center gap-3 p-3.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF5CC]">
-                  <Zap className="h-5 w-5 fill-[#FFC800] text-[#E5A400]" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777]">
-                    Total XP
-                  </div>
-                  <div className="font-display text-xl font-bold text-[#4B4B4B]">
-                    {stats.totalXp}
-                  </div>
-                </div>
-              </div>
-
-              <div className="tactile-card flex items-center gap-3 p-3.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE8CC]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE8CC] dark:bg-[#2A2218]">
                   <Flame className="h-5 w-5 fill-[#FF9600] text-[#E07B00]" strokeWidth={2.5} />
                 </div>
                 <div>
-                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777]">
+                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
                     Streak
                   </div>
-                  <div className="font-display text-xl font-bold text-[#4B4B4B]">
+                  <div className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                     {stats.currentStreakDays}d
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Quizzes Completed Card */}
-            <div className="tactile-card p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E8EDF5]">
-                    <Trophy className="h-5 w-5 text-[#3F5783]" strokeWidth={2.5} />
+              <div className="tactile-card flex items-center gap-3 p-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8EDF5] dark:bg-[#1E2E3B]">
+                  <Trophy className="h-5 w-5 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
+                </div>
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Quizzes
                   </div>
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-[0.04em] text-[#777777]">
-                      Quizzes Done
-                    </div>
-                    <div className="font-display text-lg font-bold text-[#3F5783]">
-                      {stats.quizzesCompleted}
-                    </div>
+                  <div className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                    {stats.quizzesCompleted}
                   </div>
                 </div>
-                <span className="rounded-full bg-[#D7FFB8] px-2.5 py-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#58A700]">
-                  Local
-                </span>
               </div>
             </div>
 
             {/* Recent Attempts */}
             <div className="tactile-card p-4">
-              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-[0.05em] text-[#777777]">
+              <h3 className="mb-3 text-xs font-extrabold uppercase tracking-[0.05em] text-[#777777] dark:text-[#9BB0BC]">
                 Recent Activity
               </h3>
               {recentAttempts.length === 0 ? (
-                <p className="text-sm font-medium text-[#777777]">
-                  Complete a quiz to see your score history and XP gains here.
+                <p className="text-sm font-medium text-[#777777] dark:text-[#9BB0BC]">
+                  Complete a quiz to see your score history and streaks here.
                 </p>
               ) : (
                 <ul className="space-y-2.5">
-                  {recentAttempts.slice(0, 4).map((attempt) => (
+                  {recentAttempts.slice(0, 5).map((attempt) => (
                     <li
                       key={attempt.id}
-                      className="flex items-center justify-between rounded-xl border-2 border-[#F7F7F7] bg-[#F7F7F7] px-3 py-2"
+                      className="flex items-center justify-between rounded-xl border-2 border-[#F7F7F7] bg-[#F7F7F7] px-3 py-2 dark:border-[#2B3F49] dark:bg-[#1C2C33]"
                     >
                       <div className="min-w-0 pr-2">
-                        <p className="truncate text-sm font-bold text-[#4B4B4B]">
+                        <p className="truncate text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                           {attempt.deckTitle}
                         </p>
-                        <p className="text-xs font-semibold text-[#777777]">
-                          +{attempt.xpEarned} XP · {attempt.mode}
+                        <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+                          {attempt.earnedPoints}/{attempt.totalPoints} · {attempt.mode}
                         </p>
                       </div>
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
                           attempt.passed
-                            ? 'bg-[#D7FFB8] text-[#58A700]'
-                            : 'bg-[#FFDFE0] text-[#EA2B2B]'
+                            ? 'bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                            : 'bg-[#FFDFE0] text-[#EA2B2B] dark:bg-[#3B191B] dark:text-[#FF7A7A]'
                         }`}
                       >
                         {attempt.scorePercent}%
@@ -236,7 +213,7 @@ export function AppShell({
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t-2 border-[#E5E5E5] bg-white px-2 py-2 lg:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t-2 border-[#E5E5E5] bg-white px-2 py-2 dark:border-[#2B3F49] dark:bg-[#131F24] lg:hidden">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -245,7 +222,9 @@ export function AppShell({
               href={item.href}
               onClick={() => playClick()}
               className={`flex flex-col items-center gap-1 rounded-xl px-4 py-1.5 text-xs font-extrabold uppercase ${
-                item.active ? 'text-[#1899D6]' : 'text-[#777777]'
+                item.active
+                  ? 'text-[#1899D6] dark:text-[#84D8FF]'
+                  : 'text-[#777777] dark:text-[#9BB0BC]'
               }`}
             >
               <Icon className="h-5 w-5" strokeWidth={2.5} />
