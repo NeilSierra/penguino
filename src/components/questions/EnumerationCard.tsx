@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 
 interface EnumerationCardProps {
   values: string[];
@@ -19,6 +19,8 @@ export function EnumerationCard({
   disabled = false,
   matchedItems = null,
 }: EnumerationCardProps) {
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+
   return (
     <div className="space-y-3">
       <div className="space-y-2.5">
@@ -38,19 +40,21 @@ export function EnumerationCard({
                 {idx + 1}
               </span>
               <input
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
+                }}
                 type="text"
                 value={val}
                 disabled={disabled}
                 onChange={(e) => onChange(idx, e.target.value)}
                 onKeyDown={(e) => {
-                  if (
-                    e.key === 'Enter' &&
-                    idx === values.length - 1 &&
-                    values.some((v) => v.trim()) &&
-                    !disabled
-                  ) {
+                  if (e.key === 'Enter' && !disabled) {
                     e.preventDefault();
-                    onSubmit();
+                    if (idx < values.length - 1) {
+                      inputRefs.current[idx + 1]?.focus();
+                    } else if (values.some((v) => v.trim())) {
+                      onSubmit();
+                    }
                   }
                 }}
                 placeholder={`Item ${idx + 1}`}

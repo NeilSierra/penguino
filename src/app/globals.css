@@ -69,6 +69,44 @@
   --duo-eel: #f1f5f9;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Custom Theme-Aware Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--duo-hare) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--duo-swan);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--duo-hare);
+}
+
+.dark *::-webkit-scrollbar-thumb {
+  background-color: var(--duo-swan);
+}
+
+.dark *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--duo-hare);
+}
+
 body {
   background-color: var(--duo-snow);
   color: var(--duo-eel);
@@ -91,27 +129,54 @@ h1, h2, h3, .font-display {
   font-family: var(--font-display), 'Fredoka', sans-serif;
 }
 
-/* Tactile 3D Button Physics */
+/* Tactile 3D Button Physics & Micro-animations */
 .tactile-btn {
-  transition: transform 100ms ease-out, box-shadow 100ms ease-out, filter 100ms ease-out;
+  transition: transform 140ms var(--ease-spring), box-shadow 120ms ease-out, filter 120ms ease-out, opacity 120ms ease-out;
   cursor: pointer;
 }
 
-.tactile-btn:hover:not(:disabled) {
+.tactile-btn:hover:not(:disabled):not([data-btn-loading="true"]) {
+  transform: translateY(-1px);
   filter: brightness(1.04);
 }
 
-.tactile-btn:active:not(:disabled) {
-  transform: translateY(4px);
+.tactile-btn:active:not(:disabled):not([data-btn-loading="true"]) {
+  transform: translateY(4px) scale(0.985);
   box-shadow: none !important;
 }
 
-.tactile-btn:disabled {
+.tactile-btn:disabled:not([data-btn-loading="true"]) {
   background-color: var(--duo-swan) !important;
   color: var(--duo-hare) !important;
   border-color: var(--duo-swan) !important;
   box-shadow: none !important;
   cursor: not-allowed;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-btn-loading="true"] {
+  pointer-events: none;
+  opacity: 0.9;
+  cursor: progress;
+}
+
+[data-btn-loading="true"]::after {
+  content: "";
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 0.45em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: btn-spin 650ms linear infinite;
+  flex-shrink: 0;
+  vertical-align: middle;
 }
 
 /* Tactile Card */
@@ -147,7 +212,8 @@ h1, h2, h3, .font-display {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-shake,
-  .animate-pop {
+  .animate-pop,
+  [data-btn-loading="true"]::after {
     animation: none !important;
   }
   .tactile-btn,

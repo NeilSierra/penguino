@@ -18,10 +18,17 @@ export interface Question {
   canConvertToMc: boolean;
 }
 
+export interface QuizFolder {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
 export interface QuizDeck {
   id: string;
   title: string;
   description?: string;
+  folderId?: string;
   questions: Question[];
   createdAt: string;
   lastPlayedAt?: string;

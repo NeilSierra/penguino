@@ -113,7 +113,11 @@ export function QuizResults({
         </div>
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div
+          className={`mt-6 grid grid-cols-1 gap-2.5 ${
+            wrongCount > 0 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+          }`}
+        >
           {wrongCount > 0 && (
             <button
               type="button"
@@ -121,7 +125,7 @@ export function QuizResults({
                 playClick();
                 onRetryWrong();
               }}
-              className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+              className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
             >
               <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>Retry Wrong ({wrongCount})</span>
@@ -134,7 +138,7 @@ export function QuizResults({
               playClick();
               onPlayAgain();
             }}
-            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
+            className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
           >
             <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
             <span>Play Again</span>
@@ -143,10 +147,10 @@ export function QuizResults({
           <Link
             href="/"
             onClick={() => playClick()}
-            className="tactile-btn flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]"
+            className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-3 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]"
           >
             <Home className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-            <span>Dashboard</span>
+            <span>Home</span>
           </Link>
         </div>
       </div>
@@ -262,7 +266,7 @@ export function QuizResults({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={selectedIdx === 0}
@@ -271,7 +275,7 @@ export function QuizResults({
                         setSelectedIdx(selectedIdx - 1);
                       }}
                       aria-label="Previous question"
-                      className="rounded-lg border border-[#E5E5E5] bg-white p-1 text-[#4B4B4B] disabled:opacity-40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#CBD5E1]"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#4B4B4B] disabled:opacity-40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#CBD5E1] sm:h-9 sm:w-9"
                     >
                       <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
                     </button>
@@ -283,7 +287,7 @@ export function QuizResults({
                         setSelectedIdx(selectedIdx + 1);
                       }}
                       aria-label="Next question"
-                      className="rounded-lg border border-[#E5E5E5] bg-white p-1 text-[#4B4B4B] disabled:opacity-40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#CBD5E1]"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#4B4B4B] disabled:opacity-40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#CBD5E1] sm:h-9 sm:w-9"
                     >
                       <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
                     </button>
@@ -294,7 +298,7 @@ export function QuizResults({
                         setSelectedIdx(null);
                       }}
                       aria-label="Close question details"
-                      className="rounded-lg border border-[#E5E5E5] bg-white p-1 text-[#777777] hover:text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9]"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#777777] hover:text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9] sm:h-9 sm:w-9"
                     >
                       <X className="h-4 w-4" strokeWidth={2.5} />
                     </button>

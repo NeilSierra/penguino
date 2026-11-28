@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsvToQuestions } from '../csvParser';
+import {
+  parseCsvToQuestions,
+  parseJsonToQuestions,
+  parseQuizInput,
+} from '../csvParser';
 
 describe('parseCsvToQuestions', () => {
   it('parses valid 7-column CSV with quoted commas and UTF-8 BOM', () => {
@@ -55,5 +59,81 @@ unknown_type,Bad type,Answer,,,,`;
     const result = parseCsvToQuestions(csv);
     expect(result.validQuestions).toHaveLength(0);
     expect(result.errors).toHaveLength(2);
+  });
+});
+
+describe('parseJsonToQuestions & parseQuizInput', () => {
+  it('parses JSON object with title, description, questions, and code fences', () => {
+    const json = `\`\`\`json
+{
+  "title": "Biology - Cell Structure - Midterm",
+  "description": "Covers cell organelles and functions.",
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "question": "Which organelle produces ATP?",
+      "answer": "Mitochondria",
+      "distractor_1": "Nucleus",
+      "distractor_2": "Ribosome",
+      "distractor_3": "Lysosome",
+      "explanation": "Mitochondria are the powerhouse of the cell."
+    },
+    {
+      "type": "enumeration",
+      "question": "List primary RGB colors.",
+      "answer": "Red | Green | Blue",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "RGB stands for Red, Green, Blue."
+    }
+  ]
+}
+\`\`\``;
+
+    const result = parseQuizInput(json);
+    expect(result.errors).toEqual([]);
+    expect(result.format).toBe('json');
+    expect(result.title).toBe('Biology - Cell Structure - Midterm');
+    expect(result.description).toBe('Covers cell organelles and functions.');
+    expect(result.validQuestions).toHaveLength(2);
+    expect(result.validQuestions[0].type).toBe('multiple_choice');
+    expect(result.validQuestions[1].type).toBe('enumeration');
+  });
+
+  it('parses a bare JSON array of questions', () => {
+    const json = JSON.stringify([
+      {
+        type: 'id',
+        question: 'What does CPU stand for?',
+        answer: 'Central Processing Unit',
+        distractor_1: 'Control Processing Unit',
+        distractor_2: 'Central Power Unit',
+        distractor_3: 'Core Program Unit',
+        explanation: 'CPU stands for Central Processing Unit.',
+      },
+    ]);
+
+    const result = parseJsonToQuestions(json);
+    expect(result.errors).toEqual([]);
+    expect(result.validQuestions).toHaveLength(1);
+    expect(result.validQuestions[0].type).toBe('identification');
+    expect(result.validQuestions[0].canConvertToMc).toBe(true);
+  });
+
+  it('still auto-detects and parses CSV via parseQuizInput', () => {
+    const csv = `type,question,answer,distractor_1,distractor_2,distractor_3,explanation
+multiple_choice,Q1,A1,D1,D2,D3,Exp1`;
+
+    const result = parseQuizInput(csv);
+    expect(result.errors).toEqual([]);
+    expect(result.format).toBe('csv');
+    expect(result.validQuestions).toHaveLength(1);
+  });
+
+  it('reports invalid JSON clearly', () => {
+    const result = parseQuizInput('{ bad json }');
+    expect(result.validQuestions).toHaveLength(0);
+    expect(result.errors[0]).toMatch(/^Invalid JSON:/);
   });
 });

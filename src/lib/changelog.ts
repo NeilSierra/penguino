@@ -10,6 +10,31 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.0',
+    date: '2026-11-28',
+    summary:
+      'JSON default format, global drag-and-drop import, Flashcard Review mode, progressive Hints, System theme, and tactile micro-animations.',
+    added: [
+      'JSON quiz format as the default AI Prompt and Importer format (supporting title, description, and questions) while keeping full CSV support.',
+      'Global drag-and-drop file importing across all pages with automatic JSON and CSV detection.',
+      'Flashcard Review mode for any quiz deck with card flipping, shuffling, and keyboard navigation.',
+      'In-quiz Hint button that progressively disables wrong choices in Multiple Choice, reveals letters in Identification, and assists in Enumeration.',
+      'Fixed floating bottom feedback bar when answering quiz questions.',
+      'System theme option (Light / Dark / System) following your OS preference.',
+      'Tactile button micro-animations and delayed inline loading spinners when navigation or actions take longer than 150ms.',
+      'Custom theme-aware scrollbars across light and dark modes.',
+    ],
+    changed: [
+      'Updated the AI Master Prompt to generate downloadable .json files alongside raw JSON output.',
+      'Moved the Download the App section from Settings to the Home page.',
+      'Placed the Master Prompt Reset and Copy Prompt buttons on their own dedicated row.',
+    ],
+    fixed: [
+      'Fixed exiting Flashcard Review mode to return to the previous page instead of always going to the Pre-Quiz Lobby.',
+      'Fixed button layout in the Keep Practicing! results section.',
+    ],
+  },
+  {
     version: 'v1.0.1',
     date: '2026-11-26',
     summary: 'Dark Mode, Prompt Builder upgrades, Best Streak tracking, and responsiveness polish.',

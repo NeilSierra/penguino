@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   ClipboardPaste,
   FileSpreadsheet,
+  Loader2,
   Upload,
   X,
 } from 'lucide-react';
-import { parseCsvToQuestions } from '@/lib/csvParser';
+import { parseQuizInput } from '@/lib/csvParser';
 import { saveDeck } from '@/lib/storage';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import type { QuizDeck } from '@/types/quiz';
 
@@ -19,29 +21,79 @@ interface CsvImporterProps {
   onClose?: () => void;
   onSaved: (deck: QuizDeck) => void;
   inline?: boolean;
+  initialFileData?: { text: string; fileName: string } | null;
 }
 
-const EXAMPLE_CSV = `type,question,answer,distractor_1,distractor_2,distractor_3,explanation
-multiple_choice,"Which data structure operates on a Last-In, First-Out (LIFO) principle?",Stack,Queue,Linked List,Binary Tree,"A stack pushes and pops elements from the top, following LIFO."
-identification,"A _____ is a named storage location in memory whose value can change during program execution.",Variable,Constant,Function,Operator,"Variables store mutable data, unlike constants."
-enumeration,"List the three primary colors in the RGB additive color model.",Red | Green | Blue,,,,"RGB stands for Red, Green, and Blue."`;
+const EXAMPLE_JSON = JSON.stringify(
+  {
+    title: 'Sample Imported Quiz',
+    description: 'Covers cell organelles, photosynthesis, and RGB color basics.',
+    questions: [
+      {
+        type: 'multiple_choice',
+        question: 'Which organelle is known as the powerhouse of the cell?',
+        answer: 'Mitochondria',
+        distractor_1: 'Nucleus',
+        distractor_2: 'Ribosome',
+        distractor_3: 'Golgi Apparatus',
+        explanation: "Mitochondria generate most of the cell's supply of ATP energy.",
+      },
+      {
+        type: 'identification',
+        question:
+          '_____ is the process by which green plants convert sunlight into chemical energy.',
+        answer: 'Photosynthesis',
+        distractor_1: 'Respiration',
+        distractor_2: 'Fermentation',
+        distractor_3: 'Transpiration',
+        explanation:
+          'Photosynthesis uses light energy to synthesize glucose from carbon dioxide and water.',
+      },
+      {
+        type: 'enumeration',
+        question: 'List the three primary colors in the RGB additive color model.',
+        answer: 'Red | Green | Blue',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'RGB stands for Red, Green, and Blue.',
+      },
+    ],
+  },
+  null,
+  2
+);
 
-export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterProps) {
+export function CsvImporter({
+  onClose,
+  onSaved,
+  inline = false,
+  initialFileData = null,
+}: CsvImporterProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [tab, setTab] = useState<'upload' | 'paste'>('upload');
-  const [title, setTitle] = useState('');
-  const [rawCsv, setRawCsv] = useState('');
-  const [fileName, setFileName] = useState<string | null>(null);
+  const initialParsed = useMemo(
+    () => (initialFileData ? parseQuizInput(initialFileData.text) : null),
+    [initialFileData]
+  );
+
+  const [tab, setTab] = useState<'upload' | 'paste'>(initialFileData ? 'paste' : 'upload');
+  const [title, setTitle] = useState(
+    initialParsed?.title || initialFileData?.fileName.replace(/\.(json|csv)$/i, '') || ''
+  );
+  const [description, setDescription] = useState(initialParsed?.description || '');
+  const [rawInput, setRawInput] = useState(initialFileData?.text || '');
+  const [fileName, setFileName] = useState<string | null>(initialFileData?.fileName || null);
   const [isDragging, setIsDragging] = useState(false);
+  const saveLoading = useDelayedLoading<'library' | 'play'>(150);
 
   const parseResult = useMemo(() => {
-    if (!rawCsv.trim()) {
+    if (!rawInput.trim()) {
       return null;
     }
-    return parseCsvToQuestions(rawCsv);
-  }, [rawCsv]);
+    return parseQuizInput(rawInput);
+  }, [rawInput]);
 
   const typeCounts = useMemo(() => {
     if (!parseResult) return { mc: 0, id: 0, en: 0 };
@@ -56,33 +108,51 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
     );
   }, [parseResult]);
 
+  const applyParsedMetadata = (text: string, fallbackName?: string) => {
+    const result = parseQuizInput(text);
+    if (!title.trim()) {
+      const autoTitle = result.title || fallbackName?.replace(/\.(json|csv)$/i, '');
+      if (autoTitle) setTitle(autoTitle);
+    }
+    if (!description.trim() && result.description) {
+      setDescription(result.description);
+    }
+  };
+
   const handleFile = async (file: File) => {
     const text = await file.text();
-    setRawCsv(text);
+    setRawInput(text);
     setFileName(file.name);
-    if (!title.trim()) {
-      setTitle(file.name.replace(/\.csv$/i, ''));
-    }
+    applyParsedMetadata(text, file.name);
     setTab('paste');
   };
 
   const handleSave = (andPlay: boolean) => {
-    if (!parseResult || parseResult.validQuestions.length === 0) return;
+    if (!parseResult || parseResult.validQuestions.length === 0 || saveLoading.isLoading()) return;
+
+    saveLoading.start(andPlay ? 'play' : 'library');
 
     const deck: QuizDeck = {
       id: `deck-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      title: title.trim() || fileName?.replace(/\.csv$/i, '') || 'Imported Study Deck',
+      title:
+        title.trim() ||
+        parseResult.title ||
+        fileName?.replace(/\.(json|csv)$/i, '') ||
+        'Imported Study Deck',
+      description: description.trim() || parseResult.description || undefined,
       questions: parseResult.validQuestions,
       createdAt: new Date().toISOString(),
     };
 
     saveDeck(deck);
+    window.dispatchEvent(new CustomEvent('penguino:decks-updated'));
     playCorrect();
     onSaved(deck);
 
     if (andPlay) {
       router.push(`/quiz/${deck.id}`);
     } else if (onClose) {
+      saveLoading.stop();
       onClose();
     } else {
       router.push('/library');
@@ -93,20 +163,40 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
 
   const cardContent = (
       <div
+        data-importer-root="true"
+        onDragEnter={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setIsDragging(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const file = e.dataTransfer.files?.[0];
+          if (file) void handleFile(file);
+        }}
         className={
           inline
-            ? 'tactile-card w-full p-5 sm:p-6'
-            : 'animate-pop relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] border-2 border-[#E5E5E5] bg-white p-6 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]'
+            ? 'tactile-card relative w-full p-4 sm:p-6'
+            : 'animate-pop relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[20px] border-2 border-[#E5E5E5] bg-white p-4 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49] sm:p-6'
         }
       >
         {/* Header */}
         <div className="mb-5 flex items-center justify-between">
           <div>
             <h2 className="font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF]">
-              Import CSV Quiz
+              Import Quiz
             </h2>
             <p className="text-sm font-medium text-[#777777] dark:text-[#9BB0BC]">
-              Upload a 7-column CSV file or paste chatbot output directly.
+              Upload a .json or .csv file, or paste AI output directly.
             </p>
           </div>
           {!inline && onClose && (
@@ -117,47 +207,66 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
                 onClose();
               }}
               aria-label="Close importer"
-              className="tactile-btn flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]"
+              className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49] sm:h-10 sm:w-10"
             >
               <X className="h-5 w-5" strokeWidth={2.5} />
             </button>
           )}
         </div>
 
-        {/* Deck Title */}
-        <div className="mb-4">
-          <label
-            htmlFor="deck-title"
-            className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
-          >
-            Deck Title
-          </label>
-          <input
-            id="deck-title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Operating Systems Midterm"
-            className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-2.5 text-base font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
-          />
+        {/* Deck Title & Description */}
+        <div className="mb-4 space-y-3">
+          <div>
+            <label
+              htmlFor="deck-title"
+              className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+            >
+              Deck Title
+            </label>
+            <input
+              id="deck-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Biology - Cell Structure - Midterm"
+              className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-2.5 text-base font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="deck-description"
+              className="mb-1.5 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+            >
+              Description (Optional)
+            </label>
+            <input
+              id="deck-description"
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="e.g., Covers cell organelles, mitosis, and cellular respiration."
+              className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-2.5 text-sm font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+            />
+          </div>
         </div>
 
         {/* Mode Tabs */}
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => {
               playClick();
               setTab('upload');
             }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-extrabold uppercase tracking-[0.04em] transition-colors ${
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-2 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.03em] transition-colors sm:gap-2 sm:px-4 sm:text-sm sm:tracking-[0.04em] ${
               tab === 'upload'
                 ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
                 : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
             }`}
           >
-            <Upload className="h-4 w-4" strokeWidth={2.5} />
-            <span>Upload .CSV</span>
+            <Upload className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+            <span>Upload File</span>
           </button>
           <button
             type="button"
@@ -165,14 +274,14 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
               playClick();
               setTab('paste');
             }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-extrabold uppercase tracking-[0.04em] transition-colors ${
+            className={`flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-2 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.03em] transition-colors sm:gap-2 sm:px-4 sm:text-sm sm:tracking-[0.04em] ${
               tab === 'paste'
                 ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
                 : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
             }`}
           >
-            <ClipboardPaste className="h-4 w-4" strokeWidth={2.5} />
-            <span>Paste Raw CSV</span>
+            <ClipboardPaste className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+            <span>Paste Raw</span>
           </button>
         </div>
 
@@ -191,7 +300,7 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
               if (file) void handleFile(file);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`mb-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${
+            className={`mb-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition-colors sm:p-8 ${
               isDragging
                 ? 'border-[#1CB0F6] bg-[#DDF4FF] dark:bg-[#163447]'
                 : 'border-[#AFAFAF] bg-[#F7F7F7] hover:border-[#1CB0F6] hover:bg-[#DDF4FF]/40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:border-[#1CB0F6] dark:hover:bg-[#163447]/60'
@@ -199,15 +308,15 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
           >
             <FileSpreadsheet className="mb-3 h-10 w-10 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.2} />
             <p className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Drop your .csv file here, or click to browse
+              Drop your .json or .csv file here, or click to browse
             </p>
             <p className="mt-1 text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-              Supports UTF-8 CSV with headers: type, question, answer, distractor_1..3, explanation
+              Defaults to JSON (title, description, questions) · Also supports 7-column CSV
             </p>
             <input
               ref={fileInputRef}
               type="file"
-              accept=".csv,text/csv"
+              accept=".json,.csv,application/json,text/csv"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -217,7 +326,7 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
           </div>
         )}
 
-        {/* Raw CSV Paste */}
+        {/* Raw JSON / CSV Paste */}
         {tab === 'paste' && (
           <div className="mb-4">
             <div className="mb-1.5 flex items-center justify-between">
@@ -225,26 +334,32 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
                 htmlFor="raw-csv-input"
                 className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
               >
-                Raw CSV Content {fileName ? `(${fileName})` : ''}
+                Raw JSON / CSV Content {fileName ? `(${fileName})` : ''}
               </label>
               <button
                 type="button"
                 onClick={() => {
                   playClick();
-                  setRawCsv(EXAMPLE_CSV);
-                  if (!title.trim()) setTitle('Sample Imported Quiz');
+                  setRawInput(EXAMPLE_JSON);
+                  applyParsedMetadata(EXAMPLE_JSON);
                 }}
                 className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#1CB0F6] hover:underline"
               >
-                Load Example CSV
+                Load Example JSON
               </button>
             </div>
             <textarea
               id="raw-csv-input"
               rows={7}
-              value={rawCsv}
-              onChange={(e) => setRawCsv(e.target.value)}
-              placeholder={`type,question,answer,distractor_1,distractor_2,distractor_3,explanation\nmultiple_choice,"...",...`}
+              value={rawInput}
+              onChange={(e) => {
+                const next = e.target.value;
+                setRawInput(next);
+                if (next.trim().startsWith('{')) {
+                  applyParsedMetadata(next);
+                }
+              }}
+              placeholder={`{\n  "title": "Subject - Lesson - Term",\n  "description": "Summary of what the quiz covers.",\n  "questions": [\n    { "type": "multiple_choice", "question": "...", "answer": "...", "distractor_1": "...", "distractor_2": "...", "distractor_3": "...", "explanation": "..." }\n  ]\n}`}
               className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3 font-mono text-xs text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
             />
           </div>
@@ -264,6 +379,11 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
                   {parseResult.validQuestions.length} Valid Question
                   {parseResult.validQuestions.length === 1 ? '' : 's'} Found
                 </span>
+                {parseResult.format && (
+                  <span className="rounded-full bg-[#E5E5E5] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:bg-[#2B3F49] dark:text-[#F1F5F9]">
+                    {parseResult.format}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-1.5 text-xs font-extrabold uppercase">
@@ -313,19 +433,27 @@ export function CsvImporter({ onClose, onSaved, inline = false }: CsvImporterPro
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"
-            disabled={!canSave}
+            disabled={!canSave || saveLoading.isLoading()}
+            data-btn-loading={saveLoading.showSpinner('library') ? 'true' : undefined}
             onClick={() => handleSave(false)}
-            className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]"
+            className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
           >
-            Save to Library
+            {saveLoading.showSpinner('library') && (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+            )}
+            <span>Save to Library</span>
           </button>
           <button
             type="button"
-            disabled={!canSave}
+            disabled={!canSave || saveLoading.isLoading()}
+            data-btn-loading={saveLoading.showSpinner('play') ? 'true' : undefined}
             onClick={() => handleSave(true)}
-            className="tactile-btn rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-6 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+            className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-6 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A] sm:w-auto"
           >
-            Save & Play Quiz
+            {saveLoading.showSpinner('play') && (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+            )}
+            <span>Save & Play Quiz</span>
           </button>
         </div>
       </div>

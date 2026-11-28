@@ -4,6 +4,9 @@ import './globals.css';
 import { SoundProvider } from '@/components/SoundContext';
 import { ThemeProvider } from '@/components/ThemeContext';
 import { UiSizeProvider } from '@/components/UiSizeContext';
+import { SidebarProvider } from '@/components/SidebarContext';
+import { GlobalFileDropZone } from '@/components/GlobalFileDropZone';
+import { GlobalButtonFeedback } from '@/components/GlobalButtonFeedback';
 
 const fredoka = Fredoka({
   subsets: ['latin'],
@@ -22,8 +25,8 @@ export const metadata: Metadata = {
   description:
     'Turn AI-generated or custom CSVs into playful, gamified study sessions with instant feedback, streaks, and sound effects.',
   icons: {
-    icon: '/images/penguino-logo.png',
-    apple: '/images/penguino-logo.png',
+    icon: '/images/penguino-logo-transparent.png',
+    apple: '/images/penguino-logo-transparent.png',
   },
 };
 
@@ -37,7 +40,13 @@ export default function RootLayout({
       <body className="min-h-screen bg-[var(--duo-snow)] text-[var(--duo-eel)] antialiased">
         <ThemeProvider>
           <UiSizeProvider>
-            <SoundProvider>{children}</SoundProvider>
+            <SoundProvider>
+              <SidebarProvider>
+                {children}
+                <GlobalButtonFeedback />
+                <GlobalFileDropZone />
+              </SidebarProvider>
+            </SoundProvider>
           </UiSizeProvider>
         </ThemeProvider>
       </body>

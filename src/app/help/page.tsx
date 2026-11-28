@@ -2,13 +2,24 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, FileSpreadsheet, Play, Sparkles, Upload } from 'lucide-react';
+import { Keyboard, Play, Sparkles, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { PatchNotesModal } from '@/components/PatchNotesModal';
 import { playClick } from '@/lib/soundEffects';
 import { getAttempts, getUserStats } from '@/lib/storage';
 import { APP_VERSION } from '@/lib/version';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
+
+const SHORTCUTS = [
+  { key: '1 – 5', desc: 'Switch between Home, Import, Library, Settings, and Help' },
+  { key: '[', desc: 'Fold or expand the sidebar' },
+  { key: 'D', desc: 'Toggle Light / Dark theme' },
+  { key: 'M', desc: 'Mute or unmute sound effects' },
+  { key: '/', desc: 'Focus the search bar in Library' },
+  { key: '1 – 4', desc: 'Select multiple-choice option during a quiz' },
+  { key: 'Enter', desc: 'Check Answer or Continue to the next question' },
+  { key: 'Esc', desc: 'Exit the current quiz' },
+];
 
 export default function HelpPage() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
@@ -28,11 +39,11 @@ export default function HelpPage() {
       <div className="space-y-6">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
-              Help &amp; Guide
+            <h1 className="font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9428] sm:text-3xl">
+              Help
             </h1>
             <p className="mt-1 text-sm font-semibold text-[#777777] dark:text-[#9BB0BC]">
-              Everything you need to create, import, and study quizzes in Penguino.
+              Quick guide and keyboard shortcuts for Penguino.
             </p>
           </div>
           <button
@@ -41,7 +52,7 @@ export default function HelpPage() {
               playClick();
               setShowPatchNotes(true);
             }}
-            className="tactile-btn self-start rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
+            className="tactile-btn flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
           >
             Patch Notes ({APP_VERSION})
           </button>
@@ -50,16 +61,16 @@ export default function HelpPage() {
         {/* 3-Step Workflow */}
         <section className="tactile-card space-y-4 p-5 sm:p-6">
           <h2 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
-            How Penguino Works
+            Getting Started
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
               <Sparkles className="mb-2 h-5 w-5 text-[#1899D6] dark:text-[#84D8FF]" strokeWidth={2.5} />
               <h3 className="text-sm font-extrabold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                1. Generate CSV
+                1. Generate JSON
               </h3>
               <p className="mt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
-                Use the AI Prompt Builder to turn your notes into a 7-column CSV with any AI chatbot.
+                Open Import → AI Prompt to copy a prompt for your study notes.
               </p>
             </div>
 
@@ -69,72 +80,56 @@ export default function HelpPage() {
                 2. Import Deck
               </h3>
               <p className="mt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
-                Upload the `.csv` file or paste it directly on the Import page. Decks are saved locally.
+                Upload a `.json` or `.csv` file, or paste the output to save it locally.
               </p>
             </div>
 
             <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
               <Play className="mb-2 h-5 w-5 text-[#58A700] dark:text-[#89E219]" strokeWidth={2.5} />
               <h3 className="text-sm font-extrabold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                3. Study &amp; Review
+                3. Play &amp; Review
               </h3>
               <p className="mt-1 text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
-                Pick Practice or Exam mode, toggle 3-Lives or Shuffle, and inspect missed questions after.
+                Choose Practice or Exam mode in Library and review missed questions.
               </p>
             </div>
           </div>
         </section>
 
-        {/* CSV Format */}
-        <section className="tactile-card space-y-3 p-5 sm:p-6">
+        {/* Keyboard Shortcuts */}
+        <section className="tactile-card space-y-4 p-5 sm:p-6">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
+            <Keyboard className="h-5 w-5 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
             <h2 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
-              Supported Question Types &amp; CSV Columns
+              Keyboard Shortcuts
             </h2>
           </div>
-          <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-            Columns: <code className="rounded bg-[#F7F7F7] px-1.5 py-0.5 dark:bg-[#1C2C33]">type,question,answer,distractor_1,distractor_2,distractor_3,explanation</code>
-          </p>
-          <ul className="space-y-2 text-sm font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
-            <li>
-              <span className="mr-2 rounded-full bg-[#DDF4FF] px-2.5 py-0.5 text-xs font-extrabold uppercase text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
-                multiple_choice
-              </span>
-              Uses <code className="text-xs">answer</code> plus up to 3 distractors.
-            </li>
-            <li>
-              <span className="mr-2 rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-xs font-extrabold uppercase text-[#E5A400] dark:bg-[#2A2218] dark:text-[#FFC800]">
-                identification
-              </span>
-              Free-text answer with typo-tolerant grading.
-            </li>
-            <li>
-              <span className="mr-2 rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-xs font-extrabold uppercase text-[#A559D9] dark:bg-[#281A36] dark:text-[#CE82FF]">
-                enumeration
-              </span>
-              Separate multiple required items in <code className="text-xs">answer</code> using <code className="text-xs">|</code> (e.g. <code className="text-xs">Red | Green | Blue</code>).
-            </li>
+
+          <ul className="divide-y divide-[#E5E5E5] dark:divide-[#2B3F49]">
+            {SHORTCUTS.map((s) => (
+              <li
+                key={s.key}
+                className="flex flex-col items-start justify-between gap-1.5 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-4"
+              >
+                <span className="font-semibold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                  {s.desc}
+                </span>
+                <kbd className="shrink-0 rounded-lg border-2 border-[#E5E5E5] bg-[#F7F7F7] px-2.5 py-1 font-mono text-xs font-extrabold text-[#3F5783] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF]">
+                  {s.key}
+                </kbd>
+              </li>
+            ))}
           </ul>
         </section>
 
-        {/* Quick Links */}
-        <div className="flex flex-wrap gap-3">
+        <div>
           <Link
-            href="/prompt"
+            href="/import"
             onClick={() => playClick()}
-            className="tactile-btn inline-flex items-center gap-2 rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_3px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_3px_0_#22314D]"
+            className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A] sm:w-auto"
           >
-            <Sparkles className="h-4 w-4" strokeWidth={2.5} />
-            <span>Open AI Prompt Builder</span>
-          </Link>
-          <Link
-            href="/library"
-            onClick={() => playClick()}
-            className="tactile-btn inline-flex items-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
-          >
-            <BookOpen className="h-4 w-4" strokeWidth={2.5} />
-            <span>Browse Library</span>
+            <Upload className="h-4 w-4" strokeWidth={2.5} />
+            <span>Go to Import</span>
           </Link>
         </div>
       </div>

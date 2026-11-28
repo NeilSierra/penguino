@@ -38,7 +38,7 @@ export function PatchNotesModal({ onClose }: PatchNotesModalProps) {
               onClose();
             }}
             aria-label="Close patch notes"
-            className="tactile-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740]"
+            className="tactile-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740] sm:h-10 sm:w-10"
           >
             <X className="h-5 w-5" strokeWidth={2.5} />
           </button>

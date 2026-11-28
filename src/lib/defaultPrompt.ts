@@ -1,16 +1,35 @@
 import type { QuestionType } from '@/types/quiz';
 
-export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a study quiz in valid CSV format based on the lecture notes, PowerPoint (PPT/PDF), or topic that I am uploading/attaching alongside this prompt (and any extra notes below).
+export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a study quiz in valid JSON format based on the lecture notes, PowerPoint (PPT/PDF), or topic that I am uploading/attaching alongside this prompt (and any extra notes below).
 
-### OUTPUT FORMAT (STRICT CSV)
-Output ONLY a raw CSV code block with these exact 7 headers:
-type,question,answer,distractor_1,distractor_2,distractor_3,explanation
+### OUTPUT FORMAT
+Provide a downloadable \`.json\` file (if your chat interface supports file downloads) AND output the raw JSON inside a \`\`\`json code block with this exact structure:
 
+\`\`\`json
+{
+  "title": "Subject - Lesson - Term (include Prelim, Midterm, or Finals if applicable; otherwise Subject - Lesson)",
+  "description": "A concise 1-sentence summary of what the quiz covers.",
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "question": "Question text here",
+      "answer": "Correct answer here",
+      "distractor_1": "Plausible wrong answer 1",
+      "distractor_2": "Plausible wrong answer 2",
+      "distractor_3": "Plausible wrong answer 3",
+      "explanation": "Concise 1-sentence explanation of why the answer is correct."
+    }
+  ]
+}
+\`\`\`
+
+Field rules:
+- \`title\`: Formatted as \`Subject - Lesson - Term\` (include \`Prelim\`, \`Midterm\`, or \`Finals\` if applicable; otherwise \`Subject - Lesson\`).
+- \`description\`: A concise 1-sentence summary of what the quiz covers.
 - \`type\` must be one of: \`multiple_choice\`, \`identification\`, \`enumeration\`
-- Wrap any field containing commas, quotes, or newlines in double quotes (""). Escape internal quotes by doubling them ("""").
 - For \`multiple_choice\` AND \`identification\`: ALWAYS provide 3 plausible wrong answers in \`distractor_1\`, \`distractor_2\`, and \`distractor_3\` so that identification questions can be converted into multiple-choice questions and vice versa.
-- For \`enumeration\`: Separate each required item in \`answer\` using \` | \` (e.g., "Item 1 | Item 2 | Item 3"), and leave \`distractor_1\`, \`distractor_2\`, and \`distractor_3\` empty.
-- For \`identification\`: If multiple exact phrasings/acronyms are acceptable, separate them with \` | \` in \`answer\` (e.g., "CPU | Central Processing Unit").
+- For \`enumeration\`: Separate each required item in \`answer\` using \` | \` (e.g., "Item 1 | Item 2 | Item 3"), and leave \`distractor_1\`, \`distractor_2\`, and \`distractor_3\` as empty strings \`""\`.
+- For \`identification\`: If multiple exact phrasings/acronyms are acceptable, separate them with \` | \` in \`answer\` (e.g., "DNA | Deoxyribonucleic Acid").
 - \`explanation\`: Provide a concise 1-sentence explanation of why the answer is correct.
 
 ### QUESTION QUALITY RULES (MANDATORY)

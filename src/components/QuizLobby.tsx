@@ -289,11 +289,13 @@ export function QuizLobby({
                 <button
                   key={toggle.key}
                   type="button"
+                  role="switch"
+                  aria-checked={enabled}
                   onClick={() => {
                     playClick();
                     onChangeConfig({ ...config, [toggle.key]: !enabled });
                   }}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Icon
@@ -305,13 +307,18 @@ export function QuizLobby({
                     </span>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-3 py-0.5 text-xs font-extrabold uppercase ${
+                    aria-hidden="true"
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
                       enabled
-                        ? 'bg-[#58CC02] text-white dark:bg-[#36821B]'
-                        : 'bg-[#E5E5E5] text-[#777777] dark:bg-[#2B3F49] dark:text-[#9BB0BC]'
+                        ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
+                        : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
                     }`}
                   >
-                    {enabled ? 'On' : 'Off'}
+                    <span
+                      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                        enabled ? 'translate-x-5' : 'translate-x-0.5'
+                      }`}
+                    />
                   </span>
                 </button>
               );

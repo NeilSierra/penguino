@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, FileUp, RotateCcw } from 'lucide-react';
+import { Check, Copy, ExternalLink, FileUp, Loader2, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import {
   DEFAULT_MASTER_PROMPT,
   QUESTION_TYPE_LABELS,
   buildPrompt,
 } from '@/lib/defaultPrompt';
 import { getSavedPrompt, resetPrompt, savePrompt } from '@/lib/storage';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import type { QuestionType } from '@/types/quiz';
 
@@ -48,11 +49,14 @@ export function PromptBuilder() {
   const [topicOrNotes, setTopicOrNotes] = useState('');
   const [questionCount, setQuestionCount] = useState<number | 'max'>('max');
   const [customCount, setCustomCount] = useState<string>('25');
+  const [draftCustomCount, setDraftCustomCount] = useState<string>('25');
+  const [showCustomModal, setShowCustomModal] = useState(false);
   const [isCustomCount, setIsCustomCount] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
   const [promptText, setPromptText] = useState(DEFAULT_MASTER_PROMPT);
   const [customEdited, setCustomEdited] = useState(false);
   const [copied, setCopied] = useState(false);
+  const copyLoading = useDelayedLoading<'copy'>(150);
 
   useEffect(() => {
     const saved = getSavedPrompt();
@@ -108,14 +112,16 @@ export function PromptBuilder() {
     syncPrompt(topicOrNotes, count, selectedTypes);
   };
 
-  const handleCustomCountChange = (raw: string) => {
-    setCustomCount(raw);
+  const handleApplyCustomCount = () => {
+    const parsed = parseInt(draftCustomCount, 10);
+    if (Number.isNaN(parsed) || parsed < 1) return;
+    const clamped = Math.min(200, parsed);
+    playClick();
+    setCustomCount(String(clamped));
     setIsCustomCount(true);
-    const parsed = parseInt(raw, 10);
-    if (!Number.isNaN(parsed) && parsed > 0) {
-      setQuestionCount(parsed);
-      syncPrompt(topicOrNotes, parsed, selectedTypes);
-    }
+    setQuestionCount(clamped);
+    syncPrompt(topicOrNotes, clamped, selectedTypes);
+    setShowCustomModal(false);
   };
 
   const handleTopicChange = (nextTopic: string) => {
@@ -143,6 +149,8 @@ export function PromptBuilder() {
   };
 
   const handleCopy = async () => {
+    if (copyLoading.isLoading()) return;
+    copyLoading.start('copy');
     try {
       await navigator.clipboard.writeText(promptText);
       playCorrect();
@@ -150,6 +158,8 @@ export function PromptBuilder() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       playClick();
+    } finally {
+      copyLoading.stop();
     }
   };
 
@@ -166,11 +176,14 @@ export function PromptBuilder() {
       </div>
 
       {/* Upload Reminder Callout */}
-      <div className="flex items-center gap-3 rounded-2xl border-2 border-[#84D8FF] bg-[#DDF4FF]/70 px-4 py-3 text-sm font-semibold text-[#1899D6] dark:border-[#1CB0F6]/50 dark:bg-[#163447] dark:text-[#84D8FF]">
-        <FileUp className="h-5 w-5 shrink-0" strokeWidth={2.5} />
-        <span>
-          <strong>Tip:</strong> Lecture notes, PowerPoint slides (PPT/PDF), or topic files can be uploaded directly to your AI chatbot alongside this prompt!
-        </span>
+      <div className="flex flex-col items-start gap-1.5 rounded-2xl border-2 border-[#84D8FF] bg-[#DDF4FF]/70 px-4 py-3.5 text-xs font-semibold leading-relaxed text-[#1899D6] dark:border-[#1CB0F6]/50 dark:bg-[#163447] dark:text-[#84D8FF] sm:text-sm">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em]">
+          <FileUp className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+          <span>Tip</span>
+        </div>
+        <p className="min-w-0">
+          Lecture notes, PowerPoint slides (PPT/PDF), or topic files can be uploaded directly to your AI chatbot alongside this prompt!
+        </p>
       </div>
 
       {/* Controls Card */}
@@ -180,60 +193,32 @@ export function PromptBuilder() {
           <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
             Number of Questions
           </label>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:inline-flex">
             <button
               type="button"
               onClick={() => handleSelectPresetCount('max')}
-              className={`tactile-btn rounded-xl border-2 px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                !isCustomCount && questionCount === 'max'
-                  ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
-                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
-              }`}
+              className={`tactile-btn min-h-[44px] whitespace-nowrap rounded-xl border-2 px-3 py-2 text-[11px] font-extrabold uppercase tracking-[0.04em] transition-colors sm:px-4 sm:text-xs ${!isCustomCount && questionCount === 'max'
+                ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                }`}
             >
               Max Possible
             </button>
 
-            {[10, 15, 20, 30].map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => handleSelectPresetCount(preset)}
-                className={`tactile-btn rounded-xl border-2 px-4 py-2 text-sm font-extrabold transition-colors ${
-                  !isCustomCount && questionCount === preset
-                    ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
-                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setDraftCustomCount(customCount);
+                setShowCustomModal(true);
+              }}
+              className={`tactile-btn min-h-[44px] whitespace-nowrap rounded-xl border-2 px-3 py-2 text-[11px] font-extrabold uppercase tracking-[0.04em] transition-colors sm:px-4 sm:text-xs ${isCustomCount
+                ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
                 }`}
-              >
-                {preset}
-              </button>
-            ))}
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold uppercase text-[#777777] dark:text-[#9BB0BC]">
-                Custom:
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={200}
-                aria-label="Custom number of questions"
-                value={customCount}
-                onFocus={() => {
-                  const parsed = parseInt(customCount, 10);
-                  if (!Number.isNaN(parsed) && parsed > 0) {
-                    setIsCustomCount(true);
-                    setQuestionCount(parsed);
-                    syncPrompt(topicOrNotes, parsed, selectedTypes);
-                  }
-                }}
-                onChange={(e) => handleCustomCountChange(e.target.value)}
-                className={`w-20 rounded-xl border-2 px-3 py-1.5 text-center text-sm font-extrabold outline-none transition-colors ${
-                  isCustomCount
-                    ? 'border-[#1CB0F6] bg-[#DDF4FF]/50 text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                    : 'border-[#E5E5E5] bg-[#F7F7F7] text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                }`}
-              />
-            </div>
+            >
+              {isCustomCount ? `Custom (${questionCount})` : 'Custom'}
+            </button>
           </div>
         </div>
 
@@ -242,7 +227,7 @@ export function PromptBuilder() {
           <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
             Question Type Mix (Select one or more)
           </label>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:gap-2.5">
             {ALL_TYPES.map((type) => {
               const active = selectedTypes.includes(type);
               return (
@@ -251,18 +236,16 @@ export function PromptBuilder() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => handleToggleType(type)}
-                  className={`tactile-btn flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                    active
-                      ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_2px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_2px_0_#58A700]'
-                      : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
-                  }`}
+                  className={`tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors lg:w-auto ${active
+                    ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] shadow-[0_2px_0_#58CC02] dark:border-[#58CC02] dark:bg-[#1F3A14] dark:text-[#89E219] dark:shadow-[0_2px_0_#58A700]'
+                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49]'
+                    }`}
                 >
                   <span
-                    className={`flex h-4 w-4 items-center justify-center rounded border-2 ${
-                      active
-                        ? 'border-[#58A700] bg-[#58CC02] text-white dark:border-[#255C12] dark:bg-[#36821B]'
-                        : 'border-[#AFAFAF] bg-transparent'
-                    }`}
+                    className={`flex h-4 w-4 items-center justify-center rounded border-2 ${active
+                      ? 'border-[#58A700] bg-[#58CC02] text-white dark:border-[#255C12] dark:bg-[#36821B]'
+                      : 'border-[#AFAFAF] bg-transparent'
+                      }`}
                   >
                     {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
                   </span>
@@ -292,8 +275,8 @@ export function PromptBuilder() {
       </div>
 
       {/* Live Editable Prompt */}
-      <div className="tactile-card space-y-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="tactile-card space-y-4 p-4 sm:p-6">
+        <div className="space-y-3">
           <div>
             <h2 className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               Master Prompt
@@ -305,33 +288,38 @@ export function PromptBuilder() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
             <button
               type="button"
               onClick={handleReset}
-              className="tactile-btn flex items-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49]"
+              className="tactile-btn flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] sm:px-4 sm:text-xs"
             >
-              <RotateCcw className="h-4 w-4" strokeWidth={2.5} />
+              <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>Reset</span>
             </button>
 
             <button
               type="button"
+              disabled={copyLoading.isLoading()}
               onClick={() => void handleCopy()}
-              className={`tactile-btn flex items-center gap-1.5 rounded-xl border-2 px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white ${
-                copied
-                  ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]'
-                  : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A]'
-              }`}
+              className={`tactile-btn flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-white sm:px-5 sm:text-xs ${copied
+                ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]'
+                : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A]'
+                }`}
             >
-              {copied ? (
+              {copyLoading.showSpinner('copy') ? (
                 <>
-                  <Check className="h-4 w-4" strokeWidth={3} />
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2.5} />
+                  <span>Copying...</span>
+                </>
+              ) : copied ? (
+                <>
+                  <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
                   <span>Copied!</span>
                 </>
               ) : (
                 <>
-                  <Copy className="h-4 w-4" strokeWidth={2.5} />
+                  <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                   <span>Copy Prompt</span>
                 </>
               )}
@@ -372,6 +360,117 @@ export function PromptBuilder() {
           ))}
         </div>
       </div>
+
+      {/* Custom Question Count Modal */}
+      {showCustomModal && (
+        <div
+          onClick={() => setShowCustomModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="custom-count-title"
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop w-full max-w-xs rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]"
+          >
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h3
+                id="custom-count-title"
+                className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]"
+              >
+                Custom Questions
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShowCustomModal(false);
+                }}
+                aria-label="Close"
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#777777] hover:bg-[#F7F7F7] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33]"
+              >
+                <X className="h-5 w-5" strokeWidth={2.5} />
+              </button>
+            </div>
+
+            <label
+              htmlFor="custom-count-input"
+              className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]"
+            >
+              Number of questions (1–200)
+            </label>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Decrease question count"
+                onClick={() => {
+                  playClick();
+                  const cur = parseInt(draftCustomCount, 10) || 1;
+                  setDraftCustomCount(String(Math.max(1, cur - 1)));
+                }}
+                className="tactile-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
+              >
+                <Minus className="h-5 w-5" strokeWidth={2.5} />
+              </button>
+              <input
+                id="custom-count-input"
+                type="number"
+                min={1}
+                max={200}
+                autoFocus
+                value={draftCustomCount}
+                onChange={(e) => setDraftCustomCount(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleApplyCustomCount();
+                  } else if (e.key === 'Escape') {
+                    setShowCustomModal(false);
+                  }
+                }}
+                className="h-12 min-w-0 flex-1 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-3 text-center text-lg font-extrabold text-[#4B4B4B] outline-none [appearance:textfield] focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                aria-label="Increase question count"
+                onClick={() => {
+                  playClick();
+                  const cur = parseInt(draftCustomCount, 10) || 0;
+                  setDraftCustomCount(String(Math.min(200, cur + 1)));
+                }}
+                className="tactile-btn flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
+              >
+                <Plus className="h-5 w-5" strokeWidth={2.5} />
+              </button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShowCustomModal(false);
+                }}
+                className="tactile-btn min-h-[44px] whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-3 text-xs font-extrabold uppercase text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={
+                  Number.isNaN(parseInt(draftCustomCount, 10)) ||
+                  parseInt(draftCustomCount, 10) < 1
+                }
+                onClick={handleApplyCustomCount}
+                className="tactile-btn min-h-[44px] whitespace-nowrap rounded-xl border-2 border-[#58A700] bg-[#58CC02] px-3 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

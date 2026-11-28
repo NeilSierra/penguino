@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Flame, Heart, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Flame, Heart, Lightbulb, X, XCircle } from 'lucide-react';
 import type {
   QuestionResult,
   QuizAttempt,
@@ -55,6 +55,8 @@ export function QuizRunner({
   const [maxStreak, setMaxStreak] = useState(0);
   const [lives, setLives] = useState<number>(config.livesCount);
   const [gameOver, setGameOver] = useState(false);
+  const [eliminatedChoices, setEliminatedChoices] = useState<string[]>([]);
+  const [revealedLetters, setRevealedLetters] = useState(0);
 
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
@@ -78,6 +80,8 @@ export function QuizRunner({
         : []
     );
     setFeedback(null);
+    setEliminatedChoices([]);
+    setRevealedLetters(0);
   }, [currentIndex, currentQ]);
 
   const canSubmit = (() => {
@@ -224,11 +228,126 @@ export function QuizRunner({
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onExit();
+        return;
+      }
+
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (feedback && !gameOver) {
+          e.preventDefault();
+          handleContinue();
+          return;
+        }
+        if (
+          !feedback &&
+          !gameOver &&
+          canSubmit &&
+          currentQ?.effectiveType === 'multiple_choice'
+        ) {
+          e.preventDefault();
+          handleSubmit();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
   if (!currentQ) return null;
 
   const progressPercent = Math.round(
     ((currentIndex + (feedback ? 1 : 0)) / questions.length) * 100
   );
+
+  const maskWithRevealed = (text: string, revealCount: number): string => {
+    let remaining = revealCount;
+    return Array.from(text)
+      .map((ch) => {
+        if (ch === ' ') return '  ';
+        if (remaining > 0) {
+          remaining -= 1;
+          return ch;
+        }
+        return '_';
+      })
+      .join(' ');
+  };
+
+  const getAnswerItems = (q: TransformedQuestion): string[] =>
+    q.original.answer
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const canUseHint = (() => {
+    if (!currentQ || feedback || gameOver) return false;
+    if (currentQ.effectiveType === 'multiple_choice') {
+      const correctChoice = getAnswerItems(currentQ)[0] ?? '';
+      return currentQ.choices.some(
+        (c) => c !== correctChoice && !eliminatedChoices.includes(c)
+      );
+    }
+    const items =
+      currentQ.effectiveType === 'enumeration'
+        ? getAnswerItems(currentQ)
+        : [getAnswerItems(currentQ)[0] ?? ''];
+    const totalRevealable = items.reduce(
+      (sum, item) => sum + item.replace(/\s+/g, '').length,
+      0
+    );
+    return revealedLetters < totalRevealable;
+  })();
+
+  const handleHintClick = () => {
+    if (!currentQ || !canUseHint) return;
+    playClick();
+
+    if (currentQ.effectiveType === 'multiple_choice') {
+      const correctChoice = getAnswerItems(currentQ)[0] ?? '';
+      const remainingWrong = currentQ.choices.filter(
+        (c) => c !== correctChoice && !eliminatedChoices.includes(c)
+      );
+      if (remainingWrong.length === 0) return;
+      const toRemove =
+        remainingWrong[Math.floor(Math.random() * remainingWrong.length)];
+      setEliminatedChoices((prev) => [...prev, toRemove]);
+      if (mcSelection === toRemove) {
+        setMcSelection('');
+      }
+      return;
+    }
+
+    setRevealedLetters((prev) => prev + 1);
+  };
+
+  const renderHintBannerText = (q: TransformedQuestion): string | null => {
+    if (q.effectiveType === 'multiple_choice' || revealedLetters === 0) {
+      return null;
+    }
+
+    if (q.effectiveType === 'identification') {
+      const primary = getAnswerItems(q)[0] ?? '';
+      return maskWithRevealed(primary, revealedLetters);
+    }
+
+    const items = getAnswerItems(q);
+    let budget = revealedLetters;
+    return items
+      .map((item, idx) => {
+        const len = item.replace(/\s+/g, '').length;
+        const used = Math.min(budget, len);
+        budget = Math.max(0, budget - len);
+        return `${idx + 1}. ${maskWithRevealed(item, used)}`;
+      })
+      .join('   ·   ');
+  };
+
+  const hintBannerText = currentQ ? renderHintBannerText(currentQ) : null;
 
   const typeLabel =
     currentQ.effectiveType === 'multiple_choice'
@@ -249,7 +368,7 @@ export function QuizRunner({
               onExit();
             }}
             aria-label="Exit quiz"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33] sm:h-10 sm:w-10"
           >
             <X className="h-5 w-5" strokeWidth={2.5} />
           </button>
@@ -294,7 +413,11 @@ export function QuizRunner({
       </div>
 
       {/* Main Question Canvas */}
-      <main className="mx-auto my-auto w-full max-w-[680px] px-4 py-8">
+      <main
+        className={`mx-auto my-auto w-full max-w-[680px] px-4 py-8 ${
+          feedback ? 'pb-48 sm:pb-36' : ''
+        }`}
+      >
         <div className="mb-6">
           <span className="inline-block rounded-full bg-[#E8EDF5] px-3 py-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] dark:bg-[#1E2E3B] dark:text-[#84D8FF]">
             {typeLabel}
@@ -302,6 +425,12 @@ export function QuizRunner({
           <h2 className="mt-3 break-words font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
             {currentQ.original.question}
           </h2>
+          {hintBannerText && !feedback && (
+            <div className="animate-pop mt-3 flex items-start gap-2 rounded-xl border-2 border-[#FFC800] bg-[#FFF5CC]/70 px-3.5 py-2.5 font-mono text-xs font-extrabold tracking-wider text-[#B88200] dark:border-[#A67C00] dark:bg-[#332A10]/70 dark:text-[#FFC800] sm:text-sm">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.5} />
+              <span className="break-words">{hintBannerText}</span>
+            </div>
+          )}
         </div>
 
         {currentQ.effectiveType === 'multiple_choice' && (
@@ -315,6 +444,7 @@ export function QuizRunner({
             revealedCorrectChoice={
               feedback ? currentQ.original.answer.split('|')[0].trim() : null
             }
+            eliminatedChoices={eliminatedChoices}
             disabled={Boolean(feedback) || gameOver}
           />
         )}
@@ -351,7 +481,21 @@ export function QuizRunner({
       {/* Bottom Action / Feedback Banner */}
       {!feedback ? (
         <div className="border-t-2 border-[#E5E5E5] bg-white px-4 py-5 dark:border-[#2B3F49] dark:bg-[#131F24]">
-          <div className="mx-auto flex max-w-[680px] justify-end">
+          <div className="mx-auto flex max-w-[680px] flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              disabled={!canUseHint}
+              onClick={handleHintClick}
+              className={`tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] sm:w-auto ${
+                eliminatedChoices.length > 0 || revealedLetters > 0
+                  ? 'border-[#FFC800] bg-[#FFF5CC] text-[#B88200] shadow-[0_4px_0_#E5A400] dark:border-[#A67C00] dark:bg-[#332A10] dark:text-[#FFC800] dark:shadow-[0_4px_0_#6B5000]'
+                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]'
+              }`}
+            >
+              <Lightbulb className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+              <span>Hint</span>
+            </button>
+
             <button
               type="button"
               disabled={!canSubmit}
@@ -367,14 +511,15 @@ export function QuizRunner({
           </div>
         </div>
       ) : (
-        <div
-          className={`animate-pop border-t-2 px-4 py-5 ${
-            feedback.isCorrect || feedback.score > 0
-              ? 'border-[#58CC02] bg-[#D7FFB8] dark:bg-[#1A2F12]'
-              : 'border-[#FF4B4B] bg-[#FFDFE0] dark:bg-[#331618]'
-          }`}
-        >
-          <div className="mx-auto flex max-w-[680px] flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 px-3 sm:bottom-5 sm:px-4">
+          <div
+            className={`animate-pop pointer-events-auto mx-auto max-w-[680px] rounded-[20px] border-2 p-4 sm:p-5 ${
+              feedback.isCorrect || feedback.score > 0
+                ? 'border-[#58CC02] bg-[#D7FFB8] shadow-[0_6px_0_#58A700] dark:border-[#36821B] dark:bg-[#1A2F12] dark:shadow-[0_6px_0_#255C12]'
+                : 'border-[#FF4B4B] bg-[#FFDFE0] shadow-[0_6px_0_#EA2B2B] dark:border-[#9E2A2B] dark:bg-[#331618] dark:shadow-[0_6px_0_#691B1C]'
+            }`}
+          >
+            <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
               <img
                 src={
@@ -437,6 +582,7 @@ export function QuizRunner({
                 {currentIndex + 1 === questions.length ? 'See Results' : 'Continue'}
               </button>
             )}
+            </div>
           </div>
         </div>
       )}

@@ -8,6 +8,7 @@ interface MultipleChoiceCardProps {
   onSelect: (choice: string) => void;
   /** Non-null when feedback is shown (immediate mode) */
   revealedCorrectChoice?: string | null;
+  eliminatedChoices?: string[];
   disabled?: boolean;
 }
 
@@ -16,6 +17,7 @@ export function MultipleChoiceCard({
   selectedChoice,
   onSelect,
   revealedCorrectChoice = null,
+  eliminatedChoices = [],
   disabled = false,
 }: MultipleChoiceCardProps) {
   useEffect(() => {
@@ -29,16 +31,20 @@ export function MultipleChoiceCard({
       }
       const num = Number(e.key);
       if (num >= 1 && num <= choices.length) {
-        onSelect(choices[num - 1]);
+        const picked = choices[num - 1];
+        if (!eliminatedChoices.includes(picked)) {
+          onSelect(picked);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [choices, disabled, onSelect]);
+  }, [choices, disabled, eliminatedChoices, onSelect]);
 
   return (
     <div className="space-y-3">
       {choices.map((choice, idx) => {
+        const isEliminated = eliminatedChoices.includes(choice);
         const isSelected = selectedChoice === choice;
         const isCorrectOption = revealedCorrectChoice === choice;
         const isWrongSelected =
@@ -70,9 +76,11 @@ export function MultipleChoiceCard({
           <button
             key={`${idx}-${choice}`}
             type="button"
-            disabled={disabled}
+            disabled={disabled || isEliminated}
             onClick={() => onSelect(choice)}
-            className={`tactile-btn flex w-full items-center gap-4 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-semibold transition-colors ${cardStyle}`}
+            className={`tactile-btn flex w-full items-center gap-4 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-semibold transition-colors ${cardStyle} ${
+              isEliminated && revealedCorrectChoice === null ? 'opacity-50 line-through' : ''
+            }`}
           >
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 text-xs font-extrabold ${badgeStyle}`}

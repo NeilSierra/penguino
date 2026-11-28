@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { FlashcardReviewer } from '@/components/FlashcardReviewer';
 import { QuizLobby } from '@/components/QuizLobby';
 import { QuizRunner } from '@/components/QuizRunner';
 import { QuizResults } from '@/components/QuizResults';
@@ -21,7 +22,7 @@ import type {
   TransformedQuestion,
 } from '@/types/quiz';
 
-type Phase = 'lobby' | 'running' | 'results';
+type Phase = 'lobby' | 'running' | 'results' | 'review';
 
 const DEFAULT_CONFIG: QuizConfig = {
   checkingMode: 'immediate',
@@ -35,6 +36,7 @@ const DEFAULT_CONFIG: QuizConfig = {
 
 export default function QuizSessionPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const deckId = params?.id ?? '';
 
   const [deck, setDeck] = useState<QuizDeck | null>(null);
@@ -55,6 +57,10 @@ export default function QuizSessionPage() {
     setDeck(found);
     const availableTypes = Array.from(new Set(found.questions.map((q) => q.type)));
     setConfig((prev) => ({ ...prev, includedTypes: availableTypes }));
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode === 'review') {
+      setPhase('review');
+    }
   }, [deckId]);
 
   const startQuiz = (questionSubset?: QuizDeck['questions']) => {
@@ -116,6 +122,22 @@ export default function QuizSessionPage() {
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#E5E5E5] border-t-[#FF9428]" />
       </div>
+    );
+  }
+
+  if (phase === 'review') {
+    return (
+      <FlashcardReviewer
+        deck={deck}
+        onExit={() => {
+          if (window.history.length > 1) {
+            router.back();
+          } else {
+            router.push('/library');
+          }
+        }}
+        onStartQuiz={() => setPhase('lobby')}
+      />
     );
   }
 

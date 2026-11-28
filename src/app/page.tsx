@@ -2,12 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Sparkles, Upload } from 'lucide-react';
+import { ArrowRight, Download, Flame, Sparkles, Trophy, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { CsvImporter } from '@/components/CsvImporter';
 import { DeckCard } from '@/components/DeckCard';
 import {
-  deleteDeck,
+  clearAttempts,
   ensureStarterDeckSeeded,
   getAttempts,
   getUserStats,
@@ -36,14 +36,6 @@ export default function HomePage() {
     refreshData();
   }, []);
 
-  const handleDelete = (id: string, title: string) => {
-    playClick();
-    if (window.confirm(`Delete "${title}" from your local library?`)) {
-      deleteDeck(id);
-      refreshData();
-    }
-  };
-
   const featuredDecks = decks.slice(0, 4);
 
   return (
@@ -54,24 +46,24 @@ export default function HomePage() {
     >
       <div className="space-y-8">
         {/* Welcome Hero Banner */}
-        <section className="tactile-card flex flex-col items-center justify-between gap-5 bg-[#E8EDF5]/45 p-5 dark:bg-[#1C2C33] sm:flex-row sm:p-6">
+        <section className="tactile-card flex flex-col gap-5 bg-[#E8EDF5]/45 p-5 dark:bg-[#1C2C33] sm:p-6">
           <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
             <img
               src="/images/penguin-waving.png"
               alt="Penguino waving"
               className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24"
             />
-            <div className="min-w-0">
-              <h1 className="break-words font-display text-2xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-3xl">
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9428] sm:text-3xl">
                 Ready to study?
               </h1>
-              <p className="mt-1 max-w-md break-words text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
+              <p className="mt-1 break-words text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
                 Generate a quiz with AI, import your CSV, and build your best answer streak with Penguino.
               </p>
             </div>
           </div>
 
-          <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <Link
               href="/import"
               onClick={() => playClick()}
@@ -81,13 +73,99 @@ export default function HomePage() {
               <span>Import CSV</span>
             </Link>
             <Link
-              href="/prompt"
+              href="/import?tab=prompt"
               onClick={() => playClick()}
               className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
             >
               <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>AI Prompt</span>
             </Link>
+          </div>
+        </section>
+
+        {/* Scoreboard & Recent Activity */}
+        <section className="space-y-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="tactile-card flex min-w-0 items-center justify-between gap-2 p-3 sm:gap-3 sm:p-3.5">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE8CC] dark:bg-[#2A2218] sm:h-10 sm:w-10">
+                  <Flame className="h-4 w-4 fill-[#FF9600] text-[#E07B00] sm:h-5 sm:w-5" strokeWidth={2.5} />
+                </div>
+                <div className="truncate text-[11px] font-extrabold uppercase tracking-[0.03em] text-[#777777] dark:text-[#9BB0BC] sm:text-xs sm:tracking-[0.04em]">
+                  Best Streak
+                </div>
+              </div>
+              <div className="shrink-0 font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-2xl">
+                {stats.bestStreak}
+              </div>
+            </div>
+
+            <div className="tactile-card flex min-w-0 items-center justify-between gap-2 p-3 sm:gap-3 sm:p-3.5">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8EDF5] dark:bg-[#1E2E3B] sm:h-10 sm:w-10">
+                  <Trophy className="h-4 w-4 text-[#3F5783] dark:text-[#84D8FF] sm:h-5 sm:w-5" strokeWidth={2.5} />
+                </div>
+                <div className="truncate text-[11px] font-extrabold uppercase tracking-[0.03em] text-[#777777] dark:text-[#9BB0BC] sm:text-xs sm:tracking-[0.04em]">
+                  Quizzes
+                </div>
+              </div>
+              <div className="shrink-0 font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF] sm:text-2xl">
+                {stats.quizzesCompleted}
+              </div>
+            </div>
+          </div>
+
+          <div className="tactile-card p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.05em] text-[#777777] dark:text-[#9BB0BC]">
+                Recent Activity
+              </h2>
+              {attempts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    clearAttempts();
+                    setAttempts([]);
+                  }}
+                  className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] transition-colors hover:text-[#EA2B2B] dark:text-[#9BB0BC] dark:hover:text-[#FF7A7A]"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {attempts.length === 0 ? (
+              <p className="text-sm font-medium text-[#777777] dark:text-[#9BB0BC]">
+                Complete a quiz to see your score history and streaks here.
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {attempts.slice(0, 5).map((attempt) => (
+                  <li
+                    key={attempt.id}
+                    className="flex items-center justify-between rounded-xl border-2 border-[#F7F7F7] bg-[#F7F7F7] px-3 py-2 dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <p className="truncate text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                        {attempt.deckTitle}
+                      </p>
+                      <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+                        {attempt.earnedPoints}/{attempt.totalPoints} · {attempt.mode}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                        attempt.passed
+                          ? 'bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                          : 'bg-[#FFDFE0] text-[#EA2B2B] dark:bg-[#3B191B] dark:text-[#FF7A7A]'
+                      }`}
+                    >
+                      {attempt.scorePercent}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 
@@ -118,7 +196,11 @@ export default function HomePage() {
             </div>
           ) : featuredDecks.length === 0 ? (
             <div className="tactile-card flex flex-col items-center justify-center p-10 text-center">
-              <BookOpen className="mb-3 h-10 w-10 text-[#AFAFAF]" strokeWidth={2.2} />
+              <img
+                src="/images/penguin-confused.png"
+                alt="Confused Penguino"
+                className="mb-3 h-20 w-20 object-contain"
+              />
               <h3 className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
                 No quiz decks yet
               </h3>
@@ -129,10 +211,34 @@ export default function HomePage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {featuredDecks.map((deck) => (
-                <DeckCard key={deck.id} deck={deck} onDelete={handleDelete} />
+                <DeckCard key={deck.id} deck={deck} />
               ))}
             </div>
           )}
+        </section>
+
+        {/* Download the App (non-functioning) */}
+        <section className="tactile-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
+              <Download className="h-5 w-5" strokeWidth={2.5} />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                Download the App
+              </h2>
+              <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+                Install Penguino for offline study on desktop &amp; mobile
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
+          >
+            <Download className="h-4 w-4 shrink-0 text-[#1899D6] dark:text-[#84D8FF]" strokeWidth={2.5} />
+            <span>Download</span>
+          </button>
         </section>
       </div>
 
