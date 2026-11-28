@@ -34,6 +34,9 @@ export default function HomePage() {
 
   useEffect(() => {
     refreshData();
+    const handleSync = () => refreshData();
+    window.addEventListener('penguino:decks-updated', handleSync);
+    return () => window.removeEventListener('penguino:decks-updated', handleSync);
   }, []);
 
   const featuredDecks = decks.slice(0, 4);

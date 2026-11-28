@@ -1,0 +1,168 @@
+{
+  "title": "Application Development - Emerging Technologies in App Integration - Finals",
+  "description": "Covers practical roles and trade-offs of AR, VUI, and AI features, user-controlled voice note workflows, and Android SpeechRecognizer implementation and lifecycle management.",
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "question": "Which emerging technology places digital content in a view of the physical environment and depends heavily on device capabilities and use case?",
+      "answer": "Augmented reality (AR)",
+      "distractor_1": "Voice user interface (VUI)",
+      "distractor_2": "AI-powered recommendation",
+      "distractor_3": "Background service worker",
+      "explanation": "Augmented reality overlays digital content onto a view of the physical world, with feasibility depending on hardware and use case."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Which requirement is essential when designing a Voice User Interface (VUI) that accepts spoken commands or dictation?",
+      "answer": "Error recovery and accessible manual alternatives",
+      "distractor_1": "Automatic saving of raw audio without user review",
+      "distractor_2": "Running speech recognition on a background worker thread",
+      "distractor_3": "Bypassing runtime microphone permissions on Android",
+      "explanation": "Because voice recognition can fail or misinterpret speech, VUIs require error recovery and accessible alternatives such as manual text input."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "What is a key limitation of AI-powered features that classify, summarize, or recommend content?",
+      "answer": "Their outputs may be inaccurate or biased",
+      "distractor_1": "They cannot run without an Android `RECORD_AUDIO` permission",
+      "distractor_2": "They require `SpeechRecognizer.destroy()` after every inference",
+      "distractor_3": "They only function when the device is completely offline",
+      "explanation": "AI-powered features add inference capabilities but introduce uncertainty because outputs can be inaccurate or biased."
+    },
+    {
+      "type": "enumeration",
+      "question": "List the five engineering trade-off factors to evaluate when choosing an emerging technology feature.",
+      "answer": "Value | Permissions | Performance | Reliability | Privacy",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "Choosing an AR, VUI, or AI feature involves weighing user value, required permissions, performance, reliability, and privacy."
+    },
+    {
+      "type": "enumeration",
+      "question": "List the four stages of the user-controlled voice note data flow in order.",
+      "answer": "Tap microphone | Recognize speech to text | Review and edit transcript | Save note",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "A user-controlled voice note flow initiates on tap, converts speech to candidate text, lets the user review and edit the draft, and persists only on explicit save."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Why should a voice-note application display the speech recognizer's output in an editable text field instead of saving it automatically?",
+      "answer": "The recognizer's result is an editable draft rather than a guaranteed accurate transcript",
+      "distractor_1": "Android forbids writing text to storage inside `RecognitionListener`",
+      "distractor_2": "The `onResults` callback only returns a single character at a time",
+      "distractor_3": "Auto-saving causes `SpeechRecognizer` to lose its `RECORD_AUDIO` permission",
+      "explanation": "Speech recognition produces candidate text that may contain errors, so saving should be a separate explicit user action."
+    },
+    {
+      "type": "identification",
+      "question": "Which Android permission must be declared in `AndroidManifest.xml` and requested at runtime before using the microphone for speech recognition?",
+      "answer": "android.permission.RECORD_AUDIO | RECORD_AUDIO",
+      "distractor_1": "android.permission.INTERNET",
+      "distractor_2": "android.permission.ACCESS_FINE_LOCATION",
+      "distractor_3": "android.permission.CAMERA",
+      "explanation": "The `RECORD_AUDIO` permission is required both in the manifest and at runtime before accessing the microphone."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "On Android 11 and higher, why must `<queries>` with `<action android:name=\"android.speech.RecognitionService\" />` be declared in `AndroidManifest.xml`?",
+      "answer": "To enable package visibility for discovering on-device speech recognition services",
+      "distractor_1": "To automatically grant `RECORD_AUDIO` without a runtime prompt",
+      "distractor_2": "To force `SpeechRecognizer` to execute on a background thread",
+      "distractor_3": "To encrypt audio recordings before they reach the UI thread",
+      "explanation": "Android 11+ restricts package visibility, so apps must declare a `<queries>` intent for `RecognitionService` to discover speech services."
+    },
+    {
+      "type": "identification",
+      "question": "On Android, `SpeechRecognizer` must be created and invoked on the _____.",
+      "answer": "main thread | UI thread | app main thread",
+      "distractor_1": "background executor thread",
+      "distractor_2": "network I/O thread",
+      "distractor_3": "service worker thread",
+      "explanation": "Android's `SpeechRecognizer` API requires creation and method calls to happen on the application's main (UI) thread."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "When configuring `SpeechRecognizer`, what is the purpose of passing `RecognizerIntent.LANGUAGE_MODEL_FREE_FORM` to `EXTRA_LANGUAGE_MODEL`?",
+      "answer": "It configures the recognizer for free-form dictation suitable for notes",
+      "distractor_1": "It restricts recognition to single-word voice commands only",
+      "distractor_2": "It disables error callbacks in `RecognitionListener`",
+      "distractor_3": "It bypasses the need for a `<queries>` block on Android 11+",
+      "explanation": "`LANGUAGE_MODEL_FREE_FORM` optimizes speech recognition for natural, free-form dictation rather than constrained web search phrases."
+    },
+    {
+      "type": "identification",
+      "question": "Which intent action constant is passed when creating the `Intent` for `SpeechRecognizer.startListening(intent)`?",
+      "answer": "RecognizerIntent.ACTION_RECOGNIZE_SPEECH | ACTION_RECOGNIZE_SPEECH",
+      "distractor_1": "RecognizerIntent.LANGUAGE_MODEL_FREE_FORM",
+      "distractor_2": "SpeechRecognizer.RESULTS_RECOGNITION",
+      "distractor_3": "android.speech.RecognitionService",
+      "explanation": "`RecognizerIntent.ACTION_RECOGNIZE_SPEECH` specifies the speech-recognition action for the intent."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "What must be attached to the `SpeechRecognizer` instance before calling `recognizer.startListening(intent)`?",
+      "answer": "A complete `RecognitionListener` implementation",
+      "distractor_1": "An `ExecutorService` background thread",
+      "distractor_2": "A `NetworkSecurityConfig` XML policy",
+      "distractor_3": "A `manifest.webmanifest` file",
+      "explanation": "A `RecognitionListener` implementing all required interface callbacks must be set before starting speech recognition."
+    },
+    {
+      "type": "identification",
+      "question": "In `RecognitionListener`, which callback method runs when a speech recognition result is available?",
+      "answer": "onResults",
+      "distractor_1": "onError",
+      "distractor_2": "startListening",
+      "distractor_3": "createSpeechRecognizer",
+      "explanation": "The `onResults(Bundle results)` callback delivers the recognized candidate transcripts once recognition finishes."
+    },
+    {
+      "type": "identification",
+      "question": "Inside `onResults(Bundle results)`, which `SpeechRecognizer` constant key is used with `results.getStringArrayList(...)` to retrieve candidate transcripts?",
+      "answer": "SpeechRecognizer.RESULTS_RECOGNITION | RESULTS_RECOGNITION",
+      "distractor_1": "RecognizerIntent.EXTRA_LANGUAGE_MODEL",
+      "distractor_2": "RecognizerIntent.ACTION_RECOGNIZE_SPEECH",
+      "distractor_3": "SpeechRecognizer.ERROR_AUDIO",
+      "explanation": "`SpeechRecognizer.RESULTS_RECOGNITION` is the Bundle key that holds the `ArrayList<String>` of candidate transcripts."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "How should the `onError(int error)` callback in `RecognitionListener` handle a speech recognition failure?",
+      "answer": "Inform the user and provide a recoverable manual-input alternative",
+      "distractor_1": "Retry `startListening` in an infinite loop until speech succeeds",
+      "distractor_2": "Save an empty note automatically without notifying the user",
+      "distractor_3": "Throw an uncaught runtime exception to close the Activity",
+      "explanation": "Providing a status message and keeping a manual text editor available ensures the user can recover when recognition fails."
+    },
+    {
+      "type": "identification",
+      "question": "Which method must be called in the appropriate Activity lifecycle callback to clean up the `SpeechRecognizer` when it is no longer needed?",
+      "answer": "destroy | recognizer.destroy()",
+      "distractor_1": "stopListening",
+      "distractor_2": "disconnect",
+      "distractor_3": "shutdown",
+      "explanation": "Calling `recognizer.destroy()` releases speech recognition resources during Activity teardown."
+    },
+    {
+      "type": "enumeration",
+      "question": "List five edge cases that should be tested for an Android speech-recognition feature.",
+      "answer": "No recognizer installed | Denied permission | Silence | Timeout | Activity teardown",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "Testing missing recognizers, denied microphone permissions, silence, timeouts, and Activity teardown ensures reliable fallback and lifecycle behavior."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "What is the relationship between an in-app runtime permission (such as `RECORD_AUDIO`) and user consent for broader data processing?",
+      "answer": "They are not interchangeable; runtime permission only grants technical hardware access",
+      "distractor_1": "Granting `RECORD_AUDIO` automatically authorizes all third-party AI data sharing",
+      "distractor_2": "Broader data-processing consent replaces the need for runtime OS permissions",
+      "distractor_3": "Android's `RecognitionService` query handles both permission and privacy consent",
+      "explanation": "OS runtime permissions control device resource access, whereas privacy consent governs how user data is collected, processed, or shared."
+    }
+  ]
+}

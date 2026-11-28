@@ -1,0 +1,381 @@
+'use client';
+
+import React, { useState } from 'react';
+import {
+  CheckCircle2,
+  Cloud,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  LogIn,
+  LogOut,
+  Mail,
+  RefreshCw,
+  User,
+  UserPlus,
+  X,
+} from 'lucide-react';
+import { useAuth } from './AuthContext';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
+import { playClick, playCorrect } from '@/lib/soundEffects';
+
+interface AccountModalProps {
+  onClose: () => void;
+}
+
+export function AccountModal({ onClose }: AccountModalProps) {
+  const { user, configured, syncing, lastSyncedAt, syncError, signIn, signUp, signOut, syncNow } =
+    useAuth();
+
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const submitLoading = useDelayedLoading<'submit' | 'sync' | 'signout'>(150);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    setError(null);
+    setNotice(null);
+
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+
+    if (mode === 'signup' && password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    submitLoading.start('submit');
+
+    try {
+      if (mode === 'signin') {
+        const res = await signIn(email, password);
+        if (res.error) {
+          setError(res.error);
+        } else {
+          playCorrect();
+          onClose();
+        }
+      } else {
+        const res = await signUp(email, password);
+        if (res.error) {
+          setError(res.error);
+        } else if (res.needsConfirmation) {
+          playCorrect();
+          setNotice('Account created! Check your email to confirm your address before signing in.');
+        } else {
+          playCorrect();
+          onClose();
+        }
+      }
+    } finally {
+      submitLoading.stop();
+    }
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="account-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-pop w-full max-w-md rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49] sm:p-6"
+      >
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
+              <User className="h-5 w-5" strokeWidth={2.5} />
+            </div>
+            <div>
+              <h2
+                id="account-modal-title"
+                className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]"
+              >
+                {user ? 'Your Account' : 'Penguino Account'}
+              </h2>
+              <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+                {user ? 'Cloud sync enabled via Supabase' : 'Sync your decks, folders, and streaks'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              onClose();
+            }}
+            aria-label="Close account modal"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#777777] hover:bg-[#F7F7F7] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33]"
+          >
+            <X className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {!configured ? (
+          <div className="rounded-xl border-2 border-[#FFC800] bg-[#FFF5CC] p-4 text-xs font-semibold text-[#946800] dark:bg-[#2A2218] dark:text-[#FFC800]">
+            Supabase environment variables (`NEXT_PUBLIC_SUPABASE_URL` and
+            `NEXT_PUBLIC_SUPABASE_ANON_KEY`) are not configured yet. Penguino is currently saving
+            everything locally in your browser.
+          </div>
+        ) : user ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                Signed in as
+              </p>
+              <p className="mt-0.5 truncate text-sm font-extrabold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                {user.email?.split('@')[0] || 'Account'}
+              </p>
+              <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#58A700] dark:text-[#89E219]">
+                <Cloud className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>
+                  {syncing
+                    ? 'Syncing with Supabase...'
+                    : lastSyncedAt
+                    ? `Synced at ${new Date(lastSyncedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : 'Connected to Supabase'}
+                </span>
+              </div>
+              {syncError && (
+                <p className="mt-2 text-xs font-semibold text-[#EA2B2B] dark:text-[#FF7A7A]">
+                  {syncError}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={syncing || submitLoading.isLoading()}
+                onClick={async () => {
+                  playClick();
+                  submitLoading.start('sync');
+                  try {
+                    await syncNow();
+                  } finally {
+                    submitLoading.stop();
+                  }
+                }}
+                className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#84D8FF] bg-[#DDF4FF] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] shadow-[0_3px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#1CB0F6]"
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}
+                  strokeWidth={2.5}
+                />
+                <span>Sync Now</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={submitLoading.isLoading()}
+                onClick={async () => {
+                  playClick();
+                  submitLoading.start('signout');
+                  try {
+                    await signOut();
+                    onClose();
+                  } finally {
+                    submitLoading.stop();
+                  }
+                }}
+                className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_3px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_3px_0_#8F2424]"
+              >
+                {submitLoading.showSpinner('signout') ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+                ) : (
+                  <LogOut className="h-4 w-4" strokeWidth={2.5} />
+                )}
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <div className="grid grid-cols-2 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-1 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setMode('signin');
+                  setConfirmPassword('');
+                  setError(null);
+                  setNotice(null);
+                }}
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                  mode === 'signin'
+                    ? 'bg-white text-[#1899D6] shadow-sm dark:bg-[#131F24] dark:text-[#84D8FF]'
+                    : 'text-[#777777] dark:text-[#9BB0BC]'
+                }`}
+              >
+                <LogIn className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                <span>Sign In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setMode('signup');
+                  setError(null);
+                  setNotice(null);
+                }}
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                  mode === 'signup'
+                    ? 'bg-white text-[#1899D6] shadow-sm dark:bg-[#131F24] dark:text-[#84D8FF]'
+                    : 'text-[#777777] dark:text-[#9BB0BC]'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                <span>Create Account</span>
+              </button>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-email"
+                className="mb-1 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+              >
+                Email
+              </label>
+              <div className="relative">
+                <Mail
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777] dark:text-[#9BB0BC]"
+                  strokeWidth={2.5}
+                />
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] py-2.5 pl-10 pr-3.5 text-sm font-semibold text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="mb-1 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777] dark:text-[#9BB0BC]"
+                  strokeWidth={2.5}
+                />
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters"
+                  className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] py-2.5 pl-10 pr-10 text-sm font-semibold text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#777777] hover:text-[#4B4B4B] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={2.5} />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={2.5} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {mode === 'signup' && (
+              <div>
+                <label
+                  htmlFor="auth-confirm-password"
+                  className="mb-1 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777] dark:text-[#9BB0BC]"
+                    strokeWidth={2.5}
+                  />
+                  <input
+                    id="auth-confirm-password"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] py-2.5 pl-10 pr-10 text-sm font-semibold text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#777777] hover:text-[#4B4B4B] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9]"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={2.5} />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={2.5} />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <p className="rounded-xl border-2 border-[#FF4B4B] bg-[#FFDFE0] px-3 py-2 text-xs font-semibold text-[#EA2B2B] dark:bg-[#3B191B] dark:text-[#FF7A7A]">
+                {error}
+              </p>
+            )}
+
+            {notice && (
+              <p className="flex items-start gap-2 rounded-xl border-2 border-[#58CC02] bg-[#D7FFB8] px-3 py-2 text-xs font-semibold text-[#3C7600] dark:bg-[#1F3A14] dark:text-[#89E219]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>{notice}</span>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitLoading.isLoading()}
+              className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+            >
+              {submitLoading.showSpinner('submit') ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+              ) : mode === 'signin' ? (
+                <LogIn className="h-4 w-4" strokeWidth={2.5} />
+              ) : (
+                <UserPlus className="h-4 w-4" strokeWidth={2.5} />
+              )}
+              <span>{mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

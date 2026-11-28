@@ -1,0 +1,168 @@
+{
+  "title": "Application Development - Security and Privacy Considerations - Finals",
+  "description": "Covers transport security vs. backend authorization, privacy by design, Android network security configuration, safe HttpsURLConnection handling, and off-main-thread networking.",
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "question": "In a mobile app communicating with a backend, what type of risk is caused by accidentally using an unencrypted HTTP endpoint instead of HTTPS?",
+      "answer": "Transport risk",
+      "distractor_1": "Storage risk",
+      "distractor_2": "Privacy risk",
+      "distractor_3": "Threading risk",
+      "explanation": "Using HTTP leaves data unencrypted in transit, which is a transport security risk."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Writing access tokens to application logs or hardcoding secrets in source code represents a _____.",
+      "answer": "storage and credential-handling risk",
+      "distractor_1": "transport-layer encryption risk",
+      "distractor_2": "UI-thread blocking risk",
+      "distractor_3": "cleartext policy configuration",
+      "explanation": "Exposing tokens in logs or source code is a storage and secure-handling failure rather than a transport issue."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Requesting access to unrelated user contacts in a simple student profile app is primarily an example of a _____.",
+      "answer": "privacy risk",
+      "distractor_1": "TLS handshake risk",
+      "distractor_2": "socket timeout risk",
+      "distractor_3": "cleartext traffic risk",
+      "explanation": "Collecting unnecessary personal data unrelated to the stated purpose violates data minimization and creates a privacy risk."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "What does HTTPS / TLS provide, and what does it NOT replace?",
+      "answer": "It encrypts transport and validates server identity, but does not replace backend authorization",
+      "distractor_1": "It enforces server-side authorization, but does not encrypt data in transit",
+      "distractor_2": "It prevents secrets from being written to logs, but does not validate server identity",
+      "distractor_3": "It eliminates the need for background threads when making network calls",
+      "explanation": "HTTPS/TLS secures the communication channel, whereas the backend must still verify whether the caller is authorized to access a resource."
+    },
+    {
+      "type": "enumeration",
+      "question": "List the four key principles of privacy by design highlighted in the lecture.",
+      "answer": "Clear stated purpose | Minimal data collection | Appropriate lawful basis | Transparency and user choice",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "Privacy by design requires collecting only necessary data for stated purposes, having a lawful basis, being transparent, and honoring user choices."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Why should a developer never disable TLS certificate or hostname validation to make a demo work?",
+      "answer": "It breaks server identity verification and leaves the transport vulnerable to interception",
+      "distractor_1": "It causes `ExecutorService` to run network requests on the Android main thread",
+      "distractor_2": "It forces `AndroidManifest.xml` to allow cleartext HTTP traffic",
+      "distractor_3": "It prevents `try-with-resources` from closing the response `InputStream`",
+      "explanation": "Bypassing certificate or hostname checks defeats TLS authentication and exposes traffic to man-in-the-middle attacks."
+    },
+    {
+      "type": "identification",
+      "question": "Which Android XML file located under `res/xml/` defines `<network-security-config>` to restrict cleartext traffic?",
+      "answer": "network_security_config.xml | res/xml/network_security_config.xml",
+      "distractor_1": "AndroidManifest.xml",
+      "distractor_2": "manifest.webmanifest",
+      "distractor_3": "strings.xml",
+      "explanation": "`res/xml/network_security_config.xml` holds the `<network-security-config>` policy as a separate Android resource file."
+    },
+    {
+      "type": "identification",
+      "question": "In `network_security_config.xml`, setting `<base-config cleartextTrafficPermitted=\"_____\" />` blocks cleartext traffic in compliant networking APIs.",
+      "answer": "false",
+      "distractor_1": "true",
+      "distractor_2": "none",
+      "distractor_3": "strict",
+      "explanation": "Setting `cleartextTrafficPermitted=\"false\"` disallows unencrypted HTTP connections across compliant Android networking APIs."
+    },
+    {
+      "type": "identification",
+      "question": "Which attribute is added to the `<application>` element in `AndroidManifest.xml` to reference `@xml/network_security_config`?",
+      "answer": "android:networkSecurityConfig",
+      "distractor_1": "android:cleartextTrafficPermitted",
+      "distractor_2": "android:usesCleartextTraffic",
+      "distractor_3": "android:permission",
+      "explanation": "The `android:networkSecurityConfig` attribute links the application to the XML security policy resource."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "When using `HttpsURLConnection` in Java, what is the purpose of calling `setConnectTimeout(10000)` and `setReadTimeout(10000)`?",
+      "answer": "To set finite timeouts so network operations do not hang indefinitely",
+      "distractor_1": "To automatically retry failed HTTP 401 and 403 responses",
+      "distractor_2": "To disable default platform certificate and hostname checks",
+      "distractor_3": "To move the network connection onto the Android UI thread",
+      "explanation": "Setting finite connect and read timeouts prevents threads from blocking indefinitely on stalled connections."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "In defensive `HttpsURLConnection` code, why should `if (status != 200) throw new IOException(\"HTTP \" + status);` be included?",
+      "answer": "To explicitly reject unexpected HTTP status codes instead of reading an error body as valid data",
+      "distractor_1": "To close the `InputStream` before the server sends headers",
+      "distractor_2": "To bypass cleartext restrictions when the server returns a redirect",
+      "distractor_3": "To convert an unauthorized response into a cached profile",
+      "explanation": "Checking the HTTP response code ensures non-200 error responses are handled as failures rather than parsed as valid payloads."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Why is `conn.disconnect()` placed inside a `finally` block when working with `HttpsURLConnection`?",
+      "answer": "To guarantee the connection is released even if reading the response throws an exception",
+      "distractor_1": "To ensure the response stream is cached in `CacheStorage` after failure",
+      "distractor_2": "To automatically shut down the `ExecutorService` after every request",
+      "distractor_3": "To re-run the request on the main thread when a timeout occurs",
+      "explanation": "A `finally` block guarantees `conn.disconnect()` executes regardless of whether the try block succeeds or throws."
+    },
+    {
+      "type": "identification",
+      "question": "In Java, opening `InputStream in = conn.getInputStream()` inside a `try (...)` header uses _____ to ensure the response stream is automatically closed.",
+      "answer": "try-with-resources",
+      "distractor_1": "a finally disconnect block",
+      "distractor_2": "an ExecutorService",
+      "distractor_3": "cleartext restriction",
+      "explanation": "Try-with-resources automatically closes `AutoCloseable` resources like `InputStream` when the block exits."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Why must `loadProfileOverHttps()` be executed inside `executor.execute(() -> { ... })` using an `ExecutorService`?",
+      "answer": "Network calls must run off the Android main thread to avoid blocking the UI",
+      "distractor_1": "HTTPS connections can only validate TLS certificates on a single-thread executor",
+      "distractor_2": "`HttpsURLConnection` throws a compile error unless wrapped in a lambda",
+      "distractor_3": "The `ExecutorService` automatically enforces backend authorization",
+      "explanation": "Performing network I/O on a worker thread keeps the main UI thread responsive and avoids network-on-main-thread failures."
+    },
+    {
+      "type": "identification",
+      "question": "After a background thread finishes fetching data, which Android method is used to update views safely on the main thread?",
+      "answer": "runOnUiThread",
+      "distractor_1": "setConnectTimeout",
+      "distractor_2": "startListening",
+      "distractor_3": "openConnection",
+      "explanation": "Android views may only be modified on the main thread, which `runOnUiThread` schedules."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "What lifecycle responsibility does an Activity have when it creates an `ExecutorService` for background network work?",
+      "answer": "Shut down the executor appropriately in the app lifecycle",
+      "distractor_1": "Leave the executor running permanently so it survives app uninstall",
+      "distractor_2": "Call `conn.disconnect()` on the `ExecutorService` reference",
+      "distractor_3": "Register the executor inside `AndroidManifest.xml`",
+      "explanation": "The component that owns the `ExecutorService` must clean it up and shut it down during lifecycle teardown."
+    },
+    {
+      "type": "enumeration",
+      "question": "List the four test cases in the lecture's live test for verifying secure and failure paths.",
+      "answer": "Request a permitted profile over HTTPS | Disable network | Attempt an HTTP URL | Try an unauthorized profile ID",
+      "distractor_1": "",
+      "distractor_2": "",
+      "distractor_3": "",
+      "explanation": "Testing permitted HTTPS access, offline state, blocked HTTP cleartext, and unauthorized resource access verifies transport, error handling, and authorization."
+    },
+    {
+      "type": "multiple_choice",
+      "question": "Why should a developer not infer server authorization correctness from Android client code alone?",
+      "answer": "Access control must be enforced and verified on the backend with unauthorized test cases",
+      "distractor_1": "Android's `network_security_config.xml` only validates authorization in debug builds",
+      "distractor_2": "Client-side `HttpsURLConnection` automatically strips authorization headers",
+      "distractor_3": "TLS validation in Java already guarantees that the caller is authorized",
+      "explanation": "Client code cannot enforce server-side access rules; backend authorization must be verified directly against the server."
+    }
+  ]
+}

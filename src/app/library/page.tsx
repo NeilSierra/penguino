@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   Check,
   CheckSquare,
+  ChevronDown,
   Folder,
   FolderPlus,
   LayoutGrid,
@@ -67,6 +68,10 @@ export default function LibraryPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showMoveFolderMenu, setShowMoveFolderMenu] = useState(false);
+  const [moveMenuPos, setMoveMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const moveFolderBtnRef = useRef<HTMLButtonElement>(null);
+  const moveFolderMenuRef = useRef<HTMLDivElement>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     ids: string[];
     title: string;
@@ -125,6 +130,45 @@ export default function LibraryPage() {
       window.removeEventListener('keydown', handleEsc);
     };
   }, [showFilters]);
+
+  useEffect(() => {
+    if (!showMoveFolderMenu) return;
+    const updatePosition = () => {
+      const rect = moveFolderBtnRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const menuWidth = 224;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - menuWidth - 12));
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 260);
+      setMoveMenuPos({ top, left });
+    };
+    updatePosition();
+
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        moveFolderMenuRef.current &&
+        !moveFolderMenuRef.current.contains(target) &&
+        moveFolderBtnRef.current &&
+        !moveFolderBtnRef.current.contains(target)
+      ) {
+        setShowMoveFolderMenu(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowMoveFolderMenu(false);
+    };
+
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [showMoveFolderMenu]);
 
   const activeFilterCount =
     (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
@@ -577,58 +621,124 @@ export default function LibraryPage() {
 
         {/* Multi-Select Bulk Action Bar */}
         {selectMode && (
-          <div className="animate-pop flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#84D8FF] bg-[#DDF4FF]/60 px-4 py-2.5 dark:border-[#1CB0F6] dark:bg-[#163447]/70">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] dark:text-[#84D8FF]">
-                {selectedIds.length} selected
-              </span>
+          <div className="animate-pop flex flex-col gap-2.5 rounded-2xl border-2 border-[#84D8FF] bg-[#DDF4FF]/60 p-3 dark:border-[#1CB0F6] dark:bg-[#163447]/70 sm:px-4 sm:py-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <span className="whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#1899D6] dark:text-[#84D8FF] sm:text-xs">
+                  {selectedIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    const visibleIds = filteredDecks.map((d) => d.id);
+                    const allSelected =
+                      visibleIds.length > 0 &&
+                      visibleIds.every((id) => selectedIds.includes(id));
+                    setSelectedIds(allSelected ? [] : visibleIds);
+                  }}
+                  className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740] sm:min-h-[40px] sm:px-3 sm:py-2 sm:text-xs"
+                >
+                  <CheckSquare className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                  <span>
+                    {filteredDecks.length > 0 &&
+                    filteredDecks.every((d) => selectedIds.includes(d.id))
+                      ? 'Deselect All'
+                      : 'Select All'}
+                  </span>
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
                   playClick();
-                  const visibleIds = filteredDecks.map((d) => d.id);
-                  const allSelected =
-                    visibleIds.length > 0 &&
-                    visibleIds.every((id) => selectedIds.includes(id));
-                  setSelectedIds(allSelected ? [] : visibleIds);
+                  setShowMoveFolderMenu(false);
+                  setSelectMode(false);
+                  setSelectedIds([]);
                 }}
-                className="text-xs font-extrabold text-[#3F5783] hover:underline dark:text-[#F1F5F9]"
+                aria-label="Cancel selection"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#777777] hover:bg-white/60 dark:text-[#9BB0BC] dark:hover:bg-[#131F24]/60 lg:hidden"
               >
-                {filteredDecks.length > 0 &&
-                filteredDecks.every((d) => selectedIds.includes(d.id))
-                  ? 'Deselect All'
-                  : 'Select All'}
+                <X className="h-4 w-4" strokeWidth={2.5} />
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              className={`grid gap-2 sm:flex sm:items-center sm:justify-end ${
+                folders.length > 0 ? 'grid-cols-2' : 'grid-cols-1'
+              }`}
+            >
               {folders.length > 0 && (
-                <select
-                  aria-label="Move selected quizzes to folder"
-                  value=""
-                  disabled={selectedIds.length === 0}
-                  onChange={(e) => {
-                    const target = e.target.value;
-                    if (!target) return;
-                    playClick();
-                    moveDecksToFolder(
-                      selectedIds,
-                      target === '__none__' ? undefined : target
-                    );
-                    setSelectedIds([]);
-                    setSelectMode(false);
-                    refreshData();
-                  }}
-                  className="min-h-[40px] w-full rounded-xl border-2 border-[#E5E5E5] bg-white px-3 text-xs font-extrabold text-[#3F5783] outline-none disabled:opacity-40 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] sm:w-auto"
-                >
-                  <option value="">Move to folder...</option>
-                  {folders.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                  <option value="__none__">Unfile (No folder)</option>
-                </select>
+                <>
+                  <button
+                    ref={moveFolderBtnRef}
+                    type="button"
+                    disabled={selectedIds.length === 0}
+                    onClick={() => {
+                      playClick();
+                      setShowMoveFolderMenu((prev) => !prev);
+                    }}
+                    aria-expanded={showMoveFolderMenu}
+                    aria-haspopup="menu"
+                    className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.03em] text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto sm:px-3.5 sm:text-xs sm:tracking-[0.04em]"
+                  >
+                    <Folder className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                    <span className="truncate">Move to Folder</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                        showMoveFolderMenu ? 'rotate-180' : ''
+                      }`}
+                      strokeWidth={2.5}
+                    />
+                  </button>
+
+                  {showMoveFolderMenu && moveMenuPos && (
+                    <div
+                      ref={moveFolderMenuRef}
+                      role="menu"
+                      style={{ top: moveMenuPos.top, left: moveMenuPos.left }}
+                      className="animate-pop fixed z-50 max-h-60 w-56 overflow-y-auto rounded-2xl border-2 border-[#E5E5E5] bg-white p-1.5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]"
+                    >
+                      {folders.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            playClick();
+                            moveDecksToFolder(selectedIds, f.id);
+                            setShowMoveFolderMenu(false);
+                            setSelectedIds([]);
+                            setSelectMode(false);
+                            refreshData();
+                          }}
+                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-[#4B4B4B] transition-colors hover:bg-[#DDF4FF] hover:text-[#1899D6] dark:text-[#F1F5F9] dark:hover:bg-[#163447] dark:hover:text-[#84D8FF]"
+                        >
+                          <Folder className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                          <span className="truncate">{f.name}</span>
+                        </button>
+                      ))}
+                      <div className="my-1 border-t border-[#E5E5E5] dark:border-[#2B3F49]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          playClick();
+                          moveDecksToFolder(selectedIds, undefined);
+                          setShowMoveFolderMenu(false);
+                          setSelectedIds([]);
+                          setSelectMode(false);
+                          refreshData();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-[#777777] transition-colors hover:bg-[#F7F7F7] hover:text-[#4B4B4B] dark:text-[#9BB0BC] dark:hover:bg-[#1C2C33] dark:hover:text-[#F1F5F9]"
+                      >
+                        <X className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                        <span>Unfile (No folder)</span>
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
 
               <button
@@ -641,20 +751,21 @@ export default function LibraryPage() {
                     title: `${selectedIds.length} decks`,
                   });
                 }}
-                className="tactile-btn inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_2px_0_#8F2424]"
+                className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.03em] text-white shadow-[0_2px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_2px_0_#8F2424] sm:w-auto sm:px-3.5 sm:text-xs sm:tracking-[0.04em]"
               >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
                 <span>Delete ({selectedIds.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   playClick();
+                  setShowMoveFolderMenu(false);
                   setSelectMode(false);
                   setSelectedIds([]);
                 }}
                 aria-label="Cancel selection"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#777777] hover:bg-white/60 dark:text-[#9BB0BC] dark:hover:bg-[#131F24]/60"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#777777] hover:bg-white/60 dark:text-[#9BB0BC] dark:hover:bg-[#131F24]/60 lg:flex"
               >
                 <X className="h-4 w-4" strokeWidth={2.5} />
               </button>

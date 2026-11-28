@@ -5,6 +5,7 @@ import { SoundProvider } from '@/components/SoundContext';
 import { ThemeProvider } from '@/components/ThemeContext';
 import { UiSizeProvider } from '@/components/UiSizeContext';
 import { SidebarProvider } from '@/components/SidebarContext';
+import { AuthProvider } from '@/components/AuthContext';
 import { GlobalFileDropZone } from '@/components/GlobalFileDropZone';
 import { GlobalButtonFeedback } from '@/components/GlobalButtonFeedback';
 
@@ -41,11 +42,13 @@ export default function RootLayout({
         <ThemeProvider>
           <UiSizeProvider>
             <SoundProvider>
-              <SidebarProvider>
-                {children}
-                <GlobalButtonFeedback />
-                <GlobalFileDropZone />
-              </SidebarProvider>
+              <AuthProvider>
+                <SidebarProvider>
+                  {children}
+                  <GlobalButtonFeedback />
+                  <GlobalFileDropZone />
+                </SidebarProvider>
+              </AuthProvider>
             </SoundProvider>
           </UiSizeProvider>
         </ThemeProvider>

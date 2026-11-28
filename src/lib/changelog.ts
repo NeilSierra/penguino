@@ -10,6 +10,24 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.1',
+    date: '2026-11-28',
+    summary:
+      'Supabase accounts & cloud sync, live Likes & Feedback, Account modal upgrades, and Library multi-select polish.',
+    added: [
+      'Supabase integration for accounts (Sign In, Create Account, Sign Out) and automatic cloud sync for decks, folders, quiz attempts, streaks, and custom prompts.',
+      'Live "Show Some Love" like counter and Feedback modal backed by Supabase.',
+      'Password visibility toggles (eye icon), 8-character minimum password validation, Confirm Password field, and input/button icons in the Account modal.',
+    ],
+    changed: [
+      'Display only the account username instead of the full email address across the Account modal, sidebar, and Settings.',
+      'Converted Library multi-select "Select All" into a tactile button and "Move to Folder" into a button with a fixed dropdown menu.',
+    ],
+    fixed: [
+      'Fixed the Library multi-select bulk action bar layout for 320px mobile and tablet screens.',
+    ],
+  },
+  {
     version: 'v1.1.0',
     date: '2026-11-28',
     summary:

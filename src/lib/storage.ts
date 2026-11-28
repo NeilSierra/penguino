@@ -1,6 +1,18 @@
 import type { QuizAttempt, QuizDeck, QuizFolder, UserStats } from '@/types/quiz';
 import { DEFAULT_MASTER_PROMPT } from './defaultPrompt';
 import { STARTER_DECK } from './starterDeck';
+import {
+  clearAllCloudAccountData,
+  clearCloudAttempts,
+  fetchCloudSnapshot,
+  pushAttemptToCloud,
+  pushDeckToCloud,
+  pushDecksToCloud,
+  pushFolderToCloud,
+  pushStatsAndPromptToCloud,
+  removeDeckFromCloud,
+  removeFolderFromCloud,
+} from './supabaseSync';
 
 const KEYS = {
   DECKS: 'penguino_decks_v1',
@@ -10,6 +22,7 @@ const KEYS = {
   PROMPT: 'penguino_prompt_v2',
   MUTED: 'penguino_muted_v1',
   SEEDED: 'penguino_seeded_v1',
+  VOTER_ID: 'penguino_voter_id_v1',
 } as const;
 
 const isBrowser = () => typeof window !== 'undefined';
@@ -58,12 +71,14 @@ export function saveDeck(deck: QuizDeck): void {
     decks.unshift(deck);
   }
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
+  void pushDeckToCloud(deck).catch(() => {});
 }
 
 export function deleteDeck(id: string): void {
   if (!isBrowser()) return;
   const decks = getDecks().filter((d) => d.id !== id);
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
+  void removeDeckFromCloud(id).catch(() => {});
 }
 
 export function getFolders(): QuizFolder[] {
@@ -81,6 +96,7 @@ export function saveFolder(folder: QuizFolder): void {
     folders.push(folder);
   }
   window.localStorage.setItem(KEYS.FOLDERS, JSON.stringify(folders));
+  void pushFolderToCloud(folder).catch(() => {});
 }
 
 export function deleteFolder(id: string): void {
@@ -92,6 +108,7 @@ export function deleteFolder(id: string): void {
     d.folderId === id ? { ...d, folderId: undefined } : d
   );
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
+  void removeFolderFromCloud(id).catch(() => {});
 }
 
 export function moveDecksToFolder(deckIds: string[], folderId?: string): void {
@@ -101,6 +118,8 @@ export function moveDecksToFolder(deckIds: string[], folderId?: string): void {
     idSet.has(d.id) ? { ...d, folderId } : d
   );
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
+  const updatedDecks = decks.filter((d) => idSet.has(d.id));
+  void pushDecksToCloud(updatedDecks).catch(() => {});
 }
 
 export function getAttempts(): QuizAttempt[] {
@@ -111,6 +130,7 @@ export function getAttempts(): QuizAttempt[] {
 export function clearAttempts(): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify([]));
+  void clearCloudAttempts().catch(() => {});
 }
 
 export function saveAttempt(attempt: QuizAttempt): void {
@@ -119,6 +139,7 @@ export function saveAttempt(attempt: QuizAttempt): void {
   attempts.unshift(attempt);
   // Keep latest 50 attempts
   window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(attempts.slice(0, 50)));
+  void pushAttemptToCloud(attempt).catch(() => {});
 
   // Update deck metadata (lastPlayedAt, bestScore)
   const deck = getDeckById(attempt.deckId);
@@ -160,6 +181,7 @@ export function recordStudySession(attemptMaxStreak: number = 0): UserStats {
     quizzesCompleted: current.quizzesCompleted + 1,
   };
   window.localStorage.setItem(KEYS.STATS, JSON.stringify(updated));
+  void pushStatsAndPromptToCloud(updated).catch(() => {});
   return updated;
 }
 
@@ -171,11 +193,13 @@ export function getSavedPrompt(): string {
 export function savePrompt(prompt: string): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(KEYS.PROMPT, prompt);
+  void pushStatsAndPromptToCloud(getUserStats(), prompt).catch(() => {});
 }
 
 export function resetPrompt(): string {
   if (isBrowser()) {
     window.localStorage.removeItem(KEYS.PROMPT);
+    void pushStatsAndPromptToCloud(getUserStats(), null).catch(() => {});
   }
   return DEFAULT_MASTER_PROMPT;
 }
@@ -192,7 +216,128 @@ export function setMuted(muted: boolean): void {
 
 export function resetAccountData(): void {
   if (!isBrowser()) return;
-  Object.values(KEYS).forEach((key) => {
-    window.localStorage.removeItem(key);
+  (Object.entries(KEYS) as Array<[keyof typeof KEYS, string]>).forEach(([k, key]) => {
+    if (k !== 'VOTER_ID') {
+      window.localStorage.removeItem(key);
+    }
   });
+  void clearAllCloudAccountData().catch(() => {});
+}
+
+export function getOrCreateVoterKey(userId?: string | null): string {
+  if (userId) return `user:${userId}`;
+  if (!isBrowser()) return 'device:ssr';
+  let id = window.localStorage.getItem(KEYS.VOTER_ID);
+  if (!id) {
+    id =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(KEYS.VOTER_ID, id);
+  }
+  return `device:${id}`;
+}
+
+export async function mergeAndSyncWithCloud(userId: string): Promise<void> {
+  if (!isBrowser()) return;
+
+  const cloud = await fetchCloudSnapshot(userId);
+  const localDecks = getDecks();
+  const localFolders = getFolders();
+  const localAttempts = getAttempts();
+  const localStats = getUserStats();
+  const localPrompt = window.localStorage.getItem(KEYS.PROMPT);
+
+  // Merge decks by id (keep highest bestScore / latest lastPlayedAt)
+  const deckMap = new Map<string, QuizDeck>();
+  for (const d of cloud.decks) {
+    deckMap.set(d.id, d);
+  }
+  const decksToPush: QuizDeck[] = [];
+  for (const local of localDecks) {
+    const remote = deckMap.get(local.id);
+    if (!remote) {
+      deckMap.set(local.id, local);
+      decksToPush.push(local);
+    } else {
+      const mergedBest =
+        local.bestScore !== undefined && remote.bestScore !== undefined
+          ? Math.max(local.bestScore, remote.bestScore)
+          : local.bestScore ?? remote.bestScore;
+      const mergedLastPlayed =
+        local.lastPlayedAt && remote.lastPlayedAt
+          ? local.lastPlayedAt > remote.lastPlayedAt
+            ? local.lastPlayedAt
+            : remote.lastPlayedAt
+          : local.lastPlayedAt ?? remote.lastPlayedAt;
+
+      const mergedDeck: QuizDeck = {
+        ...remote,
+        bestScore: mergedBest,
+        lastPlayedAt: mergedLastPlayed,
+      };
+      deckMap.set(local.id, mergedDeck);
+      if (mergedBest !== remote.bestScore || mergedLastPlayed !== remote.lastPlayedAt) {
+        decksToPush.push(mergedDeck);
+      }
+    }
+  }
+
+  // Merge folders by id
+  const folderMap = new Map<string, QuizFolder>();
+  for (const f of cloud.folders) {
+    folderMap.set(f.id, f);
+  }
+  const foldersToPush: QuizFolder[] = [];
+  for (const local of localFolders) {
+    if (!folderMap.has(local.id)) {
+      folderMap.set(local.id, local);
+      foldersToPush.push(local);
+    }
+  }
+
+  // Merge attempts by id (newest first, max 50)
+  const attemptMap = new Map<string, QuizAttempt>();
+  for (const a of cloud.attempts) {
+    attemptMap.set(a.id, a);
+  }
+  const attemptsToPush: QuizAttempt[] = [];
+  for (const local of localAttempts) {
+    if (!attemptMap.has(local.id)) {
+      attemptMap.set(local.id, local);
+      attemptsToPush.push(local);
+    }
+  }
+
+  const mergedDecks = Array.from(deckMap.values());
+  const mergedFolders = Array.from(folderMap.values());
+  const mergedAttempts = Array.from(attemptMap.values())
+    .sort((a, b) => (b.completedAt > a.completedAt ? 1 : -1))
+    .slice(0, 50);
+
+  const mergedStats: UserStats = {
+    bestStreak: Math.max(localStats.bestStreak, cloud.stats.bestStreak),
+    quizzesCompleted: Math.max(localStats.quizzesCompleted, cloud.stats.quizzesCompleted),
+  };
+
+  const mergedPrompt = cloud.customPrompt ?? localPrompt;
+
+  window.localStorage.setItem(KEYS.DECKS, JSON.stringify(mergedDecks));
+  window.localStorage.setItem(KEYS.FOLDERS, JSON.stringify(mergedFolders));
+  window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(mergedAttempts));
+  window.localStorage.setItem(KEYS.STATS, JSON.stringify(mergedStats));
+  if (mergedPrompt) {
+    window.localStorage.setItem(KEYS.PROMPT, mergedPrompt);
+  }
+  window.localStorage.setItem(KEYS.SEEDED, 'true');
+
+  // Push local-only updates back to Supabase
+  await Promise.all([
+    pushDecksToCloud(decksToPush),
+    ...foldersToPush.map((f) => pushFolderToCloud(f)),
+    ...attemptsToPush.map((a) => pushAttemptToCloud(a)),
+    pushStatsAndPromptToCloud(mergedStats, mergedPrompt),
+  ]);
+
+  window.dispatchEvent(new CustomEvent('penguino:decks-updated'));
 }
