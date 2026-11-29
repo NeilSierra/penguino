@@ -31,14 +31,14 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
-const UI_SIZE_OPTIONS: { value: UiSize; label: string }[] = [
-  { value: 'small', label: 'Compact' },
-  { value: 'default', label: 'Default' },
-  { value: 'large', label: 'Large' },
+const UI_SIZE_OPTIONS: { value: UiSize; label: string; desc: string }[] = [
+  { value: 'small', label: 'Compact', desc: '14px base' },
+  { value: 'default', label: 'Default', desc: '16px base' },
+  { value: 'large', label: 'Large', desc: '18px base' },
 ];
 
 export default function SettingsScreen() {
-  const { palette, theme, setTheme } = useTheme();
+  const { palette, resolvedTheme, theme, setTheme } = useTheme();
   const { muted, toggleMute } = useSound();
   const { uiSize, setUiSize } = useUiSize();
   const { user, username, isOnline, syncing, pendingCount } = useAuth();
@@ -46,6 +46,8 @@ export default function SettingsScreen() {
   const [showAccount, setShowAccount] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+
+  const neutralBtnBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
 
   return (
     <ScrollView
@@ -55,72 +57,78 @@ export default function SettingsScreen() {
       <View>
         <Text
           style={{
-            color: palette.orangeDark,
+            color: resolvedTheme === 'dark' ? '#FF9428' : '#E07B00',
             fontFamily: FONTS.display,
             fontSize: 26,
           }}
         >
           Settings
         </Text>
-        <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 13 }}>
-          Personalize your theme, sound effects, and cloud sync.
+        <Text
+          style={{
+            color: palette.wolf,
+            fontFamily: FONTS.bodyBold,
+            fontSize: 13,
+            marginTop: 2,
+          }}
+        >
+          Personalize your theme, interface size, sound effects, and view creator info.
         </Text>
       </View>
 
-      {/* Account & Offline Sync */}
+      {/* Account & Cloud Sync */}
       <View
         style={[
           styles.card,
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <View style={styles.rowBetween}>
-          <View style={styles.rowLeft}>
-            <View style={[styles.iconBox, { backgroundColor: palette.brandPrimaryTint }]}>
-              {user ? (
-                isOnline ? (
-                  <Cloud size={20} color={palette.greenDark} />
-                ) : (
-                  <CloudOff size={20} color={palette.wolf} />
-                )
+        <View style={styles.rowLeft}>
+          <View style={[styles.iconBox, { backgroundColor: palette.brandPrimaryTint }]}>
+            {user ? (
+              isOnline ? (
+                <Cloud size={20} color={palette.greenDark} strokeWidth={2.5} />
               ) : (
-                <User size={20} color={palette.brandPrimary} />
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={{
-                  color: palette.brandPrimary,
-                  fontFamily: FONTS.display,
-                  fontSize: 18,
-                }}
-              >
-                Account
-              </Text>
-              <Text
-                style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}
-                numberOfLines={2}
-              >
-                {user
-                  ? `${username ?? 'Account'} (${user.email}) · ${
-                      !isOnline
-                        ? `Offline (${pendingCount} queued)`
-                        : syncing
-                        ? 'Syncing...'
-                        : 'Cloud sync active'
-                    }`
-                  : 'Sign in to sync your decks, folders, and streaks'}
-              </Text>
-            </View>
+                <CloudOff size={20} color={palette.wolf} strokeWidth={2.5} />
+              )
+            ) : (
+              <User size={20} color={palette.brandPrimary} strokeWidth={2.5} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                color: palette.brandPrimary,
+                fontFamily: FONTS.display,
+                fontSize: 18,
+              }}
+            >
+              Account
+            </Text>
+            <Text
+              style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}
+              numberOfLines={2}
+            >
+              {user
+                ? `${username ?? 'Account'} (${user.email}) · ${
+                    !isOnline
+                      ? `Offline (${pendingCount} queued)`
+                      : syncing
+                      ? 'Syncing...'
+                      : 'Cloud sync active'
+                  }`
+                : 'Sign in to sync your decks, folders, and streaks'}
+            </Text>
           </View>
         </View>
         <TactileButton
-          label={user ? 'Manage Account & Sync' : 'Sign In / Create Account'}
-          variant="blue"
+          label={user ? 'Manage' : 'Sign In'}
           onPress={() => {
             playClick();
             setShowAccount(true);
           }}
+          icon={<User size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
+          style={{ backgroundColor: neutralBtnBg }}
         />
       </View>
 
@@ -131,16 +139,23 @@ export default function SettingsScreen() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <Text
-          style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
-        >
-          Theme
-        </Text>
+        <View>
+          <Text
+            style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
+          >
+            Theme
+          </Text>
+          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+            Switch between bright daylight mode and comfortable dark mode.
+          </Text>
+        </View>
         <View style={styles.threeCol}>
           {THEME_OPTIONS.map((opt) => {
             const active = theme === opt.value;
             const Icon =
               opt.value === 'light' ? Sun : opt.value === 'dark' ? Moon : Monitor;
+            const iconColor =
+              opt.value === 'light' ? '#FFC800' : palette.brandPrimary;
             return (
               <Pressable
                 key={opt.value}
@@ -151,17 +166,22 @@ export default function SettingsScreen() {
                 style={[
                   styles.optBtn,
                   {
-                    backgroundColor: active ? palette.blueTint : palette.polar,
+                    backgroundColor: active ? palette.blueTint : neutralBtnBg,
                     borderColor: active ? palette.blue : palette.swan,
                   },
                 ]}
               >
-                <Icon size={16} color={active ? palette.blueDark : palette.wolf} />
+                <Icon size={16} color={iconColor} strokeWidth={2.5} />
                 <Text
                   style={{
-                    color: active ? palette.blueDark : palette.wolf,
+                    color: active
+                      ? resolvedTheme === 'dark'
+                        ? '#84D8FF'
+                        : '#1899D6'
+                      : palette.wolf,
                     fontFamily: FONTS.bodyExtraBold,
                     fontSize: 12,
+                    textTransform: 'uppercase',
                   }}
                 >
                   {opt.label}
@@ -179,11 +199,19 @@ export default function SettingsScreen() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <Text
-          style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
-        >
-          UI Size
-        </Text>
+        <View style={styles.rowLeft}>
+          <Monitor size={20} color={palette.brandPrimary} strokeWidth={2.5} />
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
+            >
+              UI Size
+            </Text>
+            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+              Adjust overall text and spacing scale across the app.
+            </Text>
+          </View>
+        </View>
         <View style={styles.threeCol}>
           {UI_SIZE_OPTIONS.map((opt) => {
             const active = uiSize === opt.value;
@@ -195,21 +223,40 @@ export default function SettingsScreen() {
                   setUiSize(opt.value);
                 }}
                 style={[
-                  styles.optBtn,
+                  styles.sizeOptBtn,
                   {
-                    backgroundColor: active ? palette.blueTint : palette.polar,
+                    backgroundColor: active ? palette.blueTint : neutralBtnBg,
                     borderColor: active ? palette.blue : palette.swan,
                   },
                 ]}
               >
                 <Text
                   style={{
-                    color: active ? palette.blueDark : palette.wolf,
+                    color: active
+                      ? resolvedTheme === 'dark'
+                        ? '#84D8FF'
+                        : '#1899D6'
+                      : palette.wolf,
                     fontFamily: FONTS.bodyExtraBold,
                     fontSize: 12,
+                    textTransform: 'uppercase',
                   }}
                 >
                   {opt.label}
+                </Text>
+                <Text
+                  style={{
+                    color: active
+                      ? resolvedTheme === 'dark'
+                        ? '#84D8FF'
+                        : '#1899D6'
+                      : palette.wolf,
+                    fontFamily: FONTS.bodyBold,
+                    fontSize: 11,
+                    opacity: 0.8,
+                  }}
+                >
+                  {opt.desc}
                 </Text>
               </Pressable>
             );
@@ -224,11 +271,16 @@ export default function SettingsScreen() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <Text
-          style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
-        >
-          Sound Effects (SFX)
-        </Text>
+        <View>
+          <Text
+            style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
+          >
+            Sound Effects (SFX)
+          </Text>
+          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+            Toggle synthesized chimes for clicks, correct answers, and streaks.
+          </Text>
+        </View>
         <View style={styles.twoCol}>
           <TactileButton
             label={muted ? 'SFX Off' : 'SFX On'}
@@ -236,9 +288,9 @@ export default function SettingsScreen() {
             onPress={toggleMute}
             icon={
               muted ? (
-                <VolumeX size={16} color={palette.wolf} />
+                <VolumeX size={16} color={palette.wolf} strokeWidth={2.5} />
               ) : (
-                <Volume2 size={16} color="#FFFFFF" />
+                <Volume2 size={16} color="#FFFFFF" strokeWidth={2.5} />
               )
             }
             style={{ flex: 1 }}
@@ -247,12 +299,13 @@ export default function SettingsScreen() {
             label="Test Sound"
             disabled={muted}
             onPress={() => playCorrect()}
-            style={{ flex: 1 }}
+            style={{ flex: 1, backgroundColor: neutralBtnBg }}
+            textStyle={{ color: palette.brandPrimary }}
           />
         </View>
       </View>
 
-      {/* Creator */}
+      {/* About the Creator */}
       <View
         style={[
           styles.card,
@@ -262,32 +315,51 @@ export default function SettingsScreen() {
         <View style={styles.rowLeft}>
           <Image
             source={require('../../assets/images/penguin-happy.png')}
-            style={{ width: 46, height: 46 }}
+            style={{ width: 54, height: 54 }}
             resizeMode="contain"
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 2 }}>
             <Text
               style={{
                 color: palette.brandPrimary,
                 fontFamily: FONTS.display,
-                fontSize: 17,
+                fontSize: 18,
               }}
             >
               About the Creator
             </Text>
-            <Text style={{ color: palette.eel, fontFamily: FONTS.bodyExtraBold, fontSize: 13 }}>
-              Built by Neil Sierra · Penguino {APP_VERSION}
+            <View style={styles.builtWithRow}>
+              <Text style={{ color: palette.eel, fontFamily: FONTS.bodyBold, fontSize: 13 }}>
+                Built with{' '}
+              </Text>
+              <Heart size={13} color="#FF4B4B" fill="#FF4B4B" />
+              <Text style={{ color: palette.eel, fontFamily: FONTS.bodyBold, fontSize: 13 }}>
+                {' '}
+                by{' '}
+              </Text>
+              <Text
+                style={{
+                  color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 13,
+                }}
+              >
+                Neil Sierra
+              </Text>
+            </View>
+            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+              Penguino {APP_VERSION} · Local-first gamified study companion
             </Text>
           </View>
         </View>
         <TactileButton
-          label="View on GitHub"
+          label="GitHub"
           variant="primary"
           onPress={() => {
             playClick();
             void Linking.openURL('https://github.com/NeilSierra/penguino');
           }}
-          rightIcon={<ExternalLink size={14} color="#FFFFFF" />}
+          rightIcon={<ExternalLink size={14} color="#FFFFFF" strokeWidth={2.5} />}
         />
       </View>
 
@@ -295,17 +367,27 @@ export default function SettingsScreen() {
       <View
         style={[
           styles.card,
-          { backgroundColor: palette.snow, borderColor: palette.redTint },
+          {
+            backgroundColor: palette.snow,
+            borderColor: resolvedTheme === 'dark' ? '#5C2426' : '#FFDFE0',
+          },
         ]}
       >
-        <Text style={{ color: palette.redDark, fontFamily: FONTS.display, fontSize: 18 }}>
-          Reset Account Data
-        </Text>
-        <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
-          {resetDone
-            ? 'All local decks, folders, and streaks have been cleared.'
-            : 'Clear all saved quizzes, folders, streaks, and history.'}
-        </Text>
+        <View style={styles.rowLeft}>
+          <View style={[styles.iconBox, { backgroundColor: palette.redTint }]}>
+            <RotateCcw size={20} color={palette.redDark} strokeWidth={2.5} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: palette.redDark, fontFamily: FONTS.display, fontSize: 18 }}>
+              Reset Account Data
+            </Text>
+            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+              {resetDone
+                ? 'All local decks, folders, streaks, and activity have been cleared.'
+                : 'Clear all saved quizzes, folders, streaks, and activity history.'}
+            </Text>
+          </View>
+        </View>
         <TactileButton
           label="Reset Data"
           variant="danger"
@@ -313,7 +395,7 @@ export default function SettingsScreen() {
             playClick();
             setConfirmReset(true);
           }}
-          icon={<RotateCcw size={15} color="#FFFFFF" />}
+          icon={<RotateCcw size={15} color="#FFFFFF" strokeWidth={2.5} />}
         />
       </View>
 
@@ -322,8 +404,8 @@ export default function SettingsScreen() {
       <ConfirmDeleteModal
         visible={confirmReset}
         heading="Reset all account data?"
-        description="This deletes all saved quizzes, folders, and streaks on this device (and from your synced account once online)."
-        confirmLabel="Reset"
+        description="This will permanently delete all saved quizzes, folders, streaks, and activity history from this device and your synced account."
+        confirmLabel="Delete"
         onCancel={() => setConfirmReset(false)}
         onConfirm={async () => {
           await resetAccountData();
@@ -336,18 +418,13 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 14 },
+  container: { padding: 16, paddingBottom: 36, gap: 16 },
   card: {
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderRadius: 18,
-    padding: 16,
-    gap: 12,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    borderRadius: 16,
+    padding: 18,
+    gap: 14,
   },
   rowLeft: {
     flexDirection: 'row',
@@ -356,8 +433,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconBox: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -366,12 +443,32 @@ const styles = StyleSheet.create({
   twoCol: { flexDirection: 'row', gap: 10 },
   optBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 44,
     borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  sizeOptBtn: {
+    flex: 1,
+    minHeight: 54,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 2,
     paddingVertical: 8,
+    paddingHorizontal: 6,
+  },
+  builtWithRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
 });

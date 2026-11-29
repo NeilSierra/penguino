@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -47,19 +48,21 @@ export function QuizRunner({
   onExit,
   onComplete,
 }: QuizRunnerProps) {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mcAnswer, setMcAnswer] = useState('');
   const [idAnswer, setIdAnswer] = useState('');
   const [enumAnswers, setEnumAnswers] = useState<string[]>([]);
   const [disabledChoices, setDisabledChoices] = useState<string[]>([]);
   const [revealedChars, setRevealedChars] = useState(0);
+  const [revealedEnumCount, setRevealedEnumCount] = useState(0);
 
   const [results, setResults] = useState<QuestionResult[]>([]);
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [lives, setLives] = useState<number>(config.livesCount);
   const [feedback, setFeedback] = useState<QuestionResult | null>(null);
+  const [gameOver, setGameOver] = useState(false);
 
   const currentQ = questions[currentIndex];
 
@@ -74,6 +77,7 @@ export function QuizRunner({
     );
     setDisabledChoices([]);
     setRevealedChars(0);
+    setRevealedEnumCount(0);
     setFeedback(null);
   }, [currentIndex, currentQ]);
 
@@ -86,8 +90,49 @@ export function QuizRunner({
       ? Boolean(idAnswer.trim())
       : enumAnswers.some((v) => v.trim());
 
+  const hintUsed =
+    disabledChoices.length > 0 || revealedChars > 0 || revealedEnumCount > 0;
+
+  const canUseHint = (() => {
+    if (feedback || config.checkingMode === 'end') return false;
+    if (currentQ.effectiveType === 'multiple_choice') {
+      const correctNorm = currentQ.original.answer.trim().toLowerCase();
+      return currentQ.choices.some(
+        (c) => c.trim().toLowerCase() !== correctNorm && !disabledChoices.includes(c)
+      );
+    }
+    if (currentQ.effectiveType === 'identification') {
+      const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
+      return revealedChars < primary.length;
+    }
+    const expectedItems = currentQ.original.answer
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return revealedEnumCount < expectedItems.length;
+  })();
+
+  const hintBannerText = (() => {
+    if (currentQ.effectiveType === 'identification' && revealedChars > 0) {
+      const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
+      const masked = primary
+        .split('')
+        .map((ch, idx) => (idx < revealedChars ? ch : ch === ' ' ? ' ' : '_'))
+        .join('');
+      return `Hint: ${masked}`;
+    }
+    if (currentQ.effectiveType === 'enumeration' && revealedEnumCount > 0) {
+      const expectedItems = currentQ.original.answer
+        .split('|')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return `Hint: ${expectedItems.slice(0, revealedEnumCount).join(' · ')}`;
+    }
+    return null;
+  })();
+
   const handleHint = () => {
-    if (feedback) return;
+    if (!canUseHint) return;
     playClick();
 
     if (currentQ.effectiveType === 'multiple_choice') {
@@ -106,27 +151,25 @@ export function QuizRunner({
     if (currentQ.effectiveType === 'identification') {
       const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
       if (revealedChars < primary.length) {
-        const nextCount = revealedChars + 1;
-        setRevealedChars(nextCount);
-        setIdAnswer(primary.slice(0, nextCount));
+        setRevealedChars((c) => c + 1);
       }
       return;
     }
 
-    // Enumeration: reveal next empty item
     const expectedItems = currentQ.original.answer
       .split('|')
       .map((s) => s.trim())
       .filter(Boolean);
-    const emptyIdx = enumAnswers.findIndex((v) => !v.trim());
-    if (emptyIdx >= 0 && expectedItems[emptyIdx]) {
-      const next = [...enumAnswers];
-      next[emptyIdx] = expectedItems[emptyIdx];
-      setEnumAnswers(next);
+    if (revealedEnumCount < expectedItems.length) {
+      setRevealedEnumCount((c) => c + 1);
     }
   };
 
-  const finalize = (finalResults: QuestionResult[], finalMaxStreak: number) => {
+  const finalize = (
+    finalResults: QuestionResult[],
+    finalMaxStreak: number,
+    isGameOver = false
+  ) => {
     const totalPoints = finalResults.length;
     const earnedPoints = finalResults.reduce((sum, r) => sum + r.score, 0);
     const scorePercent =
@@ -142,7 +185,7 @@ export function QuizRunner({
       earnedPoints,
       totalPoints,
       maxStreak: finalMaxStreak,
-      passed: scorePercent >= 70,
+      passed: scorePercent >= 70 && !isGameOver,
       mode: config.checkingMode,
       results: finalResults,
     });
@@ -180,7 +223,7 @@ export function QuizRunner({
     const nextResults = [...results, result];
     setResults(nextResults);
 
-    const nextStreak = graded.isCorrect ? streak + 1 : 0;
+    const nextStreak = graded.score > 0 ? streak + 1 : 0;
     const nextMaxStreak = Math.max(maxStreak, nextStreak);
     setStreak(nextStreak);
     setMaxStreak(nextMaxStreak);
@@ -190,19 +233,20 @@ export function QuizRunner({
       if (currentIndex + 1 < questions.length) {
         setCurrentIndex((i) => i + 1);
       } else {
-        finalize(nextResults, nextMaxStreak);
+        finalize(nextResults, nextMaxStreak, false);
       }
       return;
     }
 
-    if (graded.isCorrect) playCorrect();
+    if (graded.isCorrect || graded.score > 0) playCorrect();
     else playWrong();
 
     if (config.checkingMode === 'gamified' && !graded.isCorrect) {
       const nextLives = Math.max(0, lives - 1);
       setLives(nextLives);
       if (nextLives === 0) {
-        finalize(nextResults, nextMaxStreak);
+        setFeedback(result);
+        setGameOver(true);
         return;
       }
     }
@@ -216,13 +260,16 @@ export function QuizRunner({
     if (currentIndex + 1 < questions.length) {
       setCurrentIndex((i) => i + 1);
     } else {
-      finalize(results, maxStreak);
+      finalize(results, maxStreak, false);
     }
   };
 
   const progressPct = Math.round(
     ((currentIndex + (feedback ? 1 : 0)) / questions.length) * 100
   );
+
+  const isPartial = Boolean(feedback && !feedback.isCorrect && feedback.score > 0);
+  const feedbackSuccess = Boolean(feedback && (feedback.isCorrect || isPartial));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
@@ -252,9 +299,9 @@ export function QuizRunner({
           </View>
 
           <View style={styles.badgeRow}>
-            {streak > 0 && (
+            {streak >= 2 && (
               <View style={[styles.miniPill, { backgroundColor: palette.orangeTint }]}>
-                <Flame size={13} color={palette.orangeDark} />
+                <Flame size={13} color={palette.orangeDark} fill="#FF9600" />
                 <Text
                   style={{
                     color: palette.orangeDark,
@@ -295,6 +342,31 @@ export function QuizRunner({
             Question {currentIndex + 1} of {questions.length} ·{' '}
             {currentQ.effectiveType.replace('_', ' ')}
           </Text>
+
+          {hintBannerText && (
+            <View
+              style={[
+                styles.hintBanner,
+                { backgroundColor: palette.yellowTint, borderColor: palette.yellow },
+              ]}
+            >
+              <Lightbulb
+                size={15}
+                color={resolvedTheme === 'dark' ? '#FFC800' : '#E5A400'}
+                strokeWidth={2.5}
+              />
+              <Text
+                style={{
+                  color: resolvedTheme === 'dark' ? '#FFC800' : '#946200',
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 13,
+                  flex: 1,
+                }}
+              >
+                {hintBannerText}
+              </Text>
+            </View>
+          )}
 
           {currentQ.effectiveType === 'multiple_choice' && (
             <MultipleChoiceCard
@@ -339,72 +411,83 @@ export function QuizRunner({
           )}
         </ScrollView>
 
-        {/* Bottom Action / Feedback Dock */}
+        {/* Bottom Action / Floating Feedback Banner */}
         {feedback ? (
-          <View
-            style={[
-              styles.feedbackDock,
-              {
-                backgroundColor: feedback.isCorrect ? palette.greenTint : palette.redTint,
-                borderTopColor: feedback.isCorrect ? palette.green : palette.red,
-              },
-            ]}
-          >
-            <View style={styles.feedbackTitleRow}>
-              <Image
-                source={
-                  feedback.isCorrect
-                    ? require('../assets/images/penguin-happy.png')
-                    : require('../assets/images/penguin-sad.png')
-                }
-                style={{ width: 40, height: 40 }}
-                resizeMode="contain"
-              />
-              {feedback.isCorrect ? (
-                <CheckCircle2 size={22} color={palette.greenDark} />
-              ) : (
-                <XCircle size={22} color={palette.redDark} />
+          <View style={styles.floatingWrap}>
+            <View
+              style={[
+                styles.feedbackCard,
+                {
+                  backgroundColor: feedbackSuccess ? palette.greenTint : palette.redTint,
+                  borderColor: feedbackSuccess ? palette.green : palette.red,
+                },
+              ]}
+            >
+              <View style={styles.feedbackTitleRow}>
+                <Image
+                  source={
+                    feedbackSuccess
+                      ? streak >= 3
+                        ? require('../assets/images/penguin-clapping.png')
+                        : require('../assets/images/penguin-happy.png')
+                      : require('../assets/images/penguin-confused.png')
+                  }
+                  style={{ width: 42, height: 42 }}
+                  resizeMode="contain"
+                />
+                {feedbackSuccess ? (
+                  <CheckCircle2 size={22} color={palette.greenDark} />
+                ) : (
+                  <XCircle size={22} color={palette.redDark} />
+                )}
+                <Text
+                  style={{
+                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    fontFamily: FONTS.display,
+                    fontSize: 18,
+                    flex: 1,
+                  }}
+                >
+                  {feedback.isCorrect
+                    ? streak >= 3
+                      ? `Awesome! ${streak} in a row!`
+                      : 'Nicely done!'
+                    : isPartial
+                    ? `Partial credit (${Math.round(feedback.score * 100)}%)`
+                    : 'Correct solution:'}
+                </Text>
+              </View>
+
+              {!feedback.isCorrect && (
+                <Text
+                  style={{
+                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 13,
+                  }}
+                >
+                  {feedback.correctAnswer.replace(/\s*\|\s*/g, ' • ')}
+                </Text>
               )}
-              <Text
-                style={{
-                  color: feedback.isCorrect ? palette.greenDark : palette.redDark,
-                  fontFamily: FONTS.display,
-                  fontSize: 18,
-                }}
-              >
-                {feedback.isCorrect ? 'Nicely done!' : 'Not quite!'}
-              </Text>
+
+              {feedback.explanation ? (
+                <Text
+                  style={{
+                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    fontFamily: FONTS.bodyMedium,
+                    fontSize: 12,
+                  }}
+                >
+                  {feedback.explanation}
+                </Text>
+              ) : null}
+
+              <TactileButton
+                label={currentIndex + 1 < questions.length ? 'Continue' : 'Finish Quiz'}
+                variant={feedbackSuccess ? 'green' : 'danger'}
+                onPress={handleContinue}
+              />
             </View>
-
-            {!feedback.isCorrect && (
-              <Text
-                style={{
-                  color: palette.redDark,
-                  fontFamily: FONTS.bodyExtraBold,
-                  fontSize: 13,
-                }}
-              >
-                Answer: {feedback.correctAnswer.replace(/\s*\|\s*/g, ' • ')}
-              </Text>
-            )}
-
-            {feedback.explanation ? (
-              <Text
-                style={{
-                  color: feedback.isCorrect ? palette.greenDark : palette.redDark,
-                  fontFamily: FONTS.bodyMedium,
-                  fontSize: 12,
-                }}
-              >
-                {feedback.explanation}
-              </Text>
-            ) : null}
-
-            <TactileButton
-              label={currentIndex + 1 < questions.length ? 'Continue' : 'Finish Quiz'}
-              variant={feedback.isCorrect ? 'green' : 'danger'}
-              onPress={handleContinue}
-            />
           </View>
         ) : (
           <View
@@ -413,15 +496,43 @@ export function QuizRunner({
               { backgroundColor: palette.snow, borderTopColor: palette.swan },
             ]}
           >
+            {config.checkingMode !== 'end' && (
+              <TactileButton
+                label="Hint"
+                variant={hintUsed ? 'neutral' : 'blue'}
+                disabled={!canUseHint}
+                onPress={handleHint}
+                icon={
+                  <Lightbulb
+                    size={15}
+                    color={
+                      !canUseHint
+                        ? palette.hare
+                        : hintUsed
+                        ? '#E5A400'
+                        : resolvedTheme === 'dark'
+                        ? '#84D8FF'
+                        : '#1899D6'
+                    }
+                  />
+                }
+                style={[
+                  { paddingHorizontal: 14 },
+                  hintUsed && canUseHint
+                    ? { backgroundColor: palette.yellowTint, borderColor: palette.yellow }
+                    : undefined,
+                ]}
+                textStyle={hintUsed && canUseHint ? { color: '#946200' } : undefined}
+              />
+            )}
             <TactileButton
-              label="Hint"
-              variant="blue"
-              onPress={handleHint}
-              icon={<Lightbulb size={15} color={palette.blueDark} />}
-              style={{ paddingHorizontal: 14 }}
-            />
-            <TactileButton
-              label="Check Answer"
+              label={
+                config.checkingMode === 'end'
+                  ? currentIndex + 1 < questions.length
+                    ? 'Record & Next'
+                    : 'Finish Quiz'
+                  : 'Check Answer'
+              }
               variant="green"
               disabled={!canSubmit}
               onPress={handleSubmit}
@@ -430,6 +541,65 @@ export function QuizRunner({
           </View>
         )}
       </KeyboardAvoidingView>
+
+      {/* Out of Hearts Modal */}
+      <Modal visible={gameOver} transparent animationType="fade">
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.gameOverCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+          >
+            <Image
+              source={require('../assets/images/penguin-sad.png')}
+              style={{ width: 96, height: 96 }}
+              resizeMode="contain"
+            />
+            <Text
+              style={{
+                color: palette.redDark,
+                fontFamily: FONTS.display,
+                fontSize: 24,
+                textAlign: 'center',
+              }}
+            >
+              Out of Hearts!
+            </Text>
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyMedium,
+                fontSize: 13,
+                textAlign: 'center',
+                lineHeight: 19,
+              }}
+            >
+              You ran out of hearts on question {currentIndex + 1}. Review your answers so far
+              or head back to try again!
+            </Text>
+            <View style={{ width: '100%', gap: 10, marginTop: 6 }}>
+              <TactileButton
+                label="Review Answers So Far"
+                variant="accent"
+                onPress={() => {
+                  playClick();
+                  setGameOver(false);
+                  finalize(results, maxStreak, true);
+                }}
+              />
+              <TactileButton
+                label="Back to Lobby"
+                onPress={() => {
+                  playClick();
+                  setGameOver(false);
+                  onExit();
+                }}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -450,7 +620,7 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     flex: 1,
-    height: 12,
+    height: 14,
     borderRadius: 999,
     overflow: 'hidden',
   },
@@ -475,14 +645,30 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
     gap: 14,
   },
+  hintBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 2,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
   actionDock: {
     flexDirection: 'row',
     gap: 10,
     borderTopWidth: 2,
     padding: 14,
   },
-  feedbackDock: {
-    borderTopWidth: 2,
+  floatingWrap: {
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    paddingTop: 4,
+  },
+  feedbackCard: {
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderRadius: 20,
     padding: 16,
     gap: 10,
   },
@@ -490,5 +676,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(4, 44, 96, 0.55)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  gameOverCard: {
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderRadius: 22,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
   },
 });

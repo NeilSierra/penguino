@@ -162,6 +162,111 @@ export function PromptBuilder() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
+        <Text
+          style={{
+            color: palette.brandPrimary,
+            fontFamily: FONTS.display,
+            fontSize: 19,
+            marginBottom: 8,
+          }}
+        >
+          AI Prompt Builder
+        </Text>
+
+        <View
+          style={{
+            backgroundColor: palette.blueTint,
+            borderColor: palette.blue,
+            borderWidth: 2,
+            borderRadius: 12,
+            padding: 12,
+            marginBottom: 14,
+          }}
+        >
+          <Text
+            style={{
+              color: palette.blueDark,
+              fontFamily: FONTS.bodyBold,
+              fontSize: 12,
+              lineHeight: 18,
+            }}
+          >
+            Tip: Upload your PPT, PDF, or study notes directly into your AI chatbot along with
+            this prompt!
+          </Text>
+        </View>
+
+        <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
+          Number of Questions
+        </Text>
+        <View style={styles.chipRow}>
+          <Pressable
+            onPress={() => {
+              playClick();
+              setIsCustomCount(false);
+              setQuestionCount('max');
+              syncPrompt(topicOrNotes, 'max', selectedTypes);
+            }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor:
+                  !isCustomCount && questionCount === 'max'
+                    ? palette.blueTint
+                    : palette.polar,
+                borderColor:
+                  !isCustomCount && questionCount === 'max' ? palette.blue : palette.swan,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color:
+                  !isCustomCount && questionCount === 'max'
+                    ? palette.blueDark
+                    : palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 12,
+              }}
+            >
+              Max Possible
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              playClick();
+              setDraftCustomCount(
+                typeof questionCount === 'number' ? String(questionCount) : '25'
+              );
+              setShowCustomModal(true);
+            }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor:
+                  isCustomCount || questionCount !== 'max'
+                    ? palette.blueTint
+                    : palette.polar,
+                borderColor:
+                  isCustomCount || questionCount !== 'max' ? palette.blue : palette.swan,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color:
+                  isCustomCount || questionCount !== 'max'
+                    ? palette.blueDark
+                    : palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 12,
+              }}
+            >
+              {typeof questionCount === 'number' ? `Custom (${questionCount})` : 'Custom'}
+            </Text>
+          </Pressable>
+        </View>
+
         <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
           Question Type Mix
         </Text>
@@ -175,14 +280,31 @@ export function PromptBuilder() {
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? palette.blueTint : palette.polar,
-                    borderColor: active ? palette.blue : palette.swan,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: active ? palette.greenTint : palette.polar,
+                    borderColor: active ? palette.green : palette.swan,
                   },
                 ]}
               >
+                <View
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 4,
+                    borderWidth: 1.5,
+                    borderColor: active ? palette.greenDark : palette.hare,
+                    backgroundColor: active ? palette.green : palette.snow,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {active && <Check size={11} color="#FFFFFF" strokeWidth={3} />}
+                </View>
                 <Text
                   style={{
-                    color: active ? palette.blueDark : palette.wolf,
+                    color: active ? palette.greenDark : palette.wolf,
                     fontFamily: FONTS.bodyExtraBold,
                     fontSize: 11,
                   }}
@@ -192,69 +314,6 @@ export function PromptBuilder() {
               </Pressable>
             );
           })}
-        </View>
-
-        <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
-          Number of Questions
-        </Text>
-        <View style={styles.chipRow}>
-          {COUNT_PRESETS.map((c) => {
-            const active = !isCustomCount && questionCount === c;
-            return (
-              <Pressable
-                key={String(c)}
-                onPress={() => {
-                  playClick();
-                  setIsCustomCount(false);
-                  setQuestionCount(c);
-                  syncPrompt(topicOrNotes, c, selectedTypes);
-                }}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? palette.brandAccentTint : palette.polar,
-                    borderColor: active ? palette.brandAccent : palette.swan,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: active ? palette.brandAccentDark : palette.wolf,
-                    fontFamily: FONTS.bodyExtraBold,
-                    fontSize: 11,
-                  }}
-                >
-                  {c === 'max' ? 'MAX' : `${c} Qs`}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => {
-              playClick();
-              setDraftCustomCount(
-                typeof questionCount === 'number' ? String(questionCount) : '25'
-              );
-              setShowCustomModal(true);
-            }}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: isCustomCount ? palette.brandAccentTint : palette.polar,
-                borderColor: isCustomCount ? palette.brandAccent : palette.swan,
-              },
-            ]}
-          >
-            <Text
-              style={{
-                color: isCustomCount ? palette.brandAccentDark : palette.wolf,
-                fontFamily: FONTS.bodyExtraBold,
-                fontSize: 11,
-              }}
-            >
-              {isCustomCount ? `CUSTOM (${questionCount})` : 'CUSTOM...'}
-            </Text>
-          </Pressable>
         </View>
 
         <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
@@ -363,6 +422,16 @@ export function PromptBuilder() {
         <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 17 }}>
           Open in AI Chatbot
         </Text>
+        <Text
+          style={{
+            color: palette.wolf,
+            fontFamily: FONTS.bodyMedium,
+            fontSize: 12,
+            marginBottom: 10,
+          }}
+        >
+          Click any AI assistant below — it opens ready for your pasted prompt.
+        </Text>
         <View style={styles.botGrid}>
           {chatbots.map((bot) => (
             <TactileButton
@@ -468,7 +537,7 @@ export function PromptBuilder() {
               />
               <TactileButton
                 label="Apply"
-                variant="accent"
+                variant="green"
                 onPress={handleApplyCustom}
                 style={{ flex: 1 }}
               />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { AlertTriangle } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
 import { FONTS } from '@/theme/tokens';
@@ -36,10 +36,10 @@ export function ConfirmDeleteModal({
           onPress={(e) => e.stopPropagation()}
         >
           <View style={[styles.iconBox, { backgroundColor: palette.redTint }]}>
-            <AlertTriangle size={24} color={palette.redDark} />
+            <Trash2 size={24} color={palette.redDark} />
           </View>
           <Text
-            style={[styles.heading, { color: palette.eel, fontFamily: FONTS.display }]}
+            style={[styles.heading, { color: palette.brandPrimary, fontFamily: FONTS.display }]}
           >
             {heading}
           </Text>

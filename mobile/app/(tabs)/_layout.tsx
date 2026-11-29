@@ -15,16 +15,26 @@ import {
   VolumeX,
 } from 'lucide-react-native';
 import { AccountModal } from '@/components/AccountModal';
+import { PatchNotesModal } from '@/components/PatchNotesModal';
 import { useAuth } from '@/context/AuthContext';
 import { useSound } from '@/context/SoundContext';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
+import { APP_VERSION } from '@/lib/version';
 import { FONTS } from '@/theme/tokens';
 
-function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
+function MobileHeader({
+  onOpenAccount,
+  onOpenPatchNotes,
+}: {
+  onOpenAccount: () => void;
+  onOpenPatchNotes: () => void;
+}) {
   const { palette, resolvedTheme, toggleTheme } = useTheme();
   const { muted, toggleMute } = useSound();
   const { user } = useAuth();
+
+  const actionBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
 
   return (
     <SafeAreaView
@@ -42,13 +52,37 @@ function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
           />
           <Text
             style={{
-              color: palette.orangeDark,
+              color: resolvedTheme === 'dark' ? '#FF9428' : '#E07B00',
               fontFamily: FONTS.display,
               fontSize: 22,
             }}
           >
             penguino
           </Text>
+          <Pressable
+            onPress={() => {
+              playClick();
+              onOpenPatchNotes();
+            }}
+            style={[
+              styles.versionPill,
+              {
+                backgroundColor: palette.polar,
+                borderColor: palette.swan,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 10,
+                textTransform: 'uppercase',
+              }}
+            >
+              {APP_VERSION}
+            </Text>
+          </Pressable>
         </View>
 
         <View style={styles.headerActions}>
@@ -59,12 +93,12 @@ function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
             }}
             style={[
               styles.headerBtn,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
+              { backgroundColor: actionBg, borderColor: palette.swan },
             ]}
           >
             <User size={18} color={palette.brandPrimary} />
             {user && (
-              <View style={[styles.onlineDot, { backgroundColor: palette.green }]} />
+              <View style={[styles.onlineDot, { backgroundColor: '#58CC02' }]} />
             )}
           </Pressable>
 
@@ -75,7 +109,7 @@ function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
             }}
             style={[
               styles.headerBtn,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
+              { backgroundColor: actionBg, borderColor: palette.swan },
             ]}
           >
             {resolvedTheme === 'dark' ? (
@@ -89,7 +123,7 @@ function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
             onPress={toggleMute}
             style={[
               styles.headerBtn,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
+              { backgroundColor: actionBg, borderColor: palette.swan },
             ]}
           >
             {muted ? (
@@ -105,16 +139,20 @@ function MobileHeader({ onOpenAccount }: { onOpenAccount: () => void }) {
 }
 
 export default function TabsLayout() {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const [showAccount, setShowAccount] = useState(false);
+  const [showPatchNotes, setShowPatchNotes] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.snow }}>
-      <MobileHeader onOpenAccount={() => setShowAccount(true)} />
+      <MobileHeader
+        onOpenAccount={() => setShowAccount(true)}
+        onOpenPatchNotes={() => setShowPatchNotes(true)}
+      />
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: palette.blueDark,
+          tabBarActiveTintColor: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
           tabBarInactiveTintColor: palette.wolf,
           tabBarStyle: {
             backgroundColor: palette.snow,
@@ -169,6 +207,7 @@ export default function TabsLayout() {
       </Tabs>
 
       <AccountModal visible={showAccount} onClose={() => setShowAccount(false)} />
+      <PatchNotesModal visible={showPatchNotes} onClose={() => setShowPatchNotes(false)} />
     </View>
   );
 }
@@ -203,11 +242,17 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  versionPill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   onlineDot: {
     position: 'absolute',

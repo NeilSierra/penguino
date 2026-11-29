@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Flame, Play, Sparkles, Trophy, Upload } from 'lucide-react-native';
+import { ArrowRight, Flame, Sparkles, Trophy, Upload } from 'lucide-react-native';
 import { DeckCard } from '@/components/DeckCard';
 import { LoveAndFeedbackSection } from '@/components/LoveAndFeedbackSection';
 import { TactileButton } from '@/components/TactileButton';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
 import {
+  clearAttempts,
   ensureStarterDeckSeeded,
   getAttempts,
   getUserStats,
@@ -18,10 +19,11 @@ import { FONTS } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const [decks, setDecks] = useState<QuizDeck[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({ bestStreak: 0, quizzesCompleted: 0 });
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     const [d, a, s] = await Promise.all([
@@ -32,6 +34,7 @@ export default function HomeScreen() {
     setDecks(d);
     setAttempts(a);
     setStats(s);
+    setLoaded(true);
   }, []);
 
   useFocusEffect(
@@ -53,11 +56,15 @@ export default function HomeScreen() {
       style={{ flex: 1, backgroundColor: palette.snow }}
       contentContainerStyle={styles.container}
     >
-      {/* Hero Banner */}
+      {/* Welcome Hero Banner */}
       <View
         style={[
           styles.heroCard,
-          { backgroundColor: palette.brandPrimaryTint, borderColor: palette.swan },
+          {
+            backgroundColor:
+              resolvedTheme === 'dark' ? palette.polar : 'rgba(232, 237, 245, 0.45)',
+            borderColor: palette.swan,
+          },
         ]}
       >
         <View style={styles.heroTop}>
@@ -69,7 +76,7 @@ export default function HomeScreen() {
           <View style={{ flex: 1 }}>
             <Text
               style={{
-                color: palette.orangeDark,
+                color: resolvedTheme === 'dark' ? '#FF9428' : '#E07B00',
                 fontFamily: FONTS.display,
                 fontSize: 24,
               }}
@@ -81,155 +88,274 @@ export default function HomeScreen() {
                 color: palette.wolf,
                 fontFamily: FONTS.bodyBold,
                 fontSize: 13,
-                marginTop: 2,
+                marginTop: 4,
+                lineHeight: 19,
               }}
             >
-              Practice anytime offline, and sync your progress whenever you are online.
+              Generate a quiz with AI, import your CSV, and build your best answer streak with Penguino.
             </Text>
           </View>
         </View>
 
-        <View style={styles.heroActions}>
-          {featuredDecks[0] && (
-            <TactileButton
-              label="Start Quick Quiz"
-              variant="accent"
-              onPress={() => {
-                playClick();
-                router.push(`/quiz/${featuredDecks[0].id}`);
-              }}
-              icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
-            />
-          )}
-          <View style={styles.twoCol}>
-            <TactileButton
-              label="AI Prompt"
-              variant="blue"
-              onPress={() => {
-                playClick();
-                router.push('/import?tab=prompt');
-              }}
-              icon={<Sparkles size={14} color={palette.blueDark} />}
-              style={{ flex: 1 }}
-            />
-            <TactileButton
-              label="Import"
-              onPress={() => {
-                playClick();
-                router.push('/import');
-              }}
-              icon={<Upload size={14} color={palette.eel} />}
-              style={{ flex: 1 }}
-            />
+        <View style={styles.twoCol}>
+          <TactileButton
+            label="Import CSV"
+            variant="accent"
+            onPress={() => {
+              playClick();
+              router.push('/import');
+            }}
+            icon={<Upload size={15} color="#FFFFFF" strokeWidth={2.5} />}
+            style={{ flex: 1 }}
+          />
+          <TactileButton
+            label="AI Prompt"
+            variant="primary"
+            onPress={() => {
+              playClick();
+              router.push('/import?tab=prompt');
+            }}
+            icon={<Sparkles size={15} color="#FFFFFF" strokeWidth={2.5} />}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </View>
+
+      {/* Scoreboard & Recent Activity */}
+      <View style={{ gap: 14 }}>
+        <View style={styles.twoCol}>
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+          >
+            <View style={styles.statLeft}>
+              <View
+                style={[
+                  styles.statIconBox,
+                  { backgroundColor: resolvedTheme === 'dark' ? '#2A2218' : '#FFE8CC' },
+                ]}
+              >
+                <Flame size={18} color="#E07B00" fill="#FF9600" strokeWidth={2.5} />
+              </View>
+              <Text
+                style={{
+                  color: palette.wolf,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
+                  flexShrink: 1,
+                }}
+                numberOfLines={1}
+              >
+                BEST STREAK
+              </Text>
+            </View>
+            <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
+              {stats.bestStreak}
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+          >
+            <View style={styles.statLeft}>
+              <View
+                style={[
+                  styles.statIconBox,
+                  { backgroundColor: resolvedTheme === 'dark' ? '#1E2E3B' : '#E8EDF5' },
+                ]}
+              >
+                <Trophy size={18} color={palette.brandPrimary} strokeWidth={2.5} />
+              </View>
+              <Text
+                style={{
+                  color: palette.wolf,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
+                  flexShrink: 1,
+                }}
+                numberOfLines={1}
+              >
+                QUIZZES
+              </Text>
+            </View>
+            <Text style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 22 }}>
+              {stats.quizzesCompleted}
+            </Text>
           </View>
         </View>
-      </View>
 
-      {/* Stats */}
-      <View style={styles.twoCol}>
+        {/* Recent Activity */}
         <View
           style={[
-            styles.statCard,
+            styles.activityCard,
             { backgroundColor: palette.snow, borderColor: palette.swan },
           ]}
         >
-          <Flame size={20} color={palette.orangeDark} />
-          <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-            {stats.bestStreak}
-          </Text>
-          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyExtraBold, fontSize: 11 }}>
-            BEST STREAK
-          </Text>
-        </View>
+          <View style={styles.sectionHeader}>
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 11,
+                letterSpacing: 0.6,
+                textTransform: 'uppercase',
+              }}
+            >
+              Recent Activity
+            </Text>
+            {attempts.length > 0 && (
+              <Pressable
+                onPress={() => {
+                  playClick();
+                  void clearAttempts().then(() => setAttempts([]));
+                }}
+              >
+                <Text
+                  style={{
+                    color: palette.wolf,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    letterSpacing: 0.4,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Clear
+                </Text>
+              </Pressable>
+            )}
+          </View>
 
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: palette.snow, borderColor: palette.swan },
-          ]}
-        >
-          <Trophy size={20} color={palette.greenDark} />
-          <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-            {stats.quizzesCompleted}
-          </Text>
-          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyExtraBold, fontSize: 11 }}>
-            QUIZZES DONE
-          </Text>
+          {attempts.length === 0 ? (
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyMedium,
+                fontSize: 13,
+              }}
+            >
+              Complete a quiz to see your score history and streaks here.
+            </Text>
+          ) : (
+            <View style={{ gap: 8 }}>
+              {attempts.slice(0, 5).map((attempt) => (
+                <View
+                  key={attempt.id}
+                  style={[
+                    styles.attemptRow,
+                    { backgroundColor: palette.polar, borderColor: palette.polar },
+                  ]}
+                >
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: palette.eel, fontFamily: FONTS.bodyBold, fontSize: 14 }}
+                    >
+                      {attempt.deckTitle}
+                    </Text>
+                    <Text
+                      style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 11 }}
+                    >
+                      {attempt.earnedPoints}/{attempt.totalPoints} · {attempt.mode}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.scorePill,
+                      { backgroundColor: attempt.passed ? palette.greenTint : palette.redTint },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: attempt.passed ? palette.greenDark : palette.redDark,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 12,
+                      }}
+                    >
+                      {attempt.scorePercent}%
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </View>
 
-      {/* Featured Decks */}
-      <View style={{ gap: 10 }}>
+      {/* Quick-Start Decks */}
+      <View style={{ gap: 12 }}>
         <View style={styles.sectionHeader}>
           <Text
             style={{
-              color: palette.brandPrimary,
+              color: palette.eel,
               fontFamily: FONTS.display,
               fontSize: 20,
             }}
           >
-            Quick Start
+            Quick Start ({decks.length})
           </Text>
-          <TactileButton
-            label="Library"
+          <Pressable
             onPress={() => {
               playClick();
               router.push('/library');
             }}
-            style={{ minHeight: 34, paddingHorizontal: 12, paddingVertical: 6 }}
-            textStyle={{ fontSize: 11 }}
-          />
-        </View>
-
-        {featuredDecks.map((deck) => (
-          <DeckCard key={deck.id} deck={deck} />
-        ))}
-      </View>
-
-      {/* Recent Activity */}
-      {attempts.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <Text
-            style={{
-              color: palette.brandPrimary,
-              fontFamily: FONTS.display,
-              fontSize: 18,
-            }}
+            style={styles.viewLibLink}
           >
-            Recent Activity
-          </Text>
-          {attempts.slice(0, 3).map((att) => (
-            <View
-              key={att.id}
-              style={[
-                styles.activityRow,
-                { backgroundColor: palette.polar, borderColor: palette.swan },
-              ]}
+            <Text
+              style={{
+                color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 12,
+                letterSpacing: 0.5,
+                textTransform: 'uppercase',
+              }}
             >
-              <View style={{ flex: 1 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ color: palette.eel, fontFamily: FONTS.bodyExtraBold, fontSize: 13 }}
-                >
-                  {att.deckTitle}
-                </Text>
-                <Text style={{ color: palette.wolf, fontSize: 11 }}>
-                  {new Date(att.completedAt).toLocaleDateString()}
-                </Text>
-              </View>
-              <Text
-                style={{
-                  color: att.passed ? palette.greenDark : palette.redDark,
-                  fontFamily: FONTS.display,
-                  fontSize: 17,
-                }}
-              >
-                {att.scorePercent}%
-              </Text>
-            </View>
-          ))}
+              View Library
+            </Text>
+            <ArrowRight
+              size={14}
+              color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
+              strokeWidth={2.5}
+            />
+          </Pressable>
         </View>
-      )}
+
+        {loaded && featuredDecks.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+          >
+            <Image
+              source={require('../../assets/images/penguin-confused.png')}
+              style={styles.emptyMascot}
+              resizeMode="contain"
+            />
+            <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 20 }}>
+              No quiz decks yet
+            </Text>
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyMedium,
+                fontSize: 13,
+                textAlign: 'center',
+              }}
+            >
+              Use the AI Prompt Builder or head to Import to add your first study deck.
+            </Text>
+          </View>
+        ) : (
+          featuredDecks.map((deck) => <DeckCard key={deck.id} deck={deck} />)
+        )}
+      </View>
 
       <LoveAndFeedbackSection />
     </ScrollView>
@@ -239,27 +365,24 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     padding: 16,
-    paddingBottom: 32,
-    gap: 18,
+    paddingBottom: 36,
+    gap: 24,
   },
   heroCard: {
     borderWidth: 2,
-    borderBottomWidth: 5,
-    borderRadius: 20,
-    padding: 16,
-    gap: 14,
+    borderBottomWidth: 4,
+    borderRadius: 16,
+    padding: 18,
+    gap: 16,
   },
   heroTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   mascot: {
-    width: 72,
-    height: 72,
-  },
-  heroActions: {
-    gap: 10,
+    width: 78,
+    height: 78,
   },
   twoCol: {
     flexDirection: 'row',
@@ -267,25 +390,71 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     borderWidth: 2,
     borderBottomWidth: 4,
     borderRadius: 16,
-    padding: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  statLeft: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 8,
+  },
+  statIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityCard: {
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  activityRow: {
+  viewLibLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  attemptRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 2,
-    borderRadius: 14,
-    padding: 12,
-    gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  scorePill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  emptyCard: {
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 16,
+    padding: 28,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyMascot: {
+    width: 80,
+    height: 80,
+    marginBottom: 4,
   },
 });

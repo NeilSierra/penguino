@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FlashcardReviewer } from '@/components/FlashcardReviewer';
 import { QuizLobby } from '@/components/QuizLobby';
@@ -114,13 +114,33 @@ export default function QuizSessionScreen() {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 24,
-          gap: 12,
+          gap: 10,
         }}
       >
+        <Image
+          source={require('../../assets/images/penguin-confused.png')}
+          style={{ width: 108, height: 108, marginBottom: 6 }}
+          resizeMode="contain"
+        />
         <Text style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 22 }}>
           Quiz Deck Not Found
         </Text>
-        <TactileButton label="Go Back" variant="accent" onPress={() => router.back()} />
+        <Text
+          style={{
+            color: palette.wolf,
+            fontFamily: FONTS.bodyMedium,
+            fontSize: 13,
+            textAlign: 'center',
+            marginBottom: 8,
+          }}
+        >
+          This deck may have been deleted or only exists on another device.
+        </Text>
+        <TactileButton
+          label="Back to Dashboard"
+          variant="accent"
+          onPress={() => router.replace('/')}
+        />
       </View>
     );
   }

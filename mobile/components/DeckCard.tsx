@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  BookOpen,
   Check,
   Folder,
-  MoreVertical,
+  Layers,
   Pencil,
   Play,
+  Settings,
   Trash2,
   X,
 } from 'lucide-react-native';
@@ -16,11 +16,11 @@ import { playClick } from '@/lib/soundEffects';
 import type { QuizDeck, QuizFolder } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
 import { EditDeckModal } from './EditDeckModal';
-import { TactileButton } from './TactileButton';
 
 interface DeckCardProps {
   deck: QuizDeck;
   compact?: boolean;
+  layout?: 'grid' | 'list';
   folders?: QuizFolder[];
   selectable?: boolean;
   selected?: boolean;
@@ -33,6 +33,7 @@ interface DeckCardProps {
 export function DeckCard({
   deck,
   compact = false,
+  layout,
   folders = [],
   selectable = false,
   selected = false,
@@ -42,133 +43,269 @@ export function DeckCard({
   onUpdated,
 }: DeckCardProps) {
   const router = useRouter();
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  const mcCount = deck.questions.filter((q) => q.type === 'multiple_choice').length;
-  const idCount = deck.questions.filter((q) => q.type === 'identification').length;
-  const enCount = deck.questions.filter((q) => q.type === 'enumeration').length;
+  const isList = layout ? layout === 'list' : compact;
+  const hasSettings = Boolean(onDelete || onUpdated);
 
-  const cardBody = (
+  const badges = (
+    <View style={styles.metaRow}>
+      <View style={[styles.pill, { backgroundColor: palette.polar }]}>
+        <Text
+          style={{
+            color: resolvedTheme === 'dark' ? '#CBD5E1' : '#4B4B4B',
+            fontFamily: FONTS.bodyExtraBold,
+            fontSize: 11,
+            textTransform: 'uppercase',
+          }}
+        >
+          {deck.questions.length} Qs
+        </Text>
+      </View>
+      {deck.bestScore !== undefined && (
+        <View style={[styles.pill, { backgroundColor: palette.greenTint }]}>
+          <Text
+            style={{
+              color: palette.greenDark,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 11,
+              textTransform: 'uppercase',
+            }}
+          >
+            Best: {deck.bestScore}%
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+
+  const reviewButton = (
+    <Pressable
+      onPress={() => {
+        playClick();
+        router.push(`/quiz/${deck.id}?mode=review`);
+      }}
+      accessibilityLabel={`Review ${deck.title} flashcards`}
+      style={({ pressed }) => [
+        styles.squareBtn,
+        {
+          backgroundColor: palette.blueTint,
+          borderColor: palette.blue,
+          borderBottomWidth: pressed ? 2 : 4,
+          transform: [{ translateY: pressed ? 2 : 0 }],
+        },
+      ]}
+    >
+      <Layers size={16} color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'} strokeWidth={2.5} />
+    </Pressable>
+  );
+
+  const playButton = (
+    <Pressable
+      onPress={() => {
+        playClick();
+        router.push(`/quiz/${deck.id}`);
+      }}
+      accessibilityLabel={`Play ${deck.title}`}
+      style={({ pressed }) => [
+        styles.squareBtn,
+        {
+          backgroundColor: palette.green,
+          borderColor: palette.greenDark,
+          borderBottomWidth: pressed ? 2 : 4,
+          transform: [{ translateY: pressed ? 2 : 0 }],
+        },
+      ]}
+    >
+      <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />
+    </Pressable>
+  );
+
+  const settingsButton = hasSettings ? (
+    <Pressable
+      onPress={() => {
+        playClick();
+        setMenuOpen(true);
+      }}
+      accessibilityLabel={`Settings for ${deck.title}`}
+      style={[
+        styles.settingsBtn,
+        menuOpen && { backgroundColor: palette.blueTint },
+      ]}
+    >
+      <Settings
+        size={16}
+        color={menuOpen ? (resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6') : palette.hare}
+        strokeWidth={2.5}
+      />
+    </Pressable>
+  ) : null;
+
+  const selectCheckbox = selectable ? (
     <View
       style={[
-        styles.card,
-        compact && styles.compactCard,
+        styles.checkbox,
+        {
+          backgroundColor: selected ? palette.blue : resolvedTheme === 'dark' ? palette.polar : palette.snow,
+          borderColor: selected ? palette.blue : palette.swan,
+        },
+      ]}
+    >
+      {selected && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
+    </View>
+  ) : null;
+
+  const cardBody = isList ? (
+    <View
+      style={[
+        styles.listCard,
         {
           backgroundColor: palette.snow,
           borderColor: selectable && selected ? palette.blue : palette.swan,
         },
       ]}
     >
-      <View style={styles.topRow}>
+      <View style={styles.listLeft}>
+        {selectCheckbox}
         <View style={{ flex: 1 }}>
-          <Text
-            style={[
-              styles.title,
-              { color: palette.brandPrimary, fontFamily: FONTS.display },
-            ]}
-            numberOfLines={compact ? 1 : 2}
-          >
-            {deck.title}
-          </Text>
-          {!compact && deck.description ? (
+          <View style={styles.listTitleRow}>
             <Text
               style={[
-                styles.desc,
-                { color: palette.wolf, fontFamily: FONTS.bodyMedium },
+                styles.listTitle,
+                { color: palette.brandPrimary, fontFamily: FONTS.display },
               ]}
-              numberOfLines={2}
+              numberOfLines={1}
+            >
+              {deck.title}
+            </Text>
+            {deck.isStarter && (
+              <View style={[styles.starterPillSmall, { backgroundColor: palette.yellowTint }]}>
+                <Text
+                  style={{
+                    color: '#E5A400',
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 10,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Starter
+                </Text>
+              </View>
+            )}
+          </View>
+          {deck.description ? (
+            <Text
+              style={{ color: palette.wolf, fontFamily: FONTS.bodyMedium, fontSize: 12 }}
+              numberOfLines={1}
             >
               {deck.description}
             </Text>
           ) : null}
         </View>
-
-        {selectable ? (
-          <View
-            style={[
-              styles.checkbox,
-              {
-                backgroundColor: selected ? palette.blue : palette.snow,
-                borderColor: selected ? palette.blue : palette.swan,
-              },
-            ]}
-          >
-            {selected && <Check size={14} color="#FFFFFF" strokeWidth={3} />}
-          </View>
-        ) : (
-          <Pressable
-            onPress={() => {
-              playClick();
-              setMenuOpen(true);
-            }}
-            style={styles.menuBtn}
-          >
-            <MoreVertical size={18} color={palette.wolf} />
-          </Pressable>
-        )}
       </View>
 
-      <View style={styles.metaRow}>
-        <View style={[styles.pill, { backgroundColor: palette.blueTint }]}>
-          <Text style={{ color: palette.blueDark, fontFamily: FONTS.bodyExtraBold, fontSize: 11 }}>
+      <View style={styles.listRight}>
+        <View style={[styles.pill, { backgroundColor: palette.polar }]}>
+          <Text
+            style={{
+              color: resolvedTheme === 'dark' ? '#CBD5E1' : '#4B4B4B',
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 11,
+              textTransform: 'uppercase',
+            }}
+          >
             {deck.questions.length} Qs
           </Text>
         </View>
-        {!compact && mcCount > 0 && (
-          <View style={[styles.pill, { backgroundColor: palette.polar }]}>
-            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
-              {mcCount} MC
+        {!selectable && (
+          <>
+            {settingsButton}
+            {reviewButton}
+            {playButton}
+          </>
+        )}
+      </View>
+    </View>
+  ) : (
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: palette.snow,
+          borderColor: selectable && selected ? palette.blue : palette.swan,
+        },
+      ]}
+    >
+      <View>
+        <View style={styles.topRow}>
+          <View style={{ flex: 1 }}>
+            {deck.isStarter && (
+              <View style={[styles.starterPill, { backgroundColor: palette.yellowTint }]}>
+                <Text
+                  style={{
+                    color: '#E5A400',
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Starter Deck
+                </Text>
+              </View>
+            )}
+            <Text
+              style={[
+                styles.title,
+                { color: palette.brandPrimary, fontFamily: FONTS.display },
+              ]}
+              numberOfLines={2}
+            >
+              {deck.title}
             </Text>
           </View>
-        )}
-        {!compact && idCount > 0 && (
-          <View style={[styles.pill, { backgroundColor: palette.yellowTint }]}>
-            <Text style={{ color: palette.yellowDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
-              {idCount} ID
-            </Text>
-          </View>
-        )}
-        {!compact && enCount > 0 && (
-          <View style={[styles.pill, { backgroundColor: palette.purpleTint }]}>
-            <Text style={{ color: palette.purpleDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
-              {enCount} ENUM
-            </Text>
-          </View>
-        )}
-        {deck.bestScore !== undefined && (
-          <View style={[styles.pill, { backgroundColor: palette.greenTint }]}>
-            <Text style={{ color: palette.greenDark, fontFamily: FONTS.bodyExtraBold, fontSize: 11 }}>
-              Best {deck.bestScore}%
-            </Text>
+          {selectable ? selectCheckbox : settingsButton}
+        </View>
+
+        {deck.description ? (
+          <Text
+            style={[
+              styles.desc,
+              { color: palette.wolf, fontFamily: FONTS.bodyMedium },
+            ]}
+            numberOfLines={2}
+          >
+            {deck.description}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.bottomRow}>
+        <View style={{ flex: 1 }}>{badges}</View>
+        {!selectable && (
+          <View style={styles.actions}>
+            {reviewButton}
+            {playButton}
           </View>
         )}
       </View>
+    </View>
+  );
 
-      {!selectable && (
-        <View style={styles.actions}>
-          <TactileButton
-            label="Review"
-            variant="blue"
-            onPress={() => {
-              playClick();
-              router.push(`/quiz/${deck.id}?mode=review`);
-            }}
-            icon={<BookOpen size={14} color={palette.blueDark} />}
-            style={{ flex: 1 }}
-          />
-          <TactileButton
-            label="Play"
-            variant="accent"
-            onPress={() => {
-              playClick();
-              router.push(`/quiz/${deck.id}`);
-            }}
-            icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
-            style={{ flex: 1 }}
-          />
-        </View>
+  return (
+    <>
+      {selectable && onToggleSelect ? (
+        <Pressable
+          onPress={() => {
+            playClick();
+            onToggleSelect(deck.id);
+          }}
+        >
+          {cardBody}
+        </Pressable>
+      ) : (
+        cardBody
       )}
 
       {/* Action Sheet Modal */}
@@ -203,19 +340,28 @@ export function DeckCard({
               </Pressable>
             </View>
 
-            <Pressable
-              onPress={() => {
-                playClick();
-                setMenuOpen(false);
-                setEditing(true);
-              }}
-              style={[styles.sheetItem, { borderColor: palette.swan }]}
-            >
-              <Pencil size={16} color={palette.blueDark} />
-              <Text style={{ color: palette.eel, fontFamily: FONTS.bodyBold, fontSize: 14 }}>
-                Edit Deck
-              </Text>
-            </Pressable>
+            {onUpdated && (
+              <Pressable
+                onPress={() => {
+                  playClick();
+                  setMenuOpen(false);
+                  setEditing(true);
+                }}
+                style={[styles.sheetItem, { borderColor: palette.swan }]}
+              >
+                <Pencil size={16} color={palette.blueDark} />
+                <Text
+                  style={{
+                    color: palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 13,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Edit
+                </Text>
+              </Pressable>
+            )}
 
             {onMoveToFolder && folders.length > 0 && (
               <View style={{ gap: 6, marginTop: 4 }}>
@@ -223,11 +369,11 @@ export function DeckCard({
                   style={{
                     color: palette.wolf,
                     fontFamily: FONTS.bodyExtraBold,
-                    fontSize: 11,
+                    fontSize: 10,
                     textTransform: 'uppercase',
                   }}
                 >
-                  Move to Folder
+                  Folder
                 </Text>
                 {folders.map((f) => {
                   const inFolder = deck.folderId === f.id;
@@ -255,7 +401,7 @@ export function DeckCard({
                         style={{
                           color: inFolder ? palette.blueDark : palette.eel,
                           fontFamily: FONTS.bodyBold,
-                          fontSize: 14,
+                          fontSize: 13,
                           flex: 1,
                         }}
                       >
@@ -282,9 +428,14 @@ export function DeckCard({
               >
                 <Trash2 size={16} color={palette.redDark} />
                 <Text
-                  style={{ color: palette.redDark, fontFamily: FONTS.bodyExtraBold, fontSize: 14 }}
+                  style={{
+                    color: palette.redDark,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 13,
+                    textTransform: 'uppercase',
+                  }}
                 >
-                  Delete Deck
+                  Delete
                 </Text>
               </Pressable>
             )}
@@ -299,23 +450,8 @@ export function DeckCard({
           onSaved={() => onUpdated?.()}
         />
       )}
-    </View>
+    </>
   );
-
-  if (selectable && onToggleSelect) {
-    return (
-      <Pressable
-        onPress={() => {
-          playClick();
-          onToggleSelect(deck.id);
-        }}
-      >
-        {cardBody}
-      </Pressable>
-    );
-  }
-
-  return cardBody;
 }
 
 const styles = StyleSheet.create({
@@ -323,21 +459,66 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderBottomWidth: 4,
     borderRadius: 16,
-    padding: 16,
+    padding: 18,
+    gap: 14,
+  },
+  listCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  listLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
   },
-  compactCard: {
-    padding: 12,
-    gap: 8,
+  listTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  listTitle: {
+    fontSize: 16,
+    flexShrink: 1,
+  },
+  listRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
+  },
+  starterPill: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    marginBottom: 6,
+  },
+  starterPillSmall: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  title: { fontSize: 18, lineHeight: 22 },
+  desc: { fontSize: 12, marginTop: 6, lineHeight: 17 },
+  bottomRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
     gap: 10,
   },
-  title: { fontSize: 17 },
-  desc: { fontSize: 12, marginTop: 3 },
   checkbox: {
     width: 24,
     height: 24,
@@ -346,9 +527,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuBtn: {
-    width: 34,
-    height: 34,
+  settingsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  squareBtn: {
+    width: 42,
+    height: 42,
+    borderWidth: 2,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -360,13 +550,12 @@ const styles = StyleSheet.create({
   },
   pill: {
     borderRadius: 999,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 3,
   },
   actions: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 2,
   },
   backdrop: {
     flex: 1,

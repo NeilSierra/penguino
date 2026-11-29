@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile } from 'expo-file-system';
 import { useRouter } from 'expo-router';
@@ -217,9 +217,10 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
               color: tab === 'upload' ? palette.blueDark : palette.wolf,
               fontFamily: FONTS.bodyExtraBold,
               fontSize: 12,
+              textTransform: 'uppercase',
             }}
           >
-            PICK FILE
+            Upload File
           </Text>
         </Pressable>
         <Pressable
@@ -241,9 +242,10 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
               color: tab === 'paste' ? palette.blueDark : palette.wolf,
               fontFamily: FONTS.bodyExtraBold,
               fontSize: 12,
+              textTransform: 'uppercase',
             }}
           >
-            PASTE RAW
+            Paste Raw
           </Text>
         </Pressable>
       </View>
@@ -365,11 +367,72 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
             )}
           </View>
 
-          {parseResult.errors.slice(0, 3).map((err, i) => (
-            <Text key={i} style={{ color: palette.redDark, fontSize: 12 }}>
-              • {err}
-            </Text>
-          ))}
+          {parseResult.validQuestions.length > 0 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <View style={[styles.formatBadge, { backgroundColor: palette.blueTint }]}>
+                <Text style={{ color: palette.blueDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
+                  {parseResult.validQuestions.filter((q) => q.type === 'multiple_choice').length} MC
+                </Text>
+              </View>
+              <View style={[styles.formatBadge, { backgroundColor: palette.yellowTint }]}>
+                <Text style={{ color: palette.yellowDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
+                  {parseResult.validQuestions.filter((q) => q.type === 'identification').length} ID
+                </Text>
+              </View>
+              <View style={[styles.formatBadge, { backgroundColor: palette.purpleTint }]}>
+                <Text style={{ color: palette.purpleDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
+                  {parseResult.validQuestions.filter((q) => q.type === 'enumeration').length} Enum
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {parseResult.errors.length > 0 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 10,
+                backgroundColor: palette.redTint,
+                borderColor: palette.red,
+                borderWidth: 1.5,
+                borderRadius: 12,
+                padding: 10,
+              }}
+            >
+              <Image
+                source={require('../assets/images/penguin-confused.png')}
+                style={{ width: 38, height: 38 }}
+                resizeMode="contain"
+              />
+              <View style={{ flex: 1, gap: 2 }}>
+                {parseResult.errors.slice(0, 5).map((err, i) => (
+                  <Text key={i} style={{ color: palette.redDark, fontSize: 12, fontFamily: FONTS.bodyBold }}>
+                    • {err}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {parseResult.warnings.length > 0 && (
+            <View
+              style={{
+                backgroundColor: palette.yellowTint,
+                borderColor: palette.yellow,
+                borderWidth: 1.5,
+                borderRadius: 12,
+                padding: 10,
+                gap: 2,
+              }}
+            >
+              {parseResult.warnings.slice(0, 3).map((w, i) => (
+                <Text key={i} style={{ color: palette.yellowDark, fontSize: 12, fontFamily: FONTS.bodyBold }}>
+                  • {w}
+                </Text>
+              ))}
+            </View>
+          )}
         </View>
       )}
 
@@ -382,7 +445,7 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
           style={{ flex: 1 }}
         />
         <TactileButton
-          label="Save & Play"
+          label="Save & Play Quiz"
           variant="accent"
           disabled={!canSave}
           loading={saving}

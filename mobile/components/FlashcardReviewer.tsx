@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ChevronLeft,
@@ -35,17 +35,35 @@ export function FlashcardReviewer({
   onExit,
   onStartQuiz,
 }: FlashcardReviewerProps) {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const [cards, setCards] = useState<Question[]>(deck.questions);
   const [shuffled, setShuffled] = useState(false);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
 
   const current = cards[index];
+  const progressPercent =
+    cards.length > 0 ? Math.round(((index + 1) / cards.length) * 100) : 0;
+
+  const typeLabel =
+    current?.type === 'multiple_choice'
+      ? 'Multiple Choice'
+      : current?.type === 'identification'
+      ? 'Identification'
+      : 'Enumeration';
+
+  const enumItems =
+    current?.type === 'enumeration'
+      ? current.answer
+          .split('|')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
       <View style={styles.container}>
+        {/* Top Bar with Blue Progress Bar */}
         <View style={styles.topBar}>
           <Pressable
             onPress={() => {
@@ -54,13 +72,21 @@ export function FlashcardReviewer({
             }}
             style={styles.iconBtn}
           >
-            <X size={22} color={palette.wolf} />
+            <X size={22} color={palette.wolf} strokeWidth={2.5} />
           </Pressable>
-          <Text
-            style={{ color: palette.eel, fontFamily: FONTS.bodyExtraBold, fontSize: 13 }}
-          >
-            {index + 1} / {cards.length}
-          </Text>
+
+          <View style={[styles.progressTrack, { backgroundColor: palette.swan }]}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${progressPercent}%`,
+                  backgroundColor: palette.blue,
+                },
+              ]}
+            />
+          </View>
+
           <Pressable
             onPress={() => {
               playClick();
@@ -74,12 +100,54 @@ export function FlashcardReviewer({
               setIndex(0);
               setFlipped(false);
             }}
-            style={styles.iconBtn}
+            style={[
+              styles.shuffleBtn,
+              {
+                backgroundColor: shuffled ? palette.blueTint : palette.snow,
+                borderColor: shuffled ? palette.blue : palette.swan,
+              },
+            ]}
           >
-            <Shuffle size={18} color={shuffled ? palette.blueDark : palette.wolf} />
+            <Shuffle
+              size={16}
+              color={
+                shuffled
+                  ? resolvedTheme === 'dark'
+                    ? '#84D8FF'
+                    : '#1899D6'
+                  : palette.wolf
+              }
+              strokeWidth={2.5}
+            />
           </Pressable>
         </View>
 
+        {/* Deck Title + Card X of Y Subheader */}
+        <View style={styles.subHeader}>
+          <Text
+            numberOfLines={1}
+            style={{
+              color: palette.brandPrimary,
+              fontFamily: FONTS.display,
+              fontSize: 16,
+              flex: 1,
+            }}
+          >
+            {deck.title}
+          </Text>
+          <Text
+            style={{
+              color: palette.wolf,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 12,
+              textTransform: 'uppercase',
+            }}
+          >
+            Card {index + 1} of {cards.length}
+          </Text>
+        </View>
+
+        {/* Flashcard */}
         {current && (
           <Pressable
             onPress={() => {
@@ -89,46 +157,109 @@ export function FlashcardReviewer({
             style={[
               styles.flashcard,
               {
-                backgroundColor: flipped ? palette.blueTint : palette.polar,
+                backgroundColor: flipped ? palette.blueTint : palette.snow,
                 borderColor: flipped ? palette.blue : palette.swan,
               },
             ]}
           >
-            <Text
-              style={{
-                color: flipped ? palette.blueDark : palette.wolf,
-                fontFamily: FONTS.bodyExtraBold,
-                fontSize: 11,
-                textTransform: 'uppercase',
-              }}
+            <View
+              style={[
+                styles.typeBadge,
+                {
+                  backgroundColor: flipped ? palette.snow : palette.brandPrimaryTint,
+                },
+              ]}
             >
-              {flipped ? 'Answer' : 'Question · Tap to flip'}
-            </Text>
-
-            <Text
-              style={{
-                color: palette.eel,
-                fontFamily: FONTS.display,
-                fontSize: 22,
-                textAlign: 'center',
-                lineHeight: 30,
-              }}
-            >
-              {flipped ? current.answer.replace(/\s*\|\s*/g, ' • ') : current.question}
-            </Text>
-
-            {flipped && current.explanation ? (
               <Text
                 style={{
-                  color: palette.wolf,
-                  fontFamily: FONTS.bodyMedium,
-                  fontSize: 13,
-                  textAlign: 'center',
+                  color: flipped
+                    ? resolvedTheme === 'dark'
+                      ? '#84D8FF'
+                      : '#1899D6'
+                    : palette.brandPrimary,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5,
                 }}
               >
-                {current.explanation}
+                {flipped ? 'Answer' : typeLabel}
               </Text>
-            ) : null}
+            </View>
+
+            <ScrollView
+              contentContainerStyle={styles.cardBodyScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {flipped && enumItems.length > 0 ? (
+                <View style={styles.enumList}>
+                  {enumItems.map((item, idx) => (
+                    <View
+                      key={`${item}-${idx}`}
+                      style={[
+                        styles.enumRow,
+                        { backgroundColor: palette.snow, borderColor: palette.swan },
+                      ]}
+                    >
+                      <View style={[styles.enumNum, { backgroundColor: palette.blue }]}>
+                        <Text
+                          style={{
+                            color: '#FFFFFF',
+                            fontFamily: FONTS.bodyExtraBold,
+                            fontSize: 11,
+                          }}
+                        >
+                          {idx + 1}
+                        </Text>
+                      </View>
+                      <Text
+                        style={{
+                          color: palette.eel,
+                          fontFamily: FONTS.bodyExtraBold,
+                          fontSize: 15,
+                          flex: 1,
+                        }}
+                      >
+                        {item}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text
+                  style={{
+                    color: palette.eel,
+                    fontFamily: FONTS.display,
+                    fontSize: 22,
+                    textAlign: 'center',
+                    lineHeight: 30,
+                  }}
+                >
+                  {flipped ? current.answer : current.question}
+                </Text>
+              )}
+
+              {flipped && current.explanation ? (
+                <View
+                  style={[
+                    styles.explanationBox,
+                    { backgroundColor: palette.snow, borderColor: palette.swan },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: palette.wolf,
+                      fontFamily: FONTS.bodyMedium,
+                      fontSize: 13,
+                      textAlign: 'center',
+                      lineHeight: 19,
+                    }}
+                  >
+                    {current.explanation}
+                  </Text>
+                </View>
+              ) : null}
+            </ScrollView>
 
             <View style={styles.flipHint}>
               <RotateCw size={14} color={palette.wolf} />
@@ -139,7 +270,8 @@ export function FlashcardReviewer({
           </Pressable>
         )}
 
-        <View style={styles.navRow}>
+        {/* 3-Button Bottom Bar (Prev, Flip, Next / Start Quiz) */}
+        <View style={styles.bottomBar}>
           <TactileButton
             label="Prev"
             disabled={index <= 0}
@@ -148,42 +280,64 @@ export function FlashcardReviewer({
               setFlipped(false);
               setIndex((i) => i - 1);
             }}
-            icon={<ChevronLeft size={16} color={palette.eel} />}
+            icon={<ChevronLeft size={16} color={index <= 0 ? palette.hare : palette.eel} />}
             style={{ flex: 1 }}
+            textStyle={{ fontSize: 12 }}
           />
           <TactileButton
-            label="Next"
-            disabled={index >= cards.length - 1}
+            label="Flip"
+            variant="blue"
             onPress={() => {
               playClick();
-              setFlipped(false);
-              setIndex((i) => i + 1);
+              setFlipped((f) => !f);
             }}
-            rightIcon={<ChevronRight size={16} color={palette.eel} />}
+            icon={
+              <RotateCw
+                size={15}
+                color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
+              />
+            }
             style={{ flex: 1 }}
+            textStyle={{ fontSize: 12 }}
           />
+          {index >= cards.length - 1 ? (
+            <TactileButton
+              label="Start Quiz"
+              variant="accent"
+              onPress={() => {
+                playClick();
+                onStartQuiz();
+              }}
+              icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
+              style={{ flex: 1.2 }}
+              textStyle={{ fontSize: 12 }}
+            />
+          ) : (
+            <TactileButton
+              label="Next"
+              variant="primary"
+              onPress={() => {
+                playClick();
+                setFlipped(false);
+                setIndex((i) => i + 1);
+              }}
+              rightIcon={<ChevronRight size={16} color="#FFFFFF" />}
+              style={{ flex: 1 }}
+              textStyle={{ fontSize: 12 }}
+            />
+          )}
         </View>
-
-        <TactileButton
-          label="Start Quiz"
-          variant="accent"
-          onPress={() => {
-            playClick();
-            onStartQuiz();
-          }}
-          icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
-        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 16 },
+  container: { flex: 1, padding: 16, gap: 14 },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
   },
   iconBtn: {
     width: 40,
@@ -191,21 +345,86 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  progressTrack: {
+    flex: 1,
+    height: 14,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  shuffleBtn: {
+    width: 40,
+    height: 40,
+    borderWidth: 2,
+    borderBottomWidth: 3,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
   flashcard: {
     flex: 1,
     borderWidth: 2,
-    borderBottomWidth: 6,
-    borderRadius: 24,
-    padding: 24,
+    borderBottomWidth: 5,
+    borderRadius: 20,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  typeBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  cardBodyScroll: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
+    width: '100%',
+  },
+  enumList: {
+    width: '100%',
+    gap: 8,
+  },
+  enumRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 2,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  enumNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  explanationBox: {
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 12,
+    width: '100%',
   },
   flipHint: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 8,
   },
-  navRow: { flexDirection: 'row', gap: 10 },
+  bottomBar: {
+    flexDirection: 'row',
+    gap: 8,
+  },
 });
