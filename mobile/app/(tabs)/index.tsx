@@ -73,12 +73,13 @@ export default function HomeScreen() {
             style={styles.mascot}
             resizeMode="contain"
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ alignItems: 'center', width: '100%' }}>
             <Text
               style={{
                 color: resolvedTheme === 'dark' ? '#FF9428' : '#E07B00',
                 fontFamily: FONTS.display,
                 fontSize: 24,
+                textAlign: 'center',
               }}
             >
               Ready to study?
@@ -90,6 +91,7 @@ export default function HomeScreen() {
                 fontSize: 13,
                 marginTop: 4,
                 lineHeight: 19,
+                textAlign: 'center',
               }}
             >
               Generate a quiz with AI, import your CSV, and build your best answer streak with Penguino.
@@ -376,13 +378,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   heroTop: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
   },
   mascot: {
-    width: 78,
-    height: 78,
+    width: 80,
+    height: 80,
   },
   twoCol: {
     flexDirection: 'row',

@@ -317,7 +317,7 @@ export function PromptBuilder() {
         </View>
 
         <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
-          Topic or Notes (Optional)
+          Additional Topic or Notes (Optional if uploading PPT / Lecture Notes)
         </Text>
         <TextInput
           value={topicOrNotes}
@@ -367,7 +367,7 @@ export function PromptBuilder() {
         >
           {customEdited
             ? 'Custom edits active. Tap Reset to re-sync.'
-            : 'Auto-synced with your parameters above.'}
+            : 'Auto-updates from your choices above, or edit directly below.'}
         </Text>
 
         <View style={styles.btnRow}>

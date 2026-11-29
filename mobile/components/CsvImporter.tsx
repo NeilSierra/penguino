@@ -267,7 +267,7 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
               textAlign: 'center',
             }}
           >
-            Tap to pick a .json or .csv file
+            Drop your .json or .csv file here, or tap to browse
           </Text>
           <Text
             style={{
@@ -349,7 +349,7 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
               }}
             >
               {parseResult.validQuestions.length} Valid Question
-              {parseResult.validQuestions.length === 1 ? '' : 's'}
+              {parseResult.validQuestions.length === 1 ? '' : 's'} Found
             </Text>
             {parseResult.format && (
               <View style={[styles.formatBadge, { backgroundColor: palette.swan }]}>

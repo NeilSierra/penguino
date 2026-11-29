@@ -136,17 +136,19 @@ export function LoveAndFeedbackSection() {
           <View style={styles.loveBtnInner}>
             <Heart
               size={16}
-              color={palette.redDark}
-              fill={liked ? palette.redDark : 'transparent'}
+              color="#FF4B4B"
+              fill={liked ? '#FF4B4B' : 'transparent'}
+              strokeWidth={2.5}
             />
             <Text
               style={{
                 color: liked ? palette.redDark : palette.eel,
                 fontFamily: FONTS.bodyExtraBold,
                 fontSize: 12,
+                textTransform: 'uppercase',
               }}
             >
-              {liked ? 'LOVED' : 'LOVE'}
+              {liked ? 'Loved' : 'Love'}
             </Text>
             <View style={[styles.countPill, { backgroundColor: palette.redTint }]}>
               <Text
@@ -196,7 +198,7 @@ export function LoveAndFeedbackSection() {
             setError(null);
             setShowFeedback(true);
           }}
-          icon={<MessageSquare size={15} color={palette.orangeDark} />}
+          icon={<MessageSquare size={16} color={palette.orangeDark} strokeWidth={2.5} />}
         />
       </View>
 
@@ -215,14 +217,25 @@ export function LoveAndFeedbackSection() {
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.modalHeader}>
-              <Text
-                style={[
-                  styles.modalTitle,
-                  { color: palette.brandPrimary, fontFamily: FONTS.display },
-                ]}
-              >
-                Send Feedback
-              </Text>
+              <View>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    { color: palette.brandPrimary, fontFamily: FONTS.display },
+                  ]}
+                >
+                  Send Feedback
+                </Text>
+                <Text
+                  style={{
+                    color: palette.wolf,
+                    fontFamily: FONTS.bodyBold,
+                    fontSize: 12,
+                  }}
+                >
+                  Help make Penguino better
+                </Text>
+              </View>
               <Pressable onPress={() => setShowFeedback(false)}>
                 <X size={20} color={palette.wolf} />
               </Pressable>
@@ -277,7 +290,7 @@ export function LoveAndFeedbackSection() {
                         style={{
                           color: category === cat ? palette.blueDark : palette.wolf,
                           fontFamily: FONTS.bodyExtraBold,
-                          fontSize: 11,
+                          fontSize: 12,
                           textTransform: 'uppercase',
                         }}
                       >
@@ -287,47 +300,84 @@ export function LoveAndFeedbackSection() {
                   ))}
                 </View>
 
-                <TextInput
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="Email (optional)"
-                  placeholderTextColor={palette.hare}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  style={[
-                    styles.input,
-                    {
-                      backgroundColor: palette.polar,
-                      borderColor: palette.swan,
+                <View style={{ gap: 4 }}>
+                  <Text
+                    style={{
                       color: palette.eel,
-                      fontFamily: FONTS.bodyMedium,
-                    },
-                  ]}
-                />
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Email (Optional)
+                  </Text>
+                  <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="you@example.com"
+                    placeholderTextColor={palette.hare}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: palette.polar,
+                        borderColor: palette.swan,
+                        color: palette.eel,
+                        fontFamily: FONTS.bodyMedium,
+                      },
+                    ]}
+                  />
+                </View>
 
-                <TextInput
-                  value={message}
-                  onChangeText={setMessage}
-                  placeholder="Tell us what you think or what we should improve..."
-                  placeholderTextColor={palette.hare}
-                  multiline
-                  numberOfLines={4}
-                  textAlignVertical="top"
-                  style={[
-                    styles.textarea,
-                    {
-                      backgroundColor: palette.polar,
-                      borderColor: palette.swan,
+                <View style={{ gap: 4 }}>
+                  <Text
+                    style={{
                       color: palette.eel,
-                      fontFamily: FONTS.bodyMedium,
-                    },
-                  ]}
-                />
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Message
+                  </Text>
+                  <TextInput
+                    value={message}
+                    onChangeText={setMessage}
+                    placeholder="Tell us what you think or what we should improve..."
+                    placeholderTextColor={palette.hare}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    style={[
+                      styles.textarea,
+                      {
+                        backgroundColor: palette.polar,
+                        borderColor: palette.swan,
+                        color: palette.eel,
+                        fontFamily: FONTS.bodyMedium,
+                      },
+                    ]}
+                  />
+                </View>
 
                 {error && (
-                  <Text style={{ color: palette.redDark, fontSize: 12, fontWeight: '700' }}>
-                    {error}
-                  </Text>
+                  <View
+                    style={{
+                      borderWidth: 2,
+                      borderColor: palette.red,
+                      backgroundColor: palette.redTint,
+                      borderRadius: 12,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                    }}
+                  >
+                    <Text style={{ color: palette.redDark, fontSize: 12, fontFamily: FONTS.bodyBold }}>
+                      {error}
+                    </Text>
+                  </View>
                 )}
 
                 <TactileButton

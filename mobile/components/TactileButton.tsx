@@ -37,7 +37,8 @@ export function TactileButton({
   textStyle,
   children,
 }: TactileButtonProps) {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   const colors = (() => {
     if (disabled && !loading) {
@@ -49,17 +50,29 @@ export function TactileButton({
     }
     switch (variant) {
       case 'accent':
-        return { bg: palette.brandAccent, border: palette.brandAccentDark, text: '#FFFFFF' };
+        return isDark
+          ? { bg: '#BA6012', border: '#8F460A', text: '#FFFFFF' }
+          : { bg: '#FF9428', border: '#D9730D', text: '#FFFFFF' };
       case 'green':
-        return { bg: palette.green, border: palette.greenDark, text: '#FFFFFF' };
+        return isDark
+          ? { bg: '#36821B', border: '#255C12', text: '#FFFFFF' }
+          : { bg: '#58CC02', border: '#58A700', text: '#FFFFFF' };
       case 'danger':
-        return { bg: palette.red, border: palette.redDark, text: '#FFFFFF' };
+        return isDark
+          ? { bg: '#BD3535', border: '#8F2424', text: '#FFFFFF' }
+          : { bg: '#FF4B4B', border: '#EA2B2B', text: '#FFFFFF' };
       case 'primary':
-        return { bg: '#3F5783', border: '#2C3E60', text: '#FFFFFF' };
+        return isDark
+          ? { bg: '#31456B', border: '#22314D', text: '#FFFFFF' }
+          : { bg: '#3F5783', border: '#2C3E60', text: '#FFFFFF' };
       case 'blue':
-        return { bg: palette.blueTint, border: palette.blue, text: palette.blueDark };
+        return isDark
+          ? { bg: '#163447', border: '#1CB0F6', text: '#84D8FF' }
+          : { bg: '#DDF4FF', border: '#1CB0F6', text: '#1899D6' };
       default:
-        return { bg: palette.snow, border: palette.swan, text: palette.eel };
+        return isDark
+          ? { bg: '#1C2C33', border: '#2B3F49', text: '#F1F5F9' }
+          : { bg: '#FFFFFF', border: '#E5E5E5', text: '#4B4B4B' };
     }
   })();
 
@@ -72,8 +85,8 @@ export function TactileButton({
         {
           backgroundColor: colors.bg,
           borderColor: colors.border,
-          borderBottomWidth: pressed && !disabled ? 2 : 5,
-          transform: [{ translateY: pressed && !disabled ? 3 : 0 }],
+          borderBottomWidth: disabled ? 2 : pressed ? 2 : 4,
+          transform: [{ translateY: pressed && !disabled ? 2 : 0 }],
           opacity: loading ? 0.9 : 1,
         },
         style,
@@ -111,7 +124,7 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 44,
     borderWidth: 2,
-    borderRadius: 14,
+    borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
     justifyContent: 'center',
@@ -126,6 +139,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
 });

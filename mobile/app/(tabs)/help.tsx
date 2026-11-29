@@ -53,7 +53,7 @@ export default function HelpScreen() {
               Help
             </Text>
             <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 13 }}>
-              Quick guide for Penguino.
+              Quick guide and keyboard shortcuts for Penguino.
             </Text>
           </View>
           <TactileButton
@@ -130,6 +130,7 @@ export default function HelpScreen() {
           playClick();
           router.push('/import');
         }}
+        icon={<Upload size={16} color="#FFFFFF" strokeWidth={2.5} />}
       />
 
       <PatchNotesModal visible={showNotes} onClose={() => setShowNotes(false)} />

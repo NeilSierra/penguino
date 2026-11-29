@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
@@ -47,6 +47,7 @@ export function QuizLobby({
 }: QuizLobbyProps) {
   const router = useRouter();
   const { palette, resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   const typeCounts = useMemo(() => {
     return deck.questions.reduce(
@@ -83,7 +84,7 @@ export function QuizLobby({
       title: 'Check Immediately',
       desc: 'Instant feedback, sound, and explanation after each question.',
       icon: Zap,
-      color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+      color: isDark ? '#84D8FF' : '#1899D6',
     },
     {
       id: 'end',
@@ -101,11 +102,12 @@ export function QuizLobby({
     },
   ];
 
-  const optionBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
+  const optionBg = isDark ? palette.polar : palette.snow;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
       <ScrollView contentContainerStyle={styles.container}>
+        {/* Back link */}
         <Pressable
           onPress={() => {
             playClick();
@@ -118,7 +120,7 @@ export function QuizLobby({
             style={{
               color: palette.wolf,
               fontFamily: FONTS.bodyExtraBold,
-              fontSize: 12,
+              fontSize: 13,
               letterSpacing: 0.6,
               textTransform: 'uppercase',
             }}
@@ -127,7 +129,7 @@ export function QuizLobby({
           </Text>
         </Pressable>
 
-        {/* Deck Hero */}
+        {/* Deck Hero (centered vertically on mobile, matching web sm:flex-row / flex-col) */}
         <View
           style={[
             styles.heroCard,
@@ -139,14 +141,14 @@ export function QuizLobby({
             style={styles.mascot}
             resizeMode="contain"
           />
-          <View style={{ flex: 1 }}>
+          <View style={styles.heroTextWrap}>
             <View style={[styles.lobbyPill, { backgroundColor: palette.brandPrimaryTint }]}>
               <Text
                 style={{
                   color: palette.brandPrimary,
                   fontFamily: FONTS.bodyExtraBold,
-                  fontSize: 10,
-                  letterSpacing: 0.5,
+                  fontSize: 11,
+                  letterSpacing: 0.4,
                   textTransform: 'uppercase',
                 }}
               >
@@ -157,7 +159,8 @@ export function QuizLobby({
               style={{
                 color: palette.brandPrimary,
                 fontFamily: FONTS.display,
-                fontSize: 22,
+                fontSize: 24,
+                textAlign: 'center',
                 marginTop: 6,
               }}
             >
@@ -167,7 +170,8 @@ export function QuizLobby({
               style={{
                 color: palette.wolf,
                 fontFamily: FONTS.bodyBold,
-                fontSize: 12,
+                fontSize: 13,
+                textAlign: 'center',
                 marginTop: 3,
               }}
             >
@@ -201,11 +205,15 @@ export function QuizLobby({
                     styles.modeCard,
                     {
                       backgroundColor: selected ? palette.blueTint : optionBg,
-                      borderColor: selected ? palette.blue : palette.swan,
+                      borderColor: selected
+                        ? isDark
+                          ? '#1CB0F6'
+                          : '#84D8FF'
+                        : palette.swan,
                     },
                   ]}
                 >
-                  <Icon size={22} color={mode.color} strokeWidth={2.5} />
+                  <Icon size={24} color={mode.color} strokeWidth={2.5} />
                   <Text
                     style={{
                       color: palette.eel,
@@ -236,8 +244,8 @@ export function QuizLobby({
               style={[
                 styles.livesBanner,
                 {
-                  backgroundColor: palette.redTint,
-                  borderColor: resolvedTheme === 'dark' ? '#5C2426' : '#FFDFE0',
+                  backgroundColor: isDark ? 'rgba(59, 25, 27, 0.7)' : 'rgba(255, 223, 224, 0.5)',
+                  borderColor: isDark ? '#5C2426' : '#FFDFE0',
                 },
               ]}
             >
@@ -328,7 +336,7 @@ export function QuizLobby({
                           count === 0
                             ? palette.swan
                             : checked
-                            ? palette.green
+                            ? '#58CC02'
                             : palette.swan,
                       },
                     ]}
@@ -347,7 +355,12 @@ export function QuizLobby({
                     >
                       {item.label}
                     </Text>
-                    <View style={[styles.typeCountPill, { backgroundColor: palette.snow }]}>
+                    <View
+                      style={[
+                        styles.typeCountPill,
+                        { backgroundColor: isDark ? 'rgba(19, 31, 36, 0.8)' : 'rgba(255, 255, 255, 0.8)' },
+                      ]}
+                    >
                       <Text
                         style={{
                           color:
@@ -381,7 +394,7 @@ export function QuizLobby({
             >
               Format Conversion (MC ↔ Identification)
             </Text>
-            <View style={styles.convGrid}>
+            <View style={{ gap: 8 }}>
               {CONVERSION_OPTIONS.map((opt) => {
                 const active = config.formatConversion === opt.id;
                 return (
@@ -395,19 +408,23 @@ export function QuizLobby({
                       styles.convBtn,
                       {
                         backgroundColor: active ? palette.blueTint : optionBg,
-                        borderColor: active ? palette.blue : palette.swan,
+                        borderColor: active
+                          ? isDark
+                            ? '#1CB0F6'
+                            : '#84D8FF'
+                          : palette.swan,
                       },
                     ]}
                   >
                     <Text
                       style={{
                         color: active
-                          ? resolvedTheme === 'dark'
+                          ? isDark
                             ? '#84D8FF'
                             : '#1899D6'
                           : palette.eel,
                         fontFamily: FONTS.bodyBold,
-                        fontSize: 13,
+                        fontSize: 14,
                       }}
                     >
                       {opt.label}
@@ -419,7 +436,7 @@ export function QuizLobby({
           </View>
         </View>
 
-        {/* 3. Quiz Options */}
+        {/* 3. Quiz Options (with custom Duolingo pill switches matching web) */}
         <View
           style={[
             styles.card,
@@ -462,27 +479,48 @@ export function QuizLobby({
                   ]}
                 >
                   <View style={styles.toggleLeft}>
-                    <Icon size={18} color={palette.brandPrimary} strokeWidth={2.3} />
+                    <Icon size={20} color={palette.brandPrimary} strokeWidth={2.3} />
                     <Text
                       style={{
                         color: palette.eel,
                         fontFamily: FONTS.bodyBold,
-                        fontSize: 13,
+                        fontSize: 14,
                         flex: 1,
                       }}
                     >
                       {toggle.label}
                     </Text>
                   </View>
-                  <Switch
-                    value={enabled}
-                    onValueChange={(v) => {
-                      playClick();
-                      onChangeConfig({ ...config, [toggle.key]: v });
-                    }}
-                    trackColor={{ false: palette.swan, true: palette.green }}
-                    thumbColor="#FFFFFF"
-                  />
+                  <View
+                    style={[
+                      styles.pillSwitch,
+                      {
+                        backgroundColor: enabled
+                          ? isDark
+                            ? '#36821B'
+                            : '#58CC02'
+                          : isDark
+                          ? '#2B3F49'
+                          : '#E5E5E5',
+                        borderColor: enabled
+                          ? isDark
+                            ? '#255C12'
+                            : '#58A700'
+                          : isDark
+                          ? '#3A515E'
+                          : '#D4D4D4',
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.pillThumb,
+                        {
+                          transform: [{ translateX: enabled ? 20 : 2 }],
+                        },
+                      ]}
+                    />
+                  </View>
                 </Pressable>
               );
             })}
@@ -499,8 +537,8 @@ export function QuizLobby({
             onStart();
           }}
           icon={<Play size={18} color="#FFFFFF" fill="#FFFFFF" />}
-          style={{ minHeight: 54, borderRadius: 16 }}
-          textStyle={{ fontSize: 15 }}
+          style={{ minHeight: 56, borderRadius: 16 }}
+          textStyle={{ fontSize: 15, letterSpacing: 0.8 }}
         />
       </ScrollView>
     </SafeAreaView>
@@ -508,27 +546,29 @@ export function QuizLobby({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 16 },
-  backRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  container: { padding: 16, paddingBottom: 36, gap: 18 },
+  backRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heroCard: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 16,
-    padding: 16,
+    padding: 20,
   },
-  mascot: { width: 76, height: 76 },
+  heroTextWrap: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  mascot: { width: 80, height: 80 },
   lobbyPill: {
-    alignSelf: 'flex-start',
     borderRadius: 999,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 3,
   },
   card: {
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 16,
     padding: 16,
     gap: 14,
@@ -536,9 +576,9 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18 },
   modeCard: {
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 16,
-    padding: 14,
+    padding: 16,
     gap: 4,
   },
   livesBanner: {
@@ -548,15 +588,15 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 2,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
   },
   livesLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  livesBtns: { flexDirection: 'row', gap: 6 },
+  livesBtns: { flexDirection: 'row', gap: 8 },
   livesChip: {
     borderWidth: 2,
     borderRadius: 8,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 5,
   },
   typeRow: {
@@ -573,29 +613,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  convGrid: {
-    gap: 8,
-  },
   convBtn: {
     borderWidth: 2,
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 10,
   },
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
     borderWidth: 2,
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   toggleLeft: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
+  },
+  pillSwitch: {
+    width: 48,
+    height: 28,
+    borderRadius: 999,
+    borderWidth: 2,
+    justifyContent: 'center',
+  },
+  pillThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
   },
 });

@@ -219,6 +219,20 @@ export function DeckCard({
             {deck.questions.length} Qs
           </Text>
         </View>
+        {deck.bestScore !== undefined && (
+          <View style={[styles.pill, { backgroundColor: palette.greenTint }]}>
+            <Text
+              style={{
+                color: palette.greenDark,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 11,
+                textTransform: 'uppercase',
+              }}
+            >
+              Best: {deck.bestScore}%
+            </Text>
+          </View>
+        )}
         {!selectable && (
           <>
             {settingsButton}

@@ -10,6 +10,7 @@ import {
   MinusCircle,
   RotateCcw,
   Trophy,
+  X,
   XCircle,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -32,19 +33,36 @@ export function QuizResults({
 }: QuizResultsProps) {
   const router = useRouter();
   const { palette, resolvedTheme } = useTheme();
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const isDark = resolvedTheme === 'dark';
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const wrongCount = attempt.results.filter((r) => r.score < 1).length;
   const correctCount = attempt.results.filter((r) => r.isCorrect).length;
-  const selected = attempt.results[selectedIndex];
+  const partialCount = attempt.results.filter((r) => !r.isCorrect && r.score > 0).length;
+  const failedOnlyCount = attempt.results.filter((r) => r.score === 0).length;
+  const selected = selectedIndex !== null ? attempt.results[selectedIndex] : null;
 
-  const neutralBtnBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
+  const neutralBtnBg = isDark ? palette.polar : palette.snow;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
       <ScrollView contentContainerStyle={styles.container}>
-        {/* Celebration Hero */}
-        <View style={styles.heroBlock}>
+        {/* Tinted Hero Card (matching web) */}
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: attempt.passed
+                ? isDark
+                  ? 'rgba(31, 58, 20, 0.55)'
+                  : 'rgba(215, 255, 184, 0.4)'
+                : isDark
+                ? 'rgba(59, 25, 27, 0.55)'
+                : 'rgba(255, 223, 224, 0.4)',
+              borderColor: attempt.passed ? '#58CC02' : '#FF4B4B',
+            },
+          ]}
+        >
           <Image
             source={
               attempt.passed
@@ -56,7 +74,13 @@ export function QuizResults({
           />
           <Text
             style={{
-              color: attempt.passed ? palette.greenDark : palette.brandPrimary,
+              color: attempt.passed
+                ? isDark
+                  ? '#89E219'
+                  : '#58A700'
+                : isDark
+                ? '#FF7A7A'
+                : '#EA2B2B',
               fontFamily: FONTS.display,
               fontSize: 28,
               textAlign: 'center',
@@ -79,83 +103,84 @@ export function QuizResults({
               ? 'Check Immediately'
               : 'Exam Mode'}
           </Text>
-        </View>
 
-        {/* 3 Stat Cards: Score, Correct, Best Streak */}
-        <View style={styles.statsRow}>
-          <View
-            style={[
-              styles.statCard,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
-            ]}
-          >
-            <Trophy size={20} color="#FFC800" strokeWidth={2.5} />
-            <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-              {attempt.scorePercent}%
-            </Text>
-            <Text style={styles.statLabel}>SCORE</Text>
+          {/* 3 Stat Cards: Score, Correct, Best Streak */}
+          <View style={styles.statsRow}>
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: palette.snow, borderColor: palette.swan },
+              ]}
+            >
+              <Trophy size={16} color="#58CC02" strokeWidth={2.5} />
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
+                {attempt.scorePercent}%
+              </Text>
+              <Text style={styles.statLabel}>SCORE</Text>
+            </View>
+
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: palette.snow, borderColor: palette.swan },
+              ]}
+            >
+              <CheckCircle2 size={16} color="#1CB0F6" strokeWidth={2.5} />
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
+                {attempt.earnedPoints}/{attempt.totalPoints}
+              </Text>
+              <Text style={styles.statLabel}>CORRECT</Text>
+            </View>
+
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: palette.snow, borderColor: palette.swan },
+              ]}
+            >
+              <Flame size={16} color="#FF9600" fill="#FF9600" strokeWidth={2.5} />
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
+                {attempt.maxStreak}
+              </Text>
+              <Text style={styles.statLabel}>BEST STREAK</Text>
+            </View>
           </View>
 
-          <View
-            style={[
-              styles.statCard,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
-            ]}
-          >
-            <CheckCircle2 size={20} color={palette.green} strokeWidth={2.5} />
-            <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-              {attempt.earnedPoints}/{attempt.totalPoints}
-            </Text>
-            <Text style={styles.statLabel}>CORRECT</Text>
-          </View>
-
-          <View
-            style={[
-              styles.statCard,
-              { backgroundColor: palette.snow, borderColor: palette.swan },
-            ]}
-          >
-            <Flame size={20} color="#FF9600" fill="#FF9600" strokeWidth={2.5} />
-            <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-              {attempt.maxStreak}
-            </Text>
-            <Text style={styles.statLabel}>BEST STREAK</Text>
-          </View>
-        </View>
-
-        {/* Action Buttons: Retry Wrong, Play Again, Home */}
-        <View style={styles.actionsWrap}>
-          {wrongCount > 0 && (
-            <TactileButton
-              label={`Retry Wrong (${wrongCount})`}
-              variant="accent"
-              onPress={() => {
-                playClick();
-                onRetryWrong();
-              }}
-              icon={<RotateCcw size={15} color="#FFFFFF" />}
-            />
-          )}
-          <View style={styles.twoCol}>
-            <TactileButton
-              label="Play Again"
-              variant="primary"
-              onPress={() => {
-                playClick();
-                onBackToLobby();
-              }}
-              style={{ flex: 1 }}
-            />
-            <TactileButton
-              label="Home"
-              onPress={() => {
-                playClick();
-                router.replace('/');
-              }}
-              icon={<Home size={15} color={palette.brandPrimary} />}
-              style={{ flex: 1, backgroundColor: neutralBtnBg }}
-              textStyle={{ color: palette.brandPrimary }}
-            />
+          {/* Action Buttons: Retry Wrong, Play Again, Home */}
+          <View style={styles.actionsWrap}>
+            {wrongCount > 0 && (
+              <TactileButton
+                label={`Retry Wrong (${wrongCount})`}
+                variant="accent"
+                onPress={() => {
+                  playClick();
+                  onRetryWrong();
+                }}
+                icon={<RotateCcw size={16} color="#FFFFFF" strokeWidth={2.5} />}
+              />
+            )}
+            <View style={styles.twoCol}>
+              <TactileButton
+                label="Play Again"
+                variant="primary"
+                onPress={() => {
+                  playClick();
+                  onBackToLobby();
+                }}
+                icon={<RotateCcw size={16} color="#FFFFFF" strokeWidth={2.5} />}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Home"
+                onPress={() => {
+                  playClick();
+                  router.replace('/');
+                }}
+                icon={<Home size={16} color={palette.eel} strokeWidth={2.5} />}
+                style={{ flex: 1, backgroundColor: neutralBtnBg }}
+                textStyle={{ color: palette.eel }}
+              />
+            </View>
           </View>
         </View>
 
@@ -174,15 +199,23 @@ export function QuizResults({
               </Text>
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}>
-                  <View style={[styles.dot, { backgroundColor: palette.green }]} />
+                  <View style={[styles.dot, { backgroundColor: '#58CC02' }]} />
                   <Text style={{ color: palette.wolf, fontSize: 11, fontFamily: FONTS.bodyBold }}>
-                    {correctCount}
+                    Correct ({correctCount})
                   </Text>
                 </View>
+                {partialCount > 0 && (
+                  <View style={styles.legendItem}>
+                    <View style={[styles.dot, { backgroundColor: '#FFC800' }]} />
+                    <Text style={{ color: palette.wolf, fontSize: 11, fontFamily: FONTS.bodyBold }}>
+                      Partial ({partialCount})
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.legendItem}>
-                  <View style={[styles.dot, { backgroundColor: palette.red }]} />
+                  <View style={[styles.dot, { backgroundColor: '#FF4B4B' }]} />
                   <Text style={{ color: palette.wolf, fontSize: 11, fontFamily: FONTS.bodyBold }}>
-                    {wrongCount}
+                    Wrong ({failedOnlyCount})
                   </Text>
                 </View>
               </View>
@@ -201,10 +234,10 @@ export function QuizResults({
                 const border = active
                   ? palette.blue
                   : r.isCorrect
-                  ? palette.green
+                  ? '#58CC02'
                   : isPartial
-                  ? palette.yellow
-                  : palette.red;
+                  ? '#FFC800'
+                  : '#FF4B4B';
                 const textColor = r.isCorrect
                   ? palette.greenDark
                   : isPartial
@@ -216,7 +249,7 @@ export function QuizResults({
                     key={`${r.questionId}-${i}`}
                     onPress={() => {
                       playClick();
-                      setSelectedIndex(i);
+                      setSelectedIndex((prev) => (prev === i ? null : i));
                     }}
                     style={[
                       styles.tileBtn,
@@ -231,18 +264,25 @@ export function QuizResults({
                       style={{
                         color: textColor,
                         fontFamily: FONTS.bodyExtraBold,
-                        fontSize: 13,
+                        fontSize: 12,
                       }}
                     >
-                      {i + 1}
+                      #{i + 1}
                     </Text>
+                    {r.isCorrect ? (
+                      <CheckCircle2 size={11} color={textColor} strokeWidth={2.5} />
+                    ) : isPartial ? (
+                      <MinusCircle size={11} color={textColor} strokeWidth={2.5} />
+                    ) : (
+                      <XCircle size={11} color={textColor} strokeWidth={2.5} />
+                    )}
                   </Pressable>
                 );
               })}
             </View>
 
             {/* Selected Question Detail Card */}
-            {selected && (
+            {selected && selectedIndex !== null && (
               <View
                 style={[
                   styles.detailCard,
@@ -284,7 +324,7 @@ export function QuizResults({
                       disabled={selectedIndex <= 0}
                       onPress={() => {
                         playClick();
-                        setSelectedIndex((i) => Math.max(0, i - 1));
+                        setSelectedIndex((i) => (i !== null ? Math.max(0, i - 1) : 0));
                       }}
                       style={[
                         styles.arrowBtn,
@@ -301,7 +341,7 @@ export function QuizResults({
                       onPress={() => {
                         playClick();
                         setSelectedIndex((i) =>
-                          Math.min(attempt.results.length - 1, i + 1)
+                          i !== null ? Math.min(attempt.results.length - 1, i + 1) : 0
                         );
                       }}
                       style={[
@@ -313,6 +353,15 @@ export function QuizResults({
                       ]}
                     >
                       <ChevronRight size={16} color={palette.eel} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => {
+                        playClick();
+                        setSelectedIndex(null);
+                      }}
+                      style={[styles.arrowBtn, { borderColor: palette.swan }]}
+                    >
+                      <X size={16} color={palette.wolf} />
                     </Pressable>
                   </View>
                 </View>
@@ -405,22 +454,25 @@ export function QuizResults({
 
 const styles = StyleSheet.create({
   container: { padding: 16, paddingBottom: 36, gap: 18 },
-  heroBlock: {
+  heroCard: {
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 20,
+    padding: 20,
     alignItems: 'center',
-    gap: 6,
-    paddingTop: 6,
+    gap: 8,
   },
-  mascot: { width: 104, height: 104 },
-  statsRow: { flexDirection: 'row', gap: 10 },
+  mascot: { width: 100, height: 100 },
+  statsRow: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 8 },
   statCard: {
     flex: 1,
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   statLabel: {
     color: '#777777',
@@ -428,31 +480,36 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.4,
   },
-  actionsWrap: { gap: 10 },
+  actionsWrap: { gap: 10, width: '100%', marginTop: 8 },
   twoCol: { flexDirection: 'row', gap: 10 },
   breakdownHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
-  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 10, height: 10, borderRadius: 999 },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  dot: { width: 9, height: 9, borderRadius: 999 },
   tileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
   tileBtn: {
-    width: 44,
+    minWidth: 52,
     height: 44,
     borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
   },
   detailCard: {
     borderWidth: 2,
-    borderBottomWidth: 4,
+    borderBottomWidth: 3,
     borderRadius: 16,
     padding: 16,
     gap: 12,

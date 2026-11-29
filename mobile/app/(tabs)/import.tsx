@@ -33,7 +33,7 @@ export default function ImportScreen() {
           Import & AI Prompt
         </Text>
         <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 13 }}>
-          Generate a quiz JSON with AI or import a .json / .csv file directly.
+          Generate a quiz JSON with AI or upload a JSON/CSV file directly.
         </Text>
       </View>
 

@@ -96,7 +96,7 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
         if (res.error) setError(res.error);
         else if (res.needsConfirmation) {
           playCorrect();
-          setNotice('Account created! Check your email to confirm before signing in.');
+          setNotice('Account created! Check your email to confirm your address before signing in.');
         } else {
           playCorrect();
           onClose();
@@ -155,8 +155,8 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                     ]}
                   >
                     {user
-                      ? 'Offline-first with Supabase cloud sync'
-                      : 'Sign in to sync decks, folders, and streaks'}
+                      ? 'Cloud sync enabled via Supabase'
+                      : 'Sync your decks, folders, and streaks'}
                   </Text>
                 </View>
               </View>

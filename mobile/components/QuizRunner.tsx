@@ -94,26 +94,20 @@ export function QuizRunner({
     disabledChoices.length > 0 || revealedChars > 0 || revealedEnumCount > 0;
 
   const canUseHint = (() => {
-    if (feedback || config.checkingMode === 'end') return false;
+    if (feedback) return false;
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctNorm = currentQ.original.answer.trim().toLowerCase();
       return currentQ.choices.some(
         (c) => c.trim().toLowerCase() !== correctNorm && !disabledChoices.includes(c)
       );
     }
-    if (currentQ.effectiveType === 'identification') {
-      const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
-      return revealedChars < primary.length;
-    }
-    const expectedItems = currentQ.original.answer
-      .split('|')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return revealedEnumCount < expectedItems.length;
+    const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
+    return revealedChars < primary.length;
   })();
 
   const hintBannerText = (() => {
-    if (currentQ.effectiveType === 'identification' && revealedChars > 0) {
+    if (revealedChars <= 0) return null;
+    if (currentQ.effectiveType === 'identification') {
       const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
       const masked = primary
         .split('')
@@ -121,12 +115,20 @@ export function QuizRunner({
         .join('');
       return `Hint: ${masked}`;
     }
-    if (currentQ.effectiveType === 'enumeration' && revealedEnumCount > 0) {
+    if (currentQ.effectiveType === 'enumeration') {
       const expectedItems = currentQ.original.answer
         .split('|')
         .map((s) => s.trim())
         .filter(Boolean);
-      return `Hint: ${expectedItems.slice(0, revealedEnumCount).join(' · ')}`;
+      const masked = expectedItems
+        .map((item) =>
+          item
+            .split('')
+            .map((ch, idx) => (idx < revealedChars ? ch : ch === ' ' ? ' ' : '_'))
+            .join('')
+        )
+        .join(' · ');
+      return `Hint: ${masked}`;
     }
     return null;
   })();
@@ -148,21 +150,7 @@ export function QuizRunner({
       return;
     }
 
-    if (currentQ.effectiveType === 'identification') {
-      const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
-      if (revealedChars < primary.length) {
-        setRevealedChars((c) => c + 1);
-      }
-      return;
-    }
-
-    const expectedItems = currentQ.original.answer
-      .split('|')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (revealedEnumCount < expectedItems.length) {
-      setRevealedEnumCount((c) => c + 1);
-    }
+    setRevealedChars((c) => c + 1);
   };
 
   const finalize = (
@@ -331,17 +319,35 @@ export function QuizRunner({
         </View>
 
         <ScrollView contentContainerStyle={styles.body}>
-          <Text
-            style={{
-              color: palette.hare,
-              fontFamily: FONTS.bodyExtraBold,
-              fontSize: 11,
-              textTransform: 'uppercase',
-            }}
-          >
-            Question {currentIndex + 1} of {questions.length} ·{' '}
-            {currentQ.effectiveType.replace('_', ' ')}
-          </Text>
+          <View style={styles.questionMetaRow}>
+            <View style={[styles.typePill, { backgroundColor: palette.brandPrimaryTint }]}>
+              <Text
+                style={{
+                  color: palette.brandPrimary,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.4,
+                }}
+              >
+                {currentQ.effectiveType === 'multiple_choice'
+                  ? 'Multiple Choice'
+                  : currentQ.effectiveType === 'identification'
+                  ? 'Identification'
+                  : 'Enumeration'}
+              </Text>
+            </View>
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 11,
+                textTransform: 'uppercase',
+              }}
+            >
+              {currentIndex + 1} / {questions.length}
+            </Text>
+          </View>
 
           {hintBannerText && (
             <View
@@ -407,6 +413,7 @@ export function QuizRunner({
               disabled={Boolean(feedback)}
               showFeedback={Boolean(feedback)}
               matchedItems={feedback?.matchedItems}
+              strictMode={config.strictMode}
             />
           )}
         </ScrollView>
@@ -419,7 +426,7 @@ export function QuizRunner({
                 styles.feedbackCard,
                 {
                   backgroundColor: feedbackSuccess ? palette.greenTint : palette.redTint,
-                  borderColor: feedbackSuccess ? palette.green : palette.red,
+                  borderColor: feedbackSuccess ? '#58CC02' : '#FF4B4B',
                 },
               ]}
             >
@@ -432,7 +439,7 @@ export function QuizRunner({
                         : require('../assets/images/penguin-happy.png')
                       : require('../assets/images/penguin-confused.png')
                   }
-                  style={{ width: 42, height: 42 }}
+                  style={{ width: 56, height: 56 }}
                   resizeMode="contain"
                 />
                 {feedbackSuccess ? (
@@ -454,7 +461,7 @@ export function QuizRunner({
                       : 'Nicely done!'
                     : isPartial
                     ? `Partial credit (${Math.round(feedback.score * 100)}%)`
-                    : 'Correct solution:'}
+                    : 'Not quite!'}
                 </Text>
               </View>
 
@@ -466,7 +473,7 @@ export function QuizRunner({
                     fontSize: 13,
                   }}
                 >
-                  {feedback.correctAnswer.replace(/\s*\|\s*/g, ' • ')}
+                  Correct answer: {feedback.correctAnswer.replace(/\s*\|\s*/g, ' • ')}
                 </Text>
               )}
 
@@ -483,9 +490,11 @@ export function QuizRunner({
               ) : null}
 
               <TactileButton
-                label={currentIndex + 1 < questions.length ? 'Continue' : 'Finish Quiz'}
+                label={currentIndex + 1 < questions.length ? 'Continue' : 'See Results'}
                 variant={feedbackSuccess ? 'green' : 'danger'}
                 onPress={handleContinue}
+                style={{ borderRadius: 16, minHeight: 48 }}
+                textStyle={{ fontSize: 14, letterSpacing: 0.7 }}
               />
             </View>
           </View>
@@ -496,35 +505,36 @@ export function QuizRunner({
               { backgroundColor: palette.snow, borderTopColor: palette.swan },
             ]}
           >
-            {config.checkingMode !== 'end' && (
-              <TactileButton
-                label="Hint"
-                variant={hintUsed ? 'neutral' : 'blue'}
-                disabled={!canUseHint}
-                onPress={handleHint}
-                icon={
-                  <Lightbulb
-                    size={15}
-                    color={
-                      !canUseHint
-                        ? palette.hare
-                        : hintUsed
-                        ? '#E5A400'
-                        : resolvedTheme === 'dark'
-                        ? '#84D8FF'
-                        : '#1899D6'
-                    }
-                  />
-                }
-                style={[
-                  { paddingHorizontal: 14 },
-                  hintUsed && canUseHint
-                    ? { backgroundColor: palette.yellowTint, borderColor: palette.yellow }
-                    : undefined,
-                ]}
-                textStyle={hintUsed && canUseHint ? { color: '#946200' } : undefined}
-              />
-            )}
+            <TactileButton
+              label="Hint"
+              variant={hintUsed ? 'neutral' : 'blue'}
+              disabled={!canUseHint}
+              onPress={handleHint}
+              icon={
+                <Lightbulb
+                  size={16}
+                  color={
+                    !canUseHint
+                      ? palette.hare
+                      : hintUsed
+                      ? '#E5A400'
+                      : resolvedTheme === 'dark'
+                      ? '#84D8FF'
+                      : '#1899D6'
+                  }
+                />
+              }
+              style={[
+                { paddingHorizontal: 16, borderRadius: 16, minHeight: 48 },
+                hintUsed && canUseHint
+                  ? { backgroundColor: palette.yellowTint, borderColor: palette.yellow }
+                  : undefined,
+              ]}
+              textStyle={[
+                { fontSize: 14, letterSpacing: 0.7 },
+                hintUsed && canUseHint ? { color: '#946200' } : undefined,
+              ]}
+            />
             <TactileButton
               label={
                 config.checkingMode === 'end'
@@ -536,7 +546,8 @@ export function QuizRunner({
               variant="green"
               disabled={!canSubmit}
               onPress={handleSubmit}
-              style={{ flex: 1 }}
+              style={{ flex: 1, borderRadius: 16, minHeight: 48 }}
+              textStyle={{ fontSize: 14, letterSpacing: 0.7 }}
             />
           </View>
         )}
@@ -575,13 +586,12 @@ export function QuizRunner({
                 lineHeight: 19,
               }}
             >
-              You ran out of hearts on question {currentIndex + 1}. Review your answers so far
-              or head back to try again!
+              You ran out of lives, but every mistake is a step closer to mastery.
             </Text>
             <View style={{ width: '100%', gap: 10, marginTop: 6 }}>
               <TactileButton
                 label="Review Answers So Far"
-                variant="accent"
+                variant="primary"
                 onPress={() => {
                   playClick();
                   setGameOver(false);
@@ -644,6 +654,17 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 32,
     gap: 14,
+  },
+  questionMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  typePill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   hintBanner: {
     flexDirection: 'row',

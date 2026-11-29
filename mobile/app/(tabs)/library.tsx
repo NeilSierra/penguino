@@ -173,7 +173,7 @@ export default function LibraryScreen() {
               playClick();
               setCreatingFolder((p) => !p);
             }}
-            icon={<FolderPlus size={14} color={palette.brandPrimary} strokeWidth={2.5} />}
+            icon={<FolderPlus size={16} color={palette.brandPrimary} strokeWidth={2.5} />}
             style={{ flex: 1, backgroundColor: neutralBtnBg }}
             textStyle={{ color: palette.brandPrimary, fontSize: 12 }}
           />
@@ -184,7 +184,7 @@ export default function LibraryScreen() {
               playClick();
               router.push('/import');
             }}
-            icon={<Upload size={14} color="#FFFFFF" strokeWidth={2.5} />}
+            icon={<Upload size={16} color="#FFFFFF" strokeWidth={2.5} />}
             style={{ flex: 1 }}
             textStyle={{ fontSize: 12 }}
           />
@@ -264,7 +264,7 @@ export default function LibraryScreen() {
                 textTransform: 'uppercase',
               }}
             >
-              All ({decks.length})
+              All Quizzes ({decks.length})
             </Text>
           </Pressable>
 
@@ -290,7 +290,7 @@ export default function LibraryScreen() {
                   }}
                   style={styles.folderPillMain}
                 >
-                  <Folder size={13} color={active ? activeText : palette.wolf} strokeWidth={2.5} />
+                  <Folder size={14} color={active ? activeText : palette.wolf} strokeWidth={2.5} />
                   <Text
                     style={{
                       color: active ? activeText : palette.wolf,
@@ -309,7 +309,7 @@ export default function LibraryScreen() {
                   accessibilityLabel={`Delete folder ${f.name}`}
                   style={styles.folderDeleteBtn}
                 >
-                  <X size={12} color={palette.wolf} strokeWidth={2.5} />
+                  <X size={14} color={palette.wolf} strokeWidth={2.5} />
                 </Pressable>
               </View>
             );
@@ -348,20 +348,14 @@ export default function LibraryScreen() {
           </View>
           <TactileButton
             label="Add Quiz"
-            variant="blue"
+            variant="green"
             disabled={decksOutsideActiveFolder.length === 0}
             onPress={() => {
               playClick();
               setPickerSelectedIds([]);
               setShowAddToFolderModal(true);
             }}
-            icon={
-              <Plus
-                size={14}
-                color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
-                strokeWidth={2.5}
-              />
-            }
+            icon={<Plus size={14} color="#FFFFFF" strokeWidth={2.5} />}
             style={{ minHeight: 38, paddingHorizontal: 12, paddingVertical: 6 }}
             textStyle={{ fontSize: 11 }}
           />
@@ -380,7 +374,7 @@ export default function LibraryScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search quizzes..."
+            placeholder="Search decks..."
             placeholderTextColor={palette.hare}
             style={[styles.searchInput, { color: palette.eel, fontFamily: FONTS.bodyBold }]}
           />
@@ -405,7 +399,7 @@ export default function LibraryScreen() {
           ]}
         >
           <SlidersHorizontal
-            size={15}
+            size={16}
             color={
               activeFilterCount > 0
                 ? resolvedTheme === 'dark'
@@ -515,7 +509,7 @@ export default function LibraryScreen() {
                     visibleIds.every((id) => selectedIds.includes(id));
                   setSelectedIds(all ? [] : visibleIds);
                 }}
-                icon={<CheckSquare size={13} color={palette.brandPrimary} />}
+                icon={<CheckSquare size={14} color={palette.brandPrimary} />}
                 style={{
                   minHeight: 36,
                   paddingHorizontal: 10,
@@ -545,8 +539,8 @@ export default function LibraryScreen() {
                   playClick();
                   setShowMoveModal(true);
                 }}
-                icon={<Folder size={13} color={palette.brandPrimary} />}
-                rightIcon={<ChevronDown size={13} color={palette.brandPrimary} />}
+                icon={<Folder size={14} color={palette.brandPrimary} />}
+                rightIcon={<ChevronDown size={14} color={palette.brandPrimary} />}
                 style={{ flex: 1, backgroundColor: neutralBtnBg }}
                 textStyle={{ fontSize: 11, color: palette.brandPrimary }}
               />
@@ -562,7 +556,7 @@ export default function LibraryScreen() {
                   title: `${selectedIds.length} deck(s)`,
                 });
               }}
-              icon={<Trash2 size={13} color="#FFFFFF" />}
+              icon={<Trash2 size={14} color="#FFFFFF" />}
               style={{ flex: 1 }}
               textStyle={{ fontSize: 11 }}
             />
@@ -684,9 +678,9 @@ export default function LibraryScreen() {
               {(
                 [
                   { value: 'all', label: 'All' },
-                  { value: 'multiple_choice', label: 'Multiple Choice' },
-                  { value: 'identification', label: 'Identification' },
-                  { value: 'enumeration', label: 'Enumeration' },
+                  { value: 'multiple_choice', label: 'MC' },
+                  { value: 'identification', label: 'ID' },
+                  { value: 'enumeration', label: 'Enum' },
                 ] as { value: TypeFilter; label: string }[]
               ).map((opt) => {
                 const active = typeFilter === opt.value;
@@ -744,18 +738,14 @@ export default function LibraryScreen() {
                     style={[
                       styles.filterChip,
                       {
-                        backgroundColor: active ? palette.blueTint : palette.polar,
-                        borderColor: active ? palette.blue : palette.swan,
+                        backgroundColor: active ? palette.greenTint : palette.polar,
+                        borderColor: active ? palette.green : palette.swan,
                       },
                     ]}
                   >
                     <Text
                       style={{
-                        color: active
-                          ? resolvedTheme === 'dark'
-                            ? '#84D8FF'
-                            : '#1899D6'
-                          : palette.wolf,
+                        color: active ? palette.greenDark : palette.wolf,
                         fontFamily: FONTS.bodyExtraBold,
                         fontSize: 11,
                       }}
@@ -815,7 +805,7 @@ export default function LibraryScreen() {
                   flex: 1,
                 }}
               >
-                Add to {activeFolder?.name}
+                Add Quizzes to &ldquo;{activeFolder?.name}&rdquo;
               </Text>
               <Pressable onPress={() => setShowAddToFolderModal(false)}>
                 <X size={20} color={palette.wolf} />
@@ -966,8 +956,8 @@ export default function LibraryScreen() {
 
       <ConfirmDeleteModal
         visible={Boolean(pendingDelete)}
-        heading={`Delete ${pendingDelete?.title ?? 'deck'}?`}
-        description="This will remove the selected quiz deck(s) from this device and sync the deletion when online."
+        heading={`Delete "${pendingDelete?.title ?? 'deck'}"?`}
+        description="This will remove the selected quiz deck(s) from your local library."
         onCancel={() => setPendingDelete(null)}
         onConfirm={async () => {
           if (!pendingDelete) return;
@@ -1026,7 +1016,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderWidth: 2,
-    borderRadius: 999,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
@@ -1034,7 +1024,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 2,
-    borderRadius: 999,
+    borderRadius: 12,
     paddingLeft: 12,
     paddingRight: 6,
     paddingVertical: 5,

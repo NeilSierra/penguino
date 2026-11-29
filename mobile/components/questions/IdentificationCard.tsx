@@ -24,28 +24,43 @@ export function IdentificationCard({
   showFeedback,
   isCorrect,
 }: IdentificationCardProps) {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
 
   const borderColor = showFeedback
     ? isCorrect
-      ? palette.green
-      : palette.red
+      ? '#58CC02'
+      : '#FF4B4B'
     : palette.swan;
 
   const bgColor = showFeedback
     ? isCorrect
-      ? palette.greenTint
-      : palette.redTint
+      ? isDark
+        ? '#1F3A14'
+        : '#D7FFB8'
+      : isDark
+      ? '#3B191B'
+      : '#FFDFE0'
     : palette.polar;
 
+  const textColor = showFeedback
+    ? isCorrect
+      ? isDark
+        ? '#89E219'
+        : '#58A700'
+      : isDark
+      ? '#FF7A7A'
+      : '#EA2B2B'
+    : palette.eel;
+
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 14 }}>
       <Text
         style={{
           color: palette.eel,
           fontFamily: FONTS.display,
-          fontSize: 21,
-          lineHeight: 28,
+          fontSize: 24,
+          lineHeight: 32,
         }}
       >
         {question}
@@ -54,6 +69,7 @@ export function IdentificationCard({
       <TextInput
         value={value}
         editable={!disabled}
+        autoFocus={!disabled}
         onChangeText={onChange}
         onSubmitEditing={() => {
           if (value.trim() && !disabled) onSubmit();
@@ -66,8 +82,8 @@ export function IdentificationCard({
           {
             backgroundColor: bgColor,
             borderColor,
-            color: palette.eel,
-            fontFamily: FONTS.bodyExtraBold,
+            color: textColor,
+            fontFamily: FONTS.bodyBold,
           },
         ]}
       />
@@ -75,14 +91,15 @@ export function IdentificationCard({
       <Text
         style={{
           color: palette.wolf,
-          fontFamily: FONTS.bodyExtraBold,
-          fontSize: 11,
+          fontFamily: FONTS.bodyBold,
+          fontSize: 12,
+          letterSpacing: 0.5,
           textTransform: 'uppercase',
         }}
       >
         {strictMode
           ? 'Strict checking ON — exact spelling & case required'
-          : 'Lenient checking ON — minor typos forgiven'}
+          : 'Lenient checking ON — minor typos & case differences forgiven'}
       </Text>
     </View>
   );
@@ -92,8 +109,8 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 2,
     borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    fontSize: 18,
   },
 });
