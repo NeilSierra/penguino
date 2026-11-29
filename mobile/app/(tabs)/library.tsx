@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -14,7 +15,10 @@ import {
   ChevronDown,
   Folder,
   FolderPlus,
+  LayoutGrid,
+  List,
   Search,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
@@ -33,8 +37,11 @@ import {
   saveFolder,
   subscribeStorage,
 } from '@/lib/storage';
-import type { QuizDeck, QuizFolder } from '@/lib/shared/quiz';
+import type { QuestionType, QuizDeck, QuizFolder } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
+
+type TypeFilter = 'all' | QuestionType;
+type StatusFilter = 'all' | 'unplayed' | 'needs_practice' | 'mastered';
 
 export default function LibraryScreen() {
   const router = useRouter();
@@ -46,6 +53,10 @@ export default function LibraryScreen() {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [query, setQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [showFilters, setShowFilters] = useState(false);
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
 
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -73,6 +84,9 @@ export default function LibraryScreen() {
     });
   }, [refresh]);
 
+  const activeFilterCount =
+    (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
+
   const filteredDecks = useMemo(() => {
     const q = query.trim().toLowerCase();
     return decks.filter((d) => {
@@ -81,9 +95,19 @@ export default function LibraryScreen() {
         const hay = `${d.title} ${d.description ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
+      if (typeFilter !== 'all' && !d.questions.some((item) => item.type === typeFilter)) {
+        return false;
+      }
+      if (statusFilter === 'unplayed' && d.bestScore !== undefined) return false;
+      if (statusFilter === 'needs_practice' && (d.bestScore === undefined || d.bestScore >= 70)) {
+        return false;
+      }
+      if (statusFilter === 'mastered' && (d.bestScore === undefined || d.bestScore < 70)) {
+        return false;
+      }
       return true;
     });
-  }, [activeFolderId, decks, query]);
+  }, [activeFolderId, decks, query, statusFilter, typeFilter]);
 
   const handleCreateFolder = async () => {
     const trimmed = newFolderName.trim();
@@ -246,7 +270,7 @@ export default function LibraryScreen() {
         </ScrollView>
       )}
 
-      {/* Search + Multi-Select Toggle */}
+      {/* Search + Filter + Layout + Multi-Select */}
       <View style={styles.searchRow}>
         <View
           style={[
@@ -263,6 +287,37 @@ export default function LibraryScreen() {
             style={[styles.searchInput, { color: palette.eel, fontFamily: FONTS.bodyBold }]}
           />
         </View>
+
+        <TactileButton
+          variant={activeFilterCount > 0 ? 'blue' : 'neutral'}
+          onPress={() => {
+            playClick();
+            setShowFilters(true);
+          }}
+          icon={
+            <SlidersHorizontal
+              size={16}
+              color={activeFilterCount > 0 ? palette.blueDark : palette.eel}
+            />
+          }
+          style={{ width: 44, paddingHorizontal: 0 }}
+        />
+
+        <TactileButton
+          onPress={() => {
+            playClick();
+            setLayout((l) => (l === 'grid' ? 'list' : 'grid'));
+          }}
+          icon={
+            layout === 'grid' ? (
+              <List size={16} color={palette.eel} />
+            ) : (
+              <LayoutGrid size={16} color={palette.eel} />
+            )
+          }
+          style={{ width: 44, paddingHorizontal: 0 }}
+        />
+
         <TactileButton
           variant={selectMode ? 'blue' : 'neutral'}
           onPress={() => {
@@ -272,11 +327,11 @@ export default function LibraryScreen() {
           }}
           icon={
             <CheckSquare
-              size={18}
+              size={16}
               color={selectMode ? palette.blueDark : palette.eel}
             />
           }
-          style={{ width: 46, paddingHorizontal: 0 }}
+          style={{ width: 44, paddingHorizontal: 0 }}
         />
       </View>
 
@@ -372,12 +427,32 @@ export default function LibraryScreen() {
             { backgroundColor: palette.polar, borderColor: palette.swan },
           ]}
         >
+          <Image
+            source={require('../../assets/images/penguin-confused.png')}
+            style={{ width: 80, height: 80 }}
+            resizeMode="contain"
+          />
           <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 18 }}>
-            No quiz decks found
+            No matching decks
           </Text>
           <Text style={{ color: palette.wolf, fontSize: 13, textAlign: 'center' }}>
-            Import a JSON or CSV file to start studying offline.
+            {activeFilterCount > 0 || query
+              ? 'Try clearing your search or filter selections.'
+              : 'Import a JSON or CSV file to start studying offline.'}
           </Text>
+          {(activeFilterCount > 0 || query) && (
+            <TactileButton
+              label="Clear Filters"
+              variant="blue"
+              onPress={() => {
+                playClick();
+                setQuery('');
+                setTypeFilter('all');
+                setStatusFilter('all');
+              }}
+              style={{ marginTop: 6 }}
+            />
+          )}
         </View>
       ) : (
         <View style={{ gap: 12 }}>
@@ -385,14 +460,155 @@ export default function LibraryScreen() {
             <DeckCard
               key={deck.id}
               deck={deck}
+              compact={layout === 'list'}
+              folders={folders}
               selectable={selectMode}
               selected={selectedIds.includes(deck.id)}
               onToggleSelect={toggleSelect}
+              onMoveToFolder={async (deckId, folderId) => {
+                await moveDecksToFolder([deckId], folderId);
+                void refresh();
+              }}
               onDelete={(id, title) => setPendingDelete({ ids: [id], title })}
+              onUpdated={() => void refresh()}
             />
           ))}
         </View>
       )}
+
+      {/* Filters Modal */}
+      <Modal
+        visible={showFilters}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowFilters(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setShowFilters(false)}>
+          <Pressable
+            style={[
+              styles.moveCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.selectTop}>
+              <Text
+                style={{
+                  color: palette.brandPrimary,
+                  fontFamily: FONTS.display,
+                  fontSize: 19,
+                }}
+              >
+                Filter Decks
+              </Text>
+              <Pressable onPress={() => setShowFilters(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.filterLabel, { color: palette.wolf }]}>Question Type</Text>
+            <View style={styles.filterWrap}>
+              {(
+                [
+                  { value: 'all', label: 'All' },
+                  { value: 'multiple_choice', label: 'Multiple Choice' },
+                  { value: 'identification', label: 'Identification' },
+                  { value: 'enumeration', label: 'Enumeration' },
+                ] as { value: TypeFilter; label: string }[]
+              ).map((opt) => {
+                const active = typeFilter === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => {
+                      playClick();
+                      setTypeFilter(opt.value);
+                    }}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: active ? palette.blueTint : palette.polar,
+                        borderColor: active ? palette.blue : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? palette.blueDark : palette.wolf,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.filterLabel, { color: palette.wolf }]}>Study Status</Text>
+            <View style={styles.filterWrap}>
+              {(
+                [
+                  { value: 'all', label: 'All' },
+                  { value: 'unplayed', label: 'Unplayed' },
+                  { value: 'needs_practice', label: 'Needs Practice' },
+                  { value: 'mastered', label: 'Mastered (70%+)' },
+                ] as { value: StatusFilter; label: string }[]
+              ).map((opt) => {
+                const active = statusFilter === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => {
+                      playClick();
+                      setStatusFilter(opt.value);
+                    }}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: active ? palette.brandAccentTint : palette.polar,
+                        borderColor: active ? palette.brandAccent : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? palette.brandAccentDark : palette.wolf,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.selectActions}>
+              <TactileButton
+                label="Reset"
+                onPress={() => {
+                  playClick();
+                  setTypeFilter('all');
+                  setStatusFilter('all');
+                }}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Apply"
+                variant="blue"
+                onPress={() => {
+                  playClick();
+                  setShowFilters(false);
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Move to Folder Picker Modal */}
       <Modal
@@ -516,7 +732,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
@@ -542,14 +758,15 @@ const styles = StyleSheet.create({
   selectActions: {
     flexDirection: 'row',
     gap: 8,
+    marginTop: 6,
   },
   emptyBox: {
     borderWidth: 2,
     borderStyle: 'dashed',
     borderRadius: 16,
-    padding: 28,
+    padding: 24,
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   backdrop: {
     flex: 1,
@@ -562,7 +779,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 5,
     borderRadius: 18,
     padding: 16,
-    gap: 6,
+    gap: 8,
   },
   moveItem: {
     flexDirection: 'row',
@@ -571,5 +788,22 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 12,
     padding: 12,
+  },
+  filterLabel: {
+    fontSize: 11,
+    fontFamily: FONTS.bodyExtraBold,
+    textTransform: 'uppercase',
+    marginTop: 4,
+  },
+  filterWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  filterChip: {
+    borderWidth: 2,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
 });

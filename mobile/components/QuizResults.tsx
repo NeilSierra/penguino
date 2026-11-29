@@ -133,6 +133,17 @@ export function QuizResults({
             <Text style={{ color: palette.wolf, fontSize: 12 }}>
               Answer: {r.correctAnswer.replace(/\s*\|\s*/g, ' • ')}
             </Text>
+            {!r.isCorrect && (
+              <Text style={{ color: palette.redDark, fontSize: 12, fontFamily: FONTS.bodyBold }}>
+                Your answer:{' '}
+                {Array.isArray(r.userAnswer)
+                  ? r.userAnswer.filter(Boolean).join(' • ') || '(blank)'
+                  : r.userAnswer || '(blank)'}
+              </Text>
+            )}
+            {r.explanation ? (
+              <Text style={{ color: palette.wolf, fontSize: 11 }}>{r.explanation}</Text>
+            ) : null}
           </View>
         ))}
       </ScrollView>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -350,6 +351,15 @@ export function QuizRunner({
             ]}
           >
             <View style={styles.feedbackTitleRow}>
+              <Image
+                source={
+                  feedback.isCorrect
+                    ? require('../assets/images/penguin-happy.png')
+                    : require('../assets/images/penguin-sad.png')
+                }
+                style={{ width: 40, height: 40 }}
+                resizeMode="contain"
+              />
               {feedback.isCorrect ? (
                 <CheckCircle2 size={22} color={palette.greenDark} />
               ) : (

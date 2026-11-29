@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   Cloud,
   CloudOff,
+  ExternalLink,
   Heart,
   Monitor,
   Moon,
@@ -259,11 +260,35 @@ export default function SettingsScreen() {
         ]}
       >
         <View style={styles.rowLeft}>
-          <Heart size={18} color={palette.redDark} fill={palette.redDark} />
-          <Text style={{ color: palette.eel, fontFamily: FONTS.bodyExtraBold, fontSize: 14 }}>
-            Built by Neil Sierra · Penguino {APP_VERSION}
-          </Text>
+          <Image
+            source={require('../../assets/images/penguin-happy.png')}
+            style={{ width: 46, height: 46 }}
+            resizeMode="contain"
+          />
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                color: palette.brandPrimary,
+                fontFamily: FONTS.display,
+                fontSize: 17,
+              }}
+            >
+              About the Creator
+            </Text>
+            <Text style={{ color: palette.eel, fontFamily: FONTS.bodyExtraBold, fontSize: 13 }}>
+              Built by Neil Sierra · Penguino {APP_VERSION}
+            </Text>
+          </View>
         </View>
+        <TactileButton
+          label="View on GitHub"
+          variant="primary"
+          onPress={() => {
+            playClick();
+            void Linking.openURL('https://github.com/NeilSierra/penguino');
+          }}
+          rightIcon={<ExternalLink size={14} color="#FFFFFF" />}
+        />
       </View>
 
       {/* Reset Account Data */}

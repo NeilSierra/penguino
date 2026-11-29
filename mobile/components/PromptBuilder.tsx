@@ -1,7 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Linking,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Check, Copy, ExternalLink, RotateCcw } from 'lucide-react-native';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Minus,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import {
   buildPrompt,
@@ -17,21 +33,48 @@ import { TactileButton } from './TactileButton';
 const ALL_TYPES: QuestionType[] = ['multiple_choice', 'identification', 'enumeration'];
 const COUNT_PRESETS: Array<number | 'max'> = [10, 20, 30, 'max'];
 
-const CHATBOTS = [
-  { name: 'Gemini', url: 'https://gemini.google.com/app' },
-  { name: 'Claude', url: 'https://claude.ai/new' },
-  { name: 'ChatGPT', url: 'https://chatgpt.com/' },
-  { name: 'DeepSeek', url: 'https://chat.deepseek.com/' },
-];
-
 export function PromptBuilder() {
   const { palette } = useTheme();
   const [topicOrNotes, setTopicOrNotes] = useState('');
   const [questionCount, setQuestionCount] = useState<number | 'max'>('max');
+  const [isCustomCount, setIsCustomCount] = useState(false);
+  const [showCustomModal, setShowCustomModal] = useState(false);
+  const [draftCustomCount, setDraftCustomCount] = useState('25');
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
   const [promptText, setPromptText] = useState(DEFAULT_MASTER_PROMPT);
   const [customEdited, setCustomEdited] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const chatbots = [
+    {
+      name: 'Gemini',
+      url: 'https://gemini.google.com/app',
+      bg: palette.blueTint,
+      border: palette.blue,
+      text: palette.blueDark,
+    },
+    {
+      name: 'Claude',
+      url: 'https://claude.ai/new',
+      bg: palette.brandAccentTint,
+      border: palette.brandAccent,
+      text: palette.brandAccentDark,
+    },
+    {
+      name: 'ChatGPT',
+      url: 'https://chatgpt.com/',
+      bg: palette.greenTint,
+      border: palette.green,
+      text: palette.greenDark,
+    },
+    {
+      name: 'DeepSeek',
+      url: 'https://chat.deepseek.com/',
+      bg: palette.purpleTint,
+      border: palette.purple,
+      text: palette.purpleDark,
+    },
+  ];
 
   useEffect(() => {
     void getSavedPrompt().then((saved) => {
@@ -77,6 +120,17 @@ export function PromptBuilder() {
       : [...selectedTypes, type];
     setSelectedTypes(next);
     syncPrompt(topicOrNotes, questionCount, next);
+  };
+
+  const handleApplyCustom = () => {
+    const parsed = parseInt(draftCustomCount, 10);
+    if (Number.isNaN(parsed) || parsed < 1) return;
+    const clamped = Math.min(200, parsed);
+    playClick();
+    setIsCustomCount(true);
+    setQuestionCount(clamped);
+    syncPrompt(topicOrNotes, clamped, selectedTypes);
+    setShowCustomModal(false);
   };
 
   const handleCopy = async () => {
@@ -145,12 +199,13 @@ export function PromptBuilder() {
         </Text>
         <View style={styles.chipRow}>
           {COUNT_PRESETS.map((c) => {
-            const active = questionCount === c;
+            const active = !isCustomCount && questionCount === c;
             return (
               <Pressable
                 key={String(c)}
                 onPress={() => {
                   playClick();
+                  setIsCustomCount(false);
                   setQuestionCount(c);
                   syncPrompt(topicOrNotes, c, selectedTypes);
                 }}
@@ -174,6 +229,32 @@ export function PromptBuilder() {
               </Pressable>
             );
           })}
+          <Pressable
+            onPress={() => {
+              playClick();
+              setDraftCustomCount(
+                typeof questionCount === 'number' ? String(questionCount) : '25'
+              );
+              setShowCustomModal(true);
+            }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: isCustomCount ? palette.brandAccentTint : palette.polar,
+                borderColor: isCustomCount ? palette.brandAccent : palette.swan,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color: isCustomCount ? palette.brandAccentDark : palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 11,
+              }}
+            >
+              {isCustomCount ? `CUSTOM (${questionCount})` : 'CUSTOM...'}
+            </Text>
+          </Pressable>
         </View>
 
         <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
@@ -283,21 +364,118 @@ export function PromptBuilder() {
           Open in AI Chatbot
         </Text>
         <View style={styles.botGrid}>
-          {CHATBOTS.map((bot) => (
+          {chatbots.map((bot) => (
             <TactileButton
               key={bot.name}
-              label={bot.name}
-              variant="blue"
               onPress={() => {
                 playClick();
                 void Linking.openURL(bot.url);
               }}
-              rightIcon={<ExternalLink size={13} color={palette.blueDark} />}
-              style={{ width: '48%' }}
-            />
+              style={{
+                width: '48%',
+                backgroundColor: bot.bg,
+                borderColor: bot.border,
+              }}
+            >
+              <View style={styles.botInner}>
+                <Text
+                  style={{
+                    color: bot.text,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {bot.name}
+                </Text>
+                <ExternalLink size={13} color={bot.text} />
+              </View>
+            </TactileButton>
           ))}
         </View>
       </View>
+
+      {/* Custom Question Count Modal */}
+      <Modal
+        visible={showCustomModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCustomModal(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setShowCustomModal(false)}>
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeader}>
+              <Text
+                style={{
+                  color: palette.brandPrimary,
+                  fontFamily: FONTS.display,
+                  fontSize: 18,
+                }}
+              >
+                Custom Questions (1–200)
+              </Text>
+              <Pressable onPress={() => setShowCustomModal(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+
+            <View style={styles.stepperRow}>
+              <TactileButton
+                onPress={() => {
+                  playClick();
+                  const cur = parseInt(draftCustomCount, 10) || 1;
+                  setDraftCustomCount(String(Math.max(1, cur - 1)));
+                }}
+                icon={<Minus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+              <TextInput
+                value={draftCustomCount}
+                onChangeText={setDraftCustomCount}
+                keyboardType="number-pad"
+                style={[
+                  styles.countInput,
+                  {
+                    backgroundColor: palette.polar,
+                    borderColor: palette.swan,
+                    color: palette.eel,
+                    fontFamily: FONTS.display,
+                  },
+                ]}
+              />
+              <TactileButton
+                onPress={() => {
+                  playClick();
+                  const cur = parseInt(draftCustomCount, 10) || 0;
+                  setDraftCustomCount(String(Math.min(200, cur + 1)));
+                }}
+                icon={<Plus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+            </View>
+
+            <View style={styles.btnRow}>
+              <TactileButton
+                label="Cancel"
+                onPress={() => setShowCustomModal(false)}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Apply"
+                variant="accent"
+                onPress={handleApplyCustom}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -353,5 +531,42 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 10,
     justifyContent: 'space-between',
+  },
+  botInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(4, 44, 96, 0.55)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderRadius: 20,
+    padding: 18,
+    gap: 14,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  countInput: {
+    flex: 1,
+    borderWidth: 2,
+    borderRadius: 12,
+    paddingVertical: 10,
+    textAlign: 'center',
+    fontSize: 20,
   },
 });
