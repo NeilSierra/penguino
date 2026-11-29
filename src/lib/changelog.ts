@@ -13,9 +13,9 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: 'v1.1.5',
     date: '2026-11-29',
     summary:
-      'Direct Android APK download link for faster, more reliable app downloads.',
+      'Android APK download now saves cleanly as penguino.apk.',
     changed: [
-      'Connected the Download APK button on the Home page directly to the Penguino Android app download link so it starts downloading faster.',
+      'Connected the Download APK button on the Home page to download the Penguino Android app directly as penguino.apk.',
     ],
   },
   {

@@ -242,9 +242,7 @@ export default function HomePage() {
             </div>
           </div>
           <a
-            href="https://expo.dev/artifacts/eas/EaHQASZ0Q6hRLOpcUln3GP893MmBYN6gNuh2NkVU-dQ.apk"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="/api/download-app"
             download="penguino.apk"
             onClick={() => playClick()}
             className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
