@@ -10,6 +10,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.6',
+    date: '2026-11-29',
+    summary:
+      'Updated Penguino Android app (penguino.apk) with full web UI parity, Penguino icon, and cloud sync.',
+    added: [
+      'Updated the Android app with Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, and full answer breakdowns.',
+      'Enabled Supabase cloud sync and the Penguino logo app icon in the new penguino.apk build.',
+    ],
+  },
+  {
     version: 'v1.1.5',
     date: '2026-11-29',
     summary:

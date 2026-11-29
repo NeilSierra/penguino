@@ -10,6 +10,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.6',
+    date: '2026-11-29',
+    summary:
+      'Full web UI parity, Penguino app icon, and Supabase cloud sync.',
+    added: [
+      'Added Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, and full answer breakdowns.',
+      'Enabled Supabase cloud sync and updated the Penguino logo app icon.',
+    ],
+  },
+  {
     version: 'v1.1.3',
     date: '2026-11-29',
     summary:
