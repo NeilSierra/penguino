@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -21,9 +22,16 @@ import { useTheme } from './ThemeContext';
 import { useSound } from './SoundContext';
 import { useSidebar } from './SidebarContext';
 import { useAuth } from './AuthContext';
-import { AccountModal } from './AccountModal';
-import { PatchNotesModal } from './PatchNotesModal';
 import { playClick } from '@/lib/soundEffects';
+
+const AccountModal = dynamic(
+  () => import('./AccountModal').then((m) => m.AccountModal),
+  { ssr: false }
+);
+const PatchNotesModal = dynamic(
+  () => import('./PatchNotesModal').then((m) => m.PatchNotesModal),
+  { ssr: false }
+);
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -132,6 +140,9 @@ export function AppShell({
             <img
               src="/images/penguino-logo.png"
               alt="Penguino"
+              width={36}
+              height={36}
+              decoding="async"
               className="h-8 w-8 shrink-0 rounded-lg object-contain sm:h-9 sm:w-9"
             />
             <span className="truncate font-display text-lg font-bold tracking-tight text-[#E07B00] dark:text-[#FF9428] sm:text-2xl">
@@ -211,6 +222,9 @@ export function AppShell({
                 <img
                   src="/images/penguino-logo.png"
                   alt="Penguino Mascot"
+                  width={40}
+                  height={40}
+                  decoding="async"
                   className="h-10 w-10 shrink-0 rounded-lg object-contain"
                 />
                 {!leftCollapsed && (

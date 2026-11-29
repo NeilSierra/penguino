@@ -1,12 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowRight, Download, Flame, Sparkles, Trophy, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { CsvImporter } from '@/components/CsvImporter';
 import { DeckCard } from '@/components/DeckCard';
 import { LoveAndFeedbackSection } from '@/components/LoveAndFeedbackSection';
+
+const CsvImporter = dynamic(
+  () => import('@/components/CsvImporter').then((m) => m.CsvImporter),
+  { ssr: false }
+);
 import {
   clearAttempts,
   ensureStarterDeckSeeded,

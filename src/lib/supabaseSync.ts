@@ -132,8 +132,8 @@ function fromAttemptRow(row: AttemptRow): QuizAttempt {
 async function getSignedInUserId(): Promise<string | null> {
   const client = getSupabaseClient();
   if (!client) return null;
-  const { data } = await client.auth.getUser();
-  return data.user?.id ?? null;
+  const { data } = await client.auth.getSession();
+  return data.session?.user?.id ?? null;
 }
 
 export async function pushDeckToCloud(deck: QuizDeck): Promise<void> {

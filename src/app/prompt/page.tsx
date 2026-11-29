@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { AppShell } from '@/components/AppShell';
-import { CsvImporter } from '@/components/CsvImporter';
 import { PromptBuilder } from '@/components/PromptBuilder';
 import { getAttempts, getUserStats } from '@/lib/storage';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
+
+const CsvImporter = dynamic(
+  () => import('@/components/CsvImporter').then((m) => m.CsvImporter),
+  { ssr: false }
+);
 
 export default function PromptPage() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);

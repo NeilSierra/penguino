@@ -10,6 +10,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.3',
+    date: '2026-11-29',
+    summary:
+      'Faster page loads, smoother layout stability, and quicker cloud saving.',
+    changed: [
+      'Pages now load faster by waiting to load pop-ups (Account, Patch Notes, and the File Importer) until you actually open them.',
+      'Cloud saving is noticeably faster when saving quizzes, folders, and quiz scores.',
+      'Prevented small visual shifts when the Penguino logo loads in the header.',
+    ],
+  },
+  {
     version: 'v1.1.2',
     date: '2026-11-29',
     summary:

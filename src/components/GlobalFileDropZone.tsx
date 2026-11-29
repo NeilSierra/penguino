@@ -1,8 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { FileSpreadsheet } from 'lucide-react';
-import { CsvImporter } from '@/components/CsvImporter';
+
+const CsvImporter = dynamic(
+  () => import('@/components/CsvImporter').then((m) => m.CsvImporter),
+  { ssr: false }
+);
 
 function hasDraggedFiles(e: DragEvent): boolean {
   const types = e.dataTransfer?.types;
