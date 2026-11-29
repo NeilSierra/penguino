@@ -1,0 +1,119 @@
+export interface ReleaseNote {
+  version: string;
+  date: string;
+  summary: string;
+  added?: string[];
+  changed?: string[];
+  fixed?: string[];
+  removed?: string[];
+}
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: 'v1.1.3',
+    date: '2026-11-29',
+    summary:
+      'Faster page loads, smoother layout stability, and quicker cloud saving.',
+    changed: [
+      'Pages now load faster by waiting to load pop-ups (Account, Patch Notes, and the File Importer) until you actually open them.',
+      'Cloud saving is noticeably faster when saving quizzes, folders, and quiz scores.',
+      'Prevented small visual shifts when the Penguino logo loads in the header.',
+    ],
+  },
+  {
+    version: 'v1.1.2',
+    date: '2026-11-29',
+    summary:
+      'Editable usernames, a General Knowledge starter quiz, Home page Love & Feedback cards, and smoother keyboard controls.',
+    added: [
+      'You can now set and edit your own display username in your Account settings while still seeing your full email.',
+    ],
+    changed: [
+      'Switched the starter quiz to a General Knowledge deck so new learners can jump right in.',
+      'Moved the Show Some Love and Feedback cards from Settings to the Home page so they are easier to find.',
+      'The Love button now requires signing in before you can tap it.',
+      'Made the top header buttons on mobile the exact same size for a cleaner look.',
+    ],
+    fixed: [
+      'Fixed pressing Enter when checking an answer so it shows your result first instead of skipping straight to the next question.',
+    ],
+  },
+  {
+    version: 'v1.1.1',
+    date: '2026-11-28',
+    summary:
+      'Supabase accounts & cloud sync, live Likes & Feedback, Account modal upgrades, and Library multi-select polish.',
+    added: [
+      'Supabase integration for accounts (Sign In, Create Account, Sign Out) and automatic cloud sync for decks, folders, quiz attempts, streaks, and custom prompts.',
+      'Live "Show Some Love" like counter and Feedback modal backed by Supabase.',
+      'Password visibility toggles (eye icon), 8-character minimum password validation, Confirm Password field, and input/button icons in the Account modal.',
+    ],
+    changed: [
+      'Display only the account username instead of the full email address across the Account modal, sidebar, and Settings.',
+      'Converted Library multi-select "Select All" into a tactile button and "Move to Folder" into a button with a fixed dropdown menu.',
+    ],
+    fixed: [
+      'Fixed the Library multi-select bulk action bar layout for 320px mobile and tablet screens.',
+    ],
+  },
+  {
+    version: 'v1.1.0',
+    date: '2026-11-28',
+    summary:
+      'JSON default format, global drag-and-drop import, Flashcard Review mode, progressive Hints, System theme, and tactile micro-animations.',
+    added: [
+      'JSON quiz format as the default AI Prompt and Importer format (supporting title, description, and questions) while keeping full CSV support.',
+      'Global drag-and-drop file importing across all pages with automatic JSON and CSV detection.',
+      'Flashcard Review mode for any quiz deck with card flipping, shuffling, and keyboard navigation.',
+      'In-quiz Hint button that progressively disables wrong choices in Multiple Choice, reveals letters in Identification, and assists in Enumeration.',
+      'Fixed floating bottom feedback bar when answering quiz questions.',
+      'System theme option (Light / Dark / System) following your OS preference.',
+      'Tactile button micro-animations and delayed inline loading spinners when navigation or actions take longer than 150ms.',
+      'Custom theme-aware scrollbars across light and dark modes.',
+    ],
+    changed: [
+      'Updated the AI Master Prompt to generate downloadable .json files alongside raw JSON output.',
+      'Moved the Download the App section from Settings to the Home page.',
+      'Placed the Master Prompt Reset and Copy Prompt buttons on their own dedicated row.',
+    ],
+    fixed: [
+      'Fixed exiting Flashcard Review mode to return to the previous page instead of always going to the Pre-Quiz Lobby.',
+      'Fixed button layout in the Keep Practicing! results section.',
+    ],
+  },
+  {
+    version: 'v1.0.1',
+    date: '2026-11-26',
+    summary: 'Dark Mode, Prompt Builder upgrades, Best Streak tracking, and responsiveness polish.',
+    added: [
+      'Dark Mode theme with ThemeToggle in the navigation rail and mobile header.',
+      'Multi-select Question Type Mix buttons and Max Possible / Custom question count in the AI Prompt Builder.',
+      'Quick-launch chatbot buttons (Gemini, Claude, ChatGPT, DeepSeek) below the Master Prompt.',
+      'Patch Notes Viewer modal accessible from the version badge.',
+    ],
+    changed: [
+      'Streak now tracks your longest consecutive correct answers in a row (Best Streak) instead of daily study days.',
+      'Expanded the main workspace to fill available width with a centered max-w-4xl container.',
+      'Updated the master prompt to note that lecture notes, PowerPoint slides (PPT/PDF), or topics are uploaded alongside it.',
+    ],
+    fixed: [
+      'Fixed dark mode hover states across all buttons and modals so they no longer flash white.',
+      'Fixed text overflow and mobile responsiveness across deck cards, Quiz Lobby, Quiz Runner, Multiple Choice tiles, and Results.',
+    ],
+    removed: [
+      'Removed the XP points feature and replaced it with Correct count in results and Best Streak in the sidebar.',
+    ],
+  },
+  {
+    version: 'v1.0.0',
+    date: '2026-11-26',
+    summary: 'Initial release of Penguino — Gamified CSV Quiz & Reviewer.',
+    added: [
+      '3-column Duolingo-inspired dashboard with pre-seeded CS & Web Fundamentals starter deck.',
+      'CSV Importer supporting drag-and-drop .csv upload, raw CSV paste, BOM stripping, and row-level validation.',
+      'Pre-Quiz Lobby with Check Immediately, Check at the End, and Gamified (3/5 Lives) modes plus MC ↔ Identification conversion.',
+      'Strict vs. lenient (Levenshtein distance) grading, | alias support, and unordered enumeration partial credit.',
+      'Web Audio API synthesized sound effects, global mute toggle, confetti celebrations, and Retry Wrong Answers.',
+    ],
+  },
+];

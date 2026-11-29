@@ -1,0 +1,175 @@
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { FlashcardReviewer } from '@/components/FlashcardReviewer';
+import { QuizLobby } from '@/components/QuizLobby';
+import { QuizResults } from '@/components/QuizResults';
+import { QuizRunner } from '@/components/QuizRunner';
+import { TactileButton } from '@/components/TactileButton';
+import { useTheme } from '@/context/ThemeContext';
+import { transformQuestions } from '@/lib/shared/quizTransformer';
+import {
+  ensureStarterDeckSeeded,
+  getDeckById,
+  recordStudySession,
+  saveAttempt,
+} from '@/lib/storage';
+import type {
+  QuizAttempt,
+  QuizConfig,
+  QuizDeck,
+  TransformedQuestion,
+} from '@/lib/shared/quiz';
+import { FONTS } from '@/theme/tokens';
+
+type Phase = 'lobby' | 'running' | 'results' | 'review';
+
+const DEFAULT_CONFIG: QuizConfig = {
+  checkingMode: 'immediate',
+  livesCount: 3,
+  includedTypes: ['multiple_choice', 'identification', 'enumeration'],
+  formatConversion: 'original',
+  strictMode: false,
+  shuffleQuestions: false,
+  shuffleChoices: true,
+};
+
+export default function QuizSessionScreen() {
+  const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
+  const router = useRouter();
+  const { palette } = useTheme();
+
+  const [deck, setDeck] = useState<QuizDeck | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [phase, setPhase] = useState<Phase>(mode === 'review' ? 'review' : 'lobby');
+  const [config, setConfig] = useState<QuizConfig>(DEFAULT_CONFIG);
+  const [activeQuestions, setActiveQuestions] = useState<TransformedQuestion[]>([]);
+  const [latestAttempt, setLatestAttempt] = useState<QuizAttempt | null>(null);
+  const [runKey, setRunKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await ensureStarterDeckSeeded();
+      const found = id ? await getDeckById(id) : undefined;
+      if (!active) return;
+      if (found) {
+        setDeck(found);
+        const types = Array.from(new Set(found.questions.map((q) => q.type)));
+        setConfig((prev) => ({ ...prev, includedTypes: types }));
+      }
+      setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  const startQuiz = (subset?: QuizDeck['questions']) => {
+    if (!deck) return;
+    const transformed = transformQuestions(subset ?? deck.questions, config);
+    if (transformed.length === 0) return;
+    setActiveQuestions(transformed);
+    setRunKey((k) => k + 1);
+    setPhase('running');
+  };
+
+  const handleComplete = async (attempt: QuizAttempt) => {
+    await saveAttempt(attempt);
+    await recordStudySession(attempt.maxStreak);
+    setLatestAttempt(attempt);
+    setPhase('results');
+  };
+
+  const handleRetryWrong = () => {
+    if (!deck || !latestAttempt) return;
+    const wrongIds = new Set(
+      latestAttempt.results.filter((r) => r.score < 1).map((r) => r.questionId)
+    );
+    const missed = deck.questions.filter((q) => wrongIds.has(q.id));
+    if (missed.length > 0) startQuiz(missed);
+  };
+
+  if (loading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: palette.snow,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <ActivityIndicator size="large" color={palette.brandAccent} />
+      </View>
+    );
+  }
+
+  if (!deck) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: palette.snow,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+          gap: 12,
+        }}
+      >
+        <Text style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 22 }}>
+          Quiz Deck Not Found
+        </Text>
+        <TactileButton label="Go Back" variant="accent" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
+  if (phase === 'review') {
+    return (
+      <FlashcardReviewer
+        deck={deck}
+        onExit={() => router.back()}
+        onStartQuiz={() => setPhase('lobby')}
+      />
+    );
+  }
+
+  if (phase === 'lobby') {
+    return (
+      <QuizLobby
+        deck={deck}
+        config={config}
+        onChangeConfig={setConfig}
+        onStart={() => startQuiz()}
+        onOpenReview={() => setPhase('review')}
+      />
+    );
+  }
+
+  if (phase === 'running') {
+    return (
+      <QuizRunner
+        key={runKey}
+        deckId={deck.id}
+        deckTitle={deck.title}
+        questions={activeQuestions}
+        config={config}
+        onExit={() => setPhase('lobby')}
+        onComplete={(att) => void handleComplete(att)}
+      />
+    );
+  }
+
+  if (phase === 'results' && latestAttempt) {
+    return (
+      <QuizResults
+        attempt={latestAttempt}
+        onRetryWrong={handleRetryWrong}
+        onBackToLobby={() => setPhase('lobby')}
+      />
+    );
+  }
+
+  return null;
+}
