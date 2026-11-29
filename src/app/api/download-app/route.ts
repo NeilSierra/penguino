@@ -2,16 +2,22 @@ import { NextResponse } from 'next/server';
 
 export const runtime = 'edge';
 
+const APK_API_URL =
+  'https://api.expo.dev/v2/artifacts/eas/EaHQASZ0Q6hRLOpcUln3GP893MmBYN6gNuh2NkVU-dQ';
 const APK_ARCHIVE_URL =
   'https://expo.dev/artifacts/eas/EaHQASZ0Q6hRLOpcUln3GP893MmBYN6gNuh2NkVU-dQ.apk';
-const FALLBACK_BUILD_URL =
-  'https://expo.dev/accounts/neilsierra/projects/penguino/builds/8b0a2358-034c-4c60-b37d-ede722000478';
 
 export async function GET() {
   try {
-    const upstream = await fetch(APK_ARCHIVE_URL);
+    const upstream = await fetch(APK_API_URL, {
+      redirect: 'follow',
+      headers: {
+        Accept: 'application/octet-stream,*/*',
+      },
+    });
+
     if (!upstream.ok || !upstream.body) {
-      return NextResponse.redirect(FALLBACK_BUILD_URL);
+      return NextResponse.redirect(APK_ARCHIVE_URL);
     }
 
     const headers = new Headers();
@@ -27,7 +33,6 @@ export async function GET() {
       headers,
     });
   } catch {
-    return NextResponse.redirect(FALLBACK_BUILD_URL);
+    return NextResponse.redirect(APK_ARCHIVE_URL);
   }
 }
-
