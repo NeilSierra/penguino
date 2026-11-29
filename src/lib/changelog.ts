@@ -10,6 +10,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.4',
+    date: '2026-11-29',
+    summary:
+      'Android APK download on Home and custom link preview thumbnail.',
+    added: [
+      'Linked the Download APK button on the Home page so you can download the Penguino Android app (penguino.apk) directly.',
+      'Added a custom Penguino preview thumbnail when sharing the website link on social media and messaging apps.',
+    ],
+  },
+  {
     version: 'v1.1.3',
     date: '2026-11-29',
     summary:
