@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   Cloud,
   Eye,
@@ -11,6 +12,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  Pencil,
   RefreshCw,
   User,
   UserPlus,
@@ -25,8 +27,24 @@ interface AccountModalProps {
 }
 
 export function AccountModal({ onClose }: AccountModalProps) {
-  const { user, configured, syncing, lastSyncedAt, syncError, signIn, signUp, signOut, syncNow } =
-    useAuth();
+  const {
+    user,
+    username,
+    configured,
+    syncing,
+    lastSyncedAt,
+    syncError,
+    signIn,
+    signUp,
+    signOut,
+    syncNow,
+    updateUsername,
+  } = useAuth();
+
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [draftUsername, setDraftUsername] = useState('');
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [usernameSaved, setUsernameSaved] = useState(false);
 
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
@@ -36,7 +54,29 @@ export function AccountModal({ onClose }: AccountModalProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const submitLoading = useDelayedLoading<'submit' | 'sync' | 'signout'>(150);
+  const submitLoading = useDelayedLoading<'submit' | 'sync' | 'signout' | 'username'>(150);
+
+  const handleSaveUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = draftUsername.trim();
+    if (!trimmed || submitLoading.isLoading()) return;
+    setUsernameError(null);
+    setUsernameSaved(false);
+    submitLoading.start('username');
+    try {
+      const res = await updateUsername(trimmed);
+      if (res.error) {
+        setUsernameError(res.error);
+      } else {
+        playCorrect();
+        setEditingUsername(false);
+        setUsernameSaved(true);
+        setTimeout(() => setUsernameSaved(false), 2000);
+      }
+    } finally {
+      submitLoading.stop();
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,14 +173,97 @@ export function AccountModal({ onClose }: AccountModalProps) {
           </div>
         ) : user ? (
           <div className="space-y-4">
-            <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-                Signed in as
-              </p>
-              <p className="mt-0.5 truncate text-sm font-extrabold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                {user.email?.split('@')[0] || 'Account'}
-              </p>
-              <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#58A700] dark:text-[#89E219]">
+            <div className="space-y-3 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Username
+                  </p>
+                  {!editingUsername && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setDraftUsername(username ?? '');
+                        setUsernameError(null);
+                        setEditingUsername(true);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#1899D6] hover:underline dark:text-[#84D8FF]"
+                    >
+                      <Pencil className="h-3 w-3" strokeWidth={2.5} />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                </div>
+
+                {editingUsername ? (
+                  <form
+                    onSubmit={(e) => void handleSaveUsername(e)}
+                    className="mt-1.5 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      required
+                      maxLength={32}
+                      value={draftUsername}
+                      onChange={(e) => setDraftUsername(e.target.value)}
+                      placeholder="Enter username"
+                      autoFocus
+                      className="min-w-0 flex-1 rounded-xl border-2 border-[#1CB0F6] bg-white px-3 py-1.5 text-sm font-bold text-[#4B4B4B] outline-none dark:bg-[#131F24] dark:text-[#F1F5F9]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!draftUsername.trim() || submitLoading.isLoading()}
+                      aria-label="Save username"
+                      className="tactile-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#58A700] bg-[#58CC02] text-white shadow-[0_2px_0_#58A700]"
+                    >
+                      {submitLoading.showSpinner('username') ? (
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+                      ) : (
+                        <Check className="h-4 w-4" strokeWidth={3} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        setEditingUsername(false);
+                        setUsernameError(null);
+                      }}
+                      aria-label="Cancel editing username"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#9BB0BC]"
+                    >
+                      <X className="h-4 w-4" strokeWidth={2.5} />
+                    </button>
+                  </form>
+                ) : (
+                  <p className="mt-0.5 truncate text-sm font-extrabold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                    {username || 'Account'}
+                  </p>
+                )}
+
+                {usernameError && (
+                  <p className="mt-1 text-xs font-semibold text-[#EA2B2B] dark:text-[#FF7A7A]">
+                    {usernameError}
+                  </p>
+                )}
+                {usernameSaved && (
+                  <p className="mt-1 text-xs font-semibold text-[#58A700] dark:text-[#89E219]">
+                    Username updated!
+                  </p>
+                )}
+              </div>
+
+              <div className="border-t border-[#E5E5E5] pt-2.5 dark:border-[#2B3F49]">
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                  Signed in as
+                </p>
+                <p className="mt-0.5 truncate text-xs font-bold text-[#4B4B4B] dark:text-[#CBD5E1]">
+                  {user.email}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#58A700] dark:text-[#89E219]">
                 <Cloud className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                 <span>
                   {syncing

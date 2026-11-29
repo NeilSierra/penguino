@@ -10,6 +10,24 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.2',
+    date: '2026-11-29',
+    summary:
+      'Editable usernames, a General Knowledge starter quiz, Home page Love & Feedback cards, and smoother keyboard controls.',
+    added: [
+      'You can now set and edit your own display username in your Account settings while still seeing your full email.',
+    ],
+    changed: [
+      'Switched the starter quiz to a General Knowledge deck so new learners can jump right in.',
+      'Moved the Show Some Love and Feedback cards from Settings to the Home page so they are easier to find.',
+      'The Love button now requires signing in before you can tap it.',
+      'Made the top header buttons on mobile the exact same size for a cleaner look.',
+    ],
+    fixed: [
+      'Fixed pressing Enter when checking an answer so it shows your result first instead of skipping straight to the next question.',
+    ],
+  },
+  {
     version: 'v1.1.1',
     date: '2026-11-28',
     summary:

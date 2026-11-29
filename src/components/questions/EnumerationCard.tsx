@@ -50,6 +50,7 @@ export function EnumerationCard({
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !disabled) {
                     e.preventDefault();
+                    e.stopPropagation();
                     if (idx < values.length - 1) {
                       inputRefs.current[idx + 1]?.focus();
                     } else if (values.some((v) => v.trim())) {

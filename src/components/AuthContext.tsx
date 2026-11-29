@@ -7,6 +7,7 @@ import { mergeAndSyncWithCloud } from '@/lib/storage';
 
 interface AuthContextValue {
   user: User | null;
+  username: string | null;
   loading: boolean;
   configured: boolean;
   syncing: boolean;
@@ -19,6 +20,7 @@ interface AuthContextValue {
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   syncNow: () => Promise<void>;
+  updateUsername: (username: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -68,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = client.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      if (nextUser && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
+      if (nextUser && event === 'SIGNED_IN') {
         void runSync(nextUser.id);
       }
       if (!nextUser) {
@@ -116,10 +118,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await runSync(user.id);
   };
 
+  const updateUsername = async (nextUsername: string) => {
+    const client = getSupabaseClient();
+    if (!client) return { error: 'Supabase is not configured.' };
+    const trimmed = nextUsername.trim();
+    if (!trimmed) return { error: 'Username cannot be empty.' };
+    const { data, error } = await client.auth.updateUser({
+      data: { username: trimmed },
+    });
+    if (error) return { error: error.message };
+    if (data.user) setUser(data.user);
+    return { error: null };
+  };
+
+  const rawMetaName = user?.user_metadata?.username;
+  const username =
+    (typeof rawMetaName === 'string' && rawMetaName.trim()) ||
+    user?.email?.split('@')[0] ||
+    null;
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        username,
         loading,
         configured,
         syncing,
@@ -129,6 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUp,
         signOut,
         syncNow,
+        updateUsername,
       }}
     >
       {children}

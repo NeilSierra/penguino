@@ -43,7 +43,7 @@ export function AppShell({
   const { toggleTheme } = useTheme();
   const { toggleMute } = useSound();
   const { leftCollapsed, toggleLeft } = useSidebar();
-  const { user } = useAuth();
+  const { user, username } = useAuth();
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
 
@@ -158,16 +158,16 @@ export function AppShell({
               setShowAccountModal(true);
             }}
             aria-label="Account"
-            title={user?.email?.split('@')[0] ?? 'Account'}
-            className="tactile-btn relative flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#3F5783] shadow-[0_2px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49]"
+            title={username ?? user?.email ?? 'Account'}
+            className="tactile-btn relative flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#3F5783] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:h-10 sm:w-10"
           >
-            <User className="h-4 w-4" strokeWidth={2.5} />
+            <User className="h-5 w-5" strokeWidth={2.5} />
             {user && (
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#58CC02]" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#58CC02]" />
             )}
           </button>
-          <ThemeToggle compact />
-          <SoundToggle compact />
+          <ThemeToggle compact className="w-11 px-0 sm:w-10" />
+          <SoundToggle compact className="w-11 px-0 sm:w-10" />
         </div>
       </header>
 
@@ -253,14 +253,14 @@ export function AppShell({
                 playClick();
                 setShowAccountModal(true);
               }}
-              title={user?.email?.split('@')[0] ?? 'Account'}
+              title={username ?? user?.email ?? 'Account'}
               className={`tactile-btn relative flex h-10 items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] ${
                 leftCollapsed ? 'mx-auto w-12 px-0' : 'w-full px-3'
               }`}
             >
               <User className="h-4 w-4 shrink-0 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
               {!leftCollapsed && (
-                <span className="truncate">{user ? user.email?.split('@')[0] : 'Account'}</span>
+                <span className="truncate">{user ? username ?? 'Account' : 'Account'}</span>
               )}
               {user && (
                 <span className="h-2 w-2 shrink-0 rounded-full bg-[#58CC02]" />

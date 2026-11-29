@@ -46,6 +46,7 @@ export function IdentificationCard({
         onKeyDown={(e) => {
           if (e.key === 'Enter' && value.trim() && !disabled) {
             e.preventDefault();
+            e.stopPropagation();
             onSubmit();
           }
         }}

@@ -6,6 +6,7 @@ import { ArrowRight, Download, Flame, Sparkles, Trophy, Upload } from 'lucide-re
 import { AppShell } from '@/components/AppShell';
 import { CsvImporter } from '@/components/CsvImporter';
 import { DeckCard } from '@/components/DeckCard';
+import { LoveAndFeedbackSection } from '@/components/LoveAndFeedbackSection';
 import {
   clearAttempts,
   ensureStarterDeckSeeded,
@@ -243,6 +244,9 @@ export default function HomePage() {
             <span>Download</span>
           </button>
         </section>
+
+        {/* Show Some Love & Feedback */}
+        <LoveAndFeedbackSection />
       </div>
 
       {showImporter && (

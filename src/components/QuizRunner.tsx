@@ -230,6 +230,8 @@ export function QuizRunner({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
         onExit();
@@ -237,6 +239,10 @@ export function QuizRunner({
       }
 
       if (e.key === 'Enter' && !e.shiftKey) {
+        const target = e.target as HTMLElement | null;
+        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') {
+          return;
+        }
         if (feedback && !gameOver) {
           e.preventDefault();
           handleContinue();
