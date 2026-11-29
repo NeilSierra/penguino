@@ -30,3 +30,4 @@ export async function GET() {
     return NextResponse.redirect(FALLBACK_BUILD_URL);
   }
 }
+
