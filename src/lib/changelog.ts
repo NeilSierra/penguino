@@ -10,6 +10,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.5',
+    date: '2026-11-29',
+    summary:
+      'Direct Android APK download link for faster, more reliable app downloads.',
+    changed: [
+      'Connected the Download APK button on the Home page directly to the Penguino Android app download link so it starts downloading faster.',
+    ],
+  },
+  {
     version: 'v1.1.4',
     date: '2026-11-29',
     summary:
