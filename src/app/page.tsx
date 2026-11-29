@@ -226,7 +226,7 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* Download the App (non-functioning) */}
+        {/* Download the App */}
         <section className="tactile-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
           <div className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
@@ -237,17 +237,19 @@ export default function HomePage() {
                 Download the App
               </h2>
               <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-                Install Penguino for offline study on desktop &amp; mobile
+                Install Penguino for offline study on Android (APK)
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <a
+            href="/api/download-app"
+            download="penguino.apk"
+            onClick={() => playClick()}
             className="tactile-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
           >
             <Download className="h-4 w-4 shrink-0 text-[#1899D6] dark:text-[#84D8FF]" strokeWidth={2.5} />
-            <span>Download</span>
-          </button>
+            <span>Download APK</span>
+          </a>
         </section>
 
         {/* Show Some Love & Feedback */}
