@@ -10,6 +10,7 @@ import {
   pushDecksToCloud,
   pushFolderToCloud,
   pushStatsAndPromptToCloud,
+  removeAttemptFromCloud,
   removeDeckFromCloud,
   removeFolderFromCloud,
 } from './supabaseSync';
@@ -357,11 +358,15 @@ export async function saveToCloud(userId: string): Promise<void> {
 
   const localDeckIds = new Set(localDecks.map((d) => d.id));
   const localFolderIds = new Set(localFolders.map((f) => f.id));
+  const localAttemptIds = new Set(localAttempts.map((a) => a.id));
 
   const staleDeckIds = cloud.decks.filter((d) => !localDeckIds.has(d.id)).map((d) => d.id);
   const staleFolderIds = cloud.folders
     .filter((f) => !localFolderIds.has(f.id))
     .map((f) => f.id);
+  const staleAttemptIds = cloud.attempts
+    .filter((a) => !localAttemptIds.has(a.id))
+    .map((a) => a.id);
 
   await Promise.all([
     pushDecksToCloud(localDecks),
@@ -370,6 +375,9 @@ export async function saveToCloud(userId: string): Promise<void> {
     pushStatsAndPromptToCloud(localStats, localPrompt),
     ...staleDeckIds.map((id) => removeDeckFromCloud(id)),
     ...staleFolderIds.map((id) => removeFolderFromCloud(id)),
+    ...(localAttempts.length === 0
+      ? [clearCloudAttempts()]
+      : staleAttemptIds.map((id) => removeAttemptFromCloud(id))),
   ]);
 }
 

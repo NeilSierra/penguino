@@ -1,10 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getOutbox, subscribeStorage } from '@/lib/storage';
-import { loadFromCloud, saveToCloud, syncWithCloud } from '@/lib/syncEngine';
+import { loadFromCloud, saveToCloud } from '@/lib/syncEngine';
 
 interface AuthContextValue {
   user: User | null;
@@ -47,18 +46,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPendingCount(ops.length);
   }, []);
 
-  const runSync = useCallback(
+  const runLoad = useCallback(
     async (userId: string) => {
       if (syncingRef.current || !onlineRef.current) return;
       syncingRef.current = true;
       setSyncing(true);
       setSyncError(null);
       try {
-        await syncWithCloud(userId);
+        await loadFromCloud(userId);
         setLastSyncedAt(new Date().toISOString());
         await refreshPending();
       } catch (err) {
-        setSyncError(err instanceof Error ? err.message : 'Cloud sync failed.');
+        setSyncError(err instanceof Error ? err.message : 'Failed to load from cloud.');
       } finally {
         syncingRef.current = false;
         setSyncing(false);
@@ -77,25 +76,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribeNet = NetInfo.addEventListener((state) => {
       const nextOnline = Boolean(state.isConnected && state.isInternetReachable !== false);
-      const wasOffline = !onlineRef.current;
       onlineRef.current = nextOnline;
       setIsOnline(nextOnline);
-      if (wasOffline && nextOnline && userRef.current) {
-        void runSync(userRef.current.id);
-      }
-    });
-
-    const appStateSub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active' && onlineRef.current && userRef.current) {
-        void runSync(userRef.current.id);
-      }
     });
 
     return () => {
       unsubscribeNet();
-      appStateSub.remove();
     };
-  }, [runSync]);
+  }, []);
 
   useEffect(() => {
     const client = getSupabaseClient();
@@ -113,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       setLoading(false);
       if (nextUser && onlineRef.current) {
-        void runSync(nextUser.id);
+        void runLoad(nextUser.id);
       }
     });
 
@@ -124,7 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userRef.current = nextUser;
       setUser(nextUser);
       if (nextUser && event === 'SIGNED_IN' && onlineRef.current) {
-        void runSync(nextUser.id);
+        void runLoad(nextUser.id);
       }
       if (!nextUser) {
         setLastSyncedAt(null);
@@ -136,7 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [runSync]);
+  }, [runLoad]);
 
   const signIn = async (email: string, password: string) => {
     const client = getSupabaseClient();

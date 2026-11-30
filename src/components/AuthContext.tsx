@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
-import { loadFromCloud, mergeAndSyncWithCloud, saveToCloud } from '@/lib/storage';
+import { loadFromCloud, saveToCloud } from '@/lib/storage';
 
 interface AuthContextValue {
   user: User | null;
@@ -34,14 +34,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const runSync = useCallback(async (userId: string) => {
+  const runLoad = useCallback(async (userId: string) => {
     setSyncing(true);
     setSyncError(null);
     try {
-      await mergeAndSyncWithCloud(userId);
+      await loadFromCloud(userId);
       setLastSyncedAt(new Date().toISOString());
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Cloud sync failed.');
+      setSyncError(err instanceof Error ? err.message : 'Failed to load from cloud.');
     } finally {
       setSyncing(false);
     }
@@ -62,7 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       setLoading(false);
       if (nextUser) {
-        void runSync(nextUser.id);
+        void runLoad(nextUser.id);
       }
     });
 
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser && event === 'SIGNED_IN') {
-        void runSync(nextUser.id);
+        void runLoad(nextUser.id);
       }
       if (!nextUser) {
         setLastSyncedAt(null);
@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [runSync]);
+  }, [runLoad]);
 
   const signIn = async (email: string, password: string) => {
     const client = getSupabaseClient();

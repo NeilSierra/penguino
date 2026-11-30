@@ -377,12 +377,14 @@ export async function saveToCloud(userId: string): Promise<void> {
   const client = getSupabaseClient();
   if (!client) return;
 
-  const [decksRes, foldersRes] = await Promise.all([
+  const [decksRes, foldersRes, attemptsRes] = await Promise.all([
     client.from('decks').select('id').eq('user_id', userId),
     client.from('folders').select('id').eq('user_id', userId),
+    client.from('quiz_attempts').select('id').eq('user_id', userId),
   ]);
   if (decksRes.error) throw decksRes.error;
   if (foldersRes.error) throw foldersRes.error;
+  if (attemptsRes.error) throw attemptsRes.error;
 
   const [localDecksRaw, localFolders, localAttempts, localStats, localPrompt] = await Promise.all([
     getDecks(),
@@ -395,6 +397,7 @@ export async function saveToCloud(userId: string): Promise<void> {
   const localDecks = localDecksRaw.filter((d) => !d.isStarter);
   const localDeckIds = new Set(localDecks.map((d) => d.id));
   const localFolderIds = new Set(localFolders.map((f) => f.id));
+  const localAttemptIds = new Set(localAttempts.map((a) => a.id));
 
   const staleDeckIds = ((decksRes.data as { id: string }[]) ?? [])
     .map((r) => r.id)
@@ -402,6 +405,9 @@ export async function saveToCloud(userId: string): Promise<void> {
   const staleFolderIds = ((foldersRes.data as { id: string }[]) ?? [])
     .map((r) => r.id)
     .filter((id) => !localFolderIds.has(id));
+  const staleAttemptIds = ((attemptsRes.data as { id: string }[]) ?? [])
+    .map((r) => r.id)
+    .filter((id) => !localAttemptIds.has(id));
 
   if (localDecks.length > 0) {
     const { error } = await client
@@ -448,6 +454,17 @@ export async function saveToCloud(userId: string): Promise<void> {
       .delete()
       .eq('user_id', userId)
       .in('id', staleFolderIds);
+    if (error) throw error;
+  }
+  if (localAttempts.length === 0) {
+    const { error } = await client.from('quiz_attempts').delete().eq('user_id', userId);
+    if (error) throw error;
+  } else if (staleAttemptIds.length > 0) {
+    const { error } = await client
+      .from('quiz_attempts')
+      .delete()
+      .eq('user_id', userId)
+      .in('id', staleAttemptIds);
     if (error) throw error;
   }
 

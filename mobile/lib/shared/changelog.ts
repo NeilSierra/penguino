@@ -10,6 +10,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.9',
+    date: '2026-12-01',
+    summary:
+      'Explicit Save and Load cloud controls on both web and mobile.',
+    changed: [
+      'Replaced the Sync Now button in Account settings with dedicated Save (upload local data to cloud) and Load (restore cloud data to this device) buttons on both web and mobile.',
+    ],
+  },
+  {
     version: 'v1.1.8',
     date: '2026-11-30',
     summary:

@@ -189,6 +189,13 @@ export async function pushAttemptToCloud(attempt: QuizAttempt): Promise<void> {
     .upsert(toAttemptRow(userId, attempt), { onConflict: 'user_id,id' });
 }
 
+export async function removeAttemptFromCloud(attemptId: string): Promise<void> {
+  const client = getSupabaseClient();
+  const userId = await getSignedInUserId();
+  if (!client || !userId) return;
+  await client.from('quiz_attempts').delete().eq('user_id', userId).eq('id', attemptId);
+}
+
 export async function clearCloudAttempts(): Promise<void> {
   const client = getSupabaseClient();
   const userId = await getSignedInUserId();
