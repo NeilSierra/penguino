@@ -257,6 +257,9 @@ export async function mergeAndSyncWithCloud(userId: string): Promise<void> {
   for (const local of localDecks) {
     const remote = deckMap.get(local.id);
     if (!remote) {
+      if (local.isStarter) {
+        continue;
+      }
       deckMap.set(local.id, local);
       decksToPush.push(local);
     } else {

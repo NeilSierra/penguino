@@ -10,6 +10,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.7',
+    date: '2026-11-30',
+    summary:
+      'Cleaner guest-to-account sync and automatic mobile app update detection.',
+    added: [
+      'The mobile app now automatically checks for new updates when online and shows an Update banner when a newer version is ready.',
+    ],
+    fixed: [
+      'Fixed guest-to-account sign-in sync on both web and mobile so the default starter quiz is no longer added to your synced account.',
+    ],
+  },
+  {
     version: 'v1.1.6',
     date: '2026-11-29',
     summary:

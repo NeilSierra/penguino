@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BookOpen,
+  Download,
   HelpCircle,
   Home,
   Moon,
@@ -13,6 +14,7 @@ import {
   User,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react-native';
 import { AccountModal } from '@/components/AccountModal';
 import { PatchNotesModal } from '@/components/PatchNotesModal';
@@ -20,6 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSound } from '@/context/SoundContext';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
+import { checkForAppUpdate } from '@/lib/updateChecker';
 import { APP_VERSION } from '@/lib/version';
 import { FONTS } from '@/theme/tokens';
 
@@ -140,8 +143,30 @@ function MobileHeader({
 
 export default function TabsLayout() {
   const { palette, resolvedTheme } = useTheme();
+  const { isOnline } = useAuth();
   const [showAccount, setShowAccount] = useState(false);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<{
+    version: string;
+    url: string;
+  } | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    let active = true;
+    void checkForAppUpdate().then((res) => {
+      if (!active) return;
+      if (res.status === 'available' && res.latestVersion && res.updateUrl) {
+        setAvailableUpdate({ version: res.latestVersion, url: res.updateUrl });
+      } else if (res.status === 'up_to_date') {
+        setAvailableUpdate(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOnline]);
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.snow }}>
@@ -149,6 +174,47 @@ export default function TabsLayout() {
         onOpenAccount={() => setShowAccount(true)}
         onOpenPatchNotes={() => setShowPatchNotes(true)}
       />
+      {availableUpdate && !bannerDismissed && (
+        <View
+          style={[
+            styles.updateBanner,
+            { backgroundColor: palette.blueTint, borderBottomColor: palette.blue },
+          ]}
+        >
+          <Download size={16} color={palette.blueDark} />
+          <Text
+            numberOfLines={1}
+            style={{
+              flex: 1,
+              color: palette.blueDark,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 12,
+            }}
+          >
+            Update v{availableUpdate.version} available!
+          </Text>
+          <Pressable
+            onPress={() => {
+              playClick();
+              void Linking.openURL(availableUpdate.url);
+            }}
+            style={[styles.updateBtn, { backgroundColor: palette.brandAccent }]}
+          >
+            <Text style={{ color: '#FFFFFF', fontFamily: FONTS.bodyExtraBold, fontSize: 11 }}>
+              UPDATE
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              playClick();
+              setBannerDismissed(true);
+            }}
+            hitSlop={8}
+          >
+            <X size={16} color={palette.blueDark} />
+          </Pressable>
+        </View>
+      )}
       <Tabs
         screenOptions={{
           headerShown: false,
@@ -261,5 +327,18 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 99,
+  },
+  updateBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 2,
+  },
+  updateBtn: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
 });

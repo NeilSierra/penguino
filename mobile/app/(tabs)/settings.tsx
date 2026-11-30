@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   Cloud,
@@ -24,7 +24,8 @@ import { useTheme, type Theme } from '@/context/ThemeContext';
 import { useUiSize, type UiSize } from '@/context/UiSizeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import { resetAccountData } from '@/lib/storage';
-import { APP_VERSION, RAW_VERSION } from '@/lib/version';
+import { checkForAppUpdate } from '@/lib/updateChecker';
+import { APP_VERSION } from '@/lib/version';
 import { FONTS } from '@/theme/tokens';
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -68,47 +69,31 @@ export default function SettingsScreen() {
   const [latestVersion, setLatestVersion] = useState<string | null>(null);
   const [updateUrl, setUpdateUrl] = useState<string | null>(null);
 
-  const handleCheckUpdates = async () => {
-    if (checkingUpdate) return;
-    playClick();
-    setCheckingUpdate(true);
-    try {
-      const res = await fetch(
-        `https://raw.githubusercontent.com/NeilSierra/penguino/main/mobile/package.json?t=${Date.now()}`
-      );
-      if (!res.ok) throw new Error('Failed to fetch version');
-      const data = (await res.json()) as { version?: string };
-      const remoteVer = data.version;
-      if (!remoteVer) throw new Error('Invalid version');
-
-      setLatestVersion(remoteVer);
-      if (isNewerVersion(remoteVer, RAW_VERSION)) {
-        let apkUrl = 'https://github.com/NeilSierra/penguino/releases';
-        try {
-          const routeRes = await fetch(
-            `https://raw.githubusercontent.com/NeilSierra/penguino/main/src/app/api/download-app/route.ts?t=${Date.now()}`
-          );
-          if (routeRes.ok) {
-            const routeText = await routeRes.text();
-            const match = routeText.match(/https:\/\/expo\.dev\/artifacts\/eas\/[^\s'"]+\.apk/);
-            if (match?.[0]) apkUrl = match[0];
-          }
-        } catch {
-          // fallback to GitHub releases
+  const handleCheckUpdates = useCallback(
+    async (silent = false) => {
+      if (checkingUpdate) return;
+      if (!silent) playClick();
+      setCheckingUpdate(true);
+      try {
+        const res = await checkForAppUpdate();
+        setLatestVersion(res.latestVersion ?? null);
+        setUpdateUrl(res.updateUrl ?? null);
+        setUpdateStatus(res.status);
+        if (!silent && res.status === 'available') {
+          playCorrect();
         }
-        setUpdateUrl(apkUrl);
-        setUpdateStatus('available');
-        playCorrect();
-      } else {
-        setUpdateUrl(null);
-        setUpdateStatus('up_to_date');
+      } finally {
+        setCheckingUpdate(false);
       }
-    } catch {
-      setUpdateStatus('error');
-    } finally {
-      setCheckingUpdate(false);
+    },
+    [checkingUpdate]
+  );
+
+  useEffect(() => {
+    if (isOnline && updateStatus === 'idle') {
+      void handleCheckUpdates(true);
     }
-  };
+  }, [isOnline, updateStatus, handleCheckUpdates]);
 
   const neutralBtnBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
 
