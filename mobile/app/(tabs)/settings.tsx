@@ -3,10 +3,12 @@ import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import {
   Cloud,
   CloudOff,
+  Download,
   ExternalLink,
   Heart,
   Monitor,
   Moon,
+  RefreshCw,
   RotateCcw,
   Sun,
   User,
@@ -22,7 +24,7 @@ import { useTheme, type Theme } from '@/context/ThemeContext';
 import { useUiSize, type UiSize } from '@/context/UiSizeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import { resetAccountData } from '@/lib/storage';
-import { APP_VERSION } from '@/lib/version';
+import { APP_VERSION, RAW_VERSION } from '@/lib/version';
 import { FONTS } from '@/theme/tokens';
 
 const THEME_OPTIONS: { value: Theme; label: string }[] = [
@@ -37,6 +39,18 @@ const UI_SIZE_OPTIONS: { value: UiSize; label: string; desc: string }[] = [
   { value: 'large', label: 'Large', desc: '18px base' },
 ];
 
+function isNewerVersion(remote: string, current: string): boolean {
+  const r = remote.replace(/^v/, '').split('.').map(Number);
+  const c = current.replace(/^v/, '').split('.').map(Number);
+  for (let i = 0; i < Math.max(r.length, c.length); i++) {
+    const rv = r[i] ?? 0;
+    const cv = c[i] ?? 0;
+    if (rv > cv) return true;
+    if (rv < cv) return false;
+  }
+  return false;
+}
+
 export default function SettingsScreen() {
   const { palette, resolvedTheme, theme, setTheme } = useTheme();
   const { muted, toggleMute } = useSound();
@@ -46,6 +60,55 @@ export default function SettingsScreen() {
   const [showAccount, setShowAccount] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<
+    'idle' | 'up_to_date' | 'available' | 'error'
+  >('idle');
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
+  const [updateUrl, setUpdateUrl] = useState<string | null>(null);
+
+  const handleCheckUpdates = async () => {
+    if (checkingUpdate) return;
+    playClick();
+    setCheckingUpdate(true);
+    try {
+      const res = await fetch(
+        `https://raw.githubusercontent.com/NeilSierra/penguino/main/mobile/package.json?t=${Date.now()}`
+      );
+      if (!res.ok) throw new Error('Failed to fetch version');
+      const data = (await res.json()) as { version?: string };
+      const remoteVer = data.version;
+      if (!remoteVer) throw new Error('Invalid version');
+
+      setLatestVersion(remoteVer);
+      if (isNewerVersion(remoteVer, RAW_VERSION)) {
+        let apkUrl = 'https://github.com/NeilSierra/penguino/releases';
+        try {
+          const routeRes = await fetch(
+            `https://raw.githubusercontent.com/NeilSierra/penguino/main/src/app/api/download-app/route.ts?t=${Date.now()}`
+          );
+          if (routeRes.ok) {
+            const routeText = await routeRes.text();
+            const match = routeText.match(/https:\/\/expo\.dev\/artifacts\/eas\/[^\s'"]+\.apk/);
+            if (match?.[0]) apkUrl = match[0];
+          }
+        } catch {
+          // fallback to GitHub releases
+        }
+        setUpdateUrl(apkUrl);
+        setUpdateStatus('available');
+        playCorrect();
+      } else {
+        setUpdateUrl(null);
+        setUpdateStatus('up_to_date');
+      }
+    } catch {
+      setUpdateStatus('error');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const neutralBtnBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
 
@@ -361,6 +424,77 @@ export default function SettingsScreen() {
           }}
           rightIcon={<ExternalLink size={14} color="#FFFFFF" strokeWidth={2.5} />}
         />
+      </View>
+
+      {/* App Updates */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: palette.snow, borderColor: palette.swan },
+        ]}
+      >
+        <View style={styles.rowLeft}>
+          <View style={[styles.iconBox, { backgroundColor: palette.blueTint }]}>
+            <Download
+              size={20}
+              color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
+              strokeWidth={2.5}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                color: palette.brandPrimary,
+                fontFamily: FONTS.display,
+                fontSize: 18,
+              }}
+            >
+              App Updates
+            </Text>
+            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+              {checkingUpdate
+                ? 'Checking for updates...'
+                : updateStatus === 'available' && latestVersion
+                ? `v${latestVersion} is available! (Current: ${APP_VERSION})`
+                : updateStatus === 'up_to_date'
+                ? `You're on the latest version (${APP_VERSION})`
+                : updateStatus === 'error'
+                ? 'Could not check for updates. Check your connection.'
+                : `Current version: ${APP_VERSION}`}
+            </Text>
+          </View>
+        </View>
+        {updateStatus === 'available' && updateUrl ? (
+          <View style={styles.twoCol}>
+            <TactileButton
+              label="Re-check"
+              loading={checkingUpdate}
+              onPress={() => void handleCheckUpdates()}
+              icon={<RefreshCw size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
+              style={{ flex: 1, backgroundColor: neutralBtnBg }}
+              textStyle={{ color: palette.brandPrimary }}
+            />
+            <TactileButton
+              label={`Download v${latestVersion}`}
+              variant="accent"
+              onPress={() => {
+                playClick();
+                void Linking.openURL(updateUrl);
+              }}
+              icon={<Download size={15} color="#FFFFFF" strokeWidth={2.5} />}
+              style={{ flex: 1 }}
+            />
+          </View>
+        ) : (
+          <TactileButton
+            label="Check for Updates"
+            loading={checkingUpdate}
+            onPress={() => void handleCheckUpdates()}
+            icon={<RefreshCw size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
+            style={{ backgroundColor: neutralBtnBg }}
+            textStyle={{ color: palette.brandPrimary }}
+          />
+        )}
       </View>
 
       {/* Reset Account Data */}
