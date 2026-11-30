@@ -373,6 +373,136 @@ export async function syncWithCloud(userId: string): Promise<void> {
   notifyStorageListeners();
 }
 
+export async function saveToCloud(userId: string): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const [decksRes, foldersRes] = await Promise.all([
+    client.from('decks').select('id').eq('user_id', userId),
+    client.from('folders').select('id').eq('user_id', userId),
+  ]);
+  if (decksRes.error) throw decksRes.error;
+  if (foldersRes.error) throw foldersRes.error;
+
+  const [localDecksRaw, localFolders, localAttempts, localStats, localPrompt] = await Promise.all([
+    getDecks(),
+    getFolders(),
+    getAttempts(),
+    getUserStats(),
+    AsyncStorage.getItem(STORAGE_KEYS.PROMPT),
+  ]);
+
+  const localDecks = localDecksRaw.filter((d) => !d.isStarter);
+  const localDeckIds = new Set(localDecks.map((d) => d.id));
+  const localFolderIds = new Set(localFolders.map((f) => f.id));
+
+  const staleDeckIds = ((decksRes.data as { id: string }[]) ?? [])
+    .map((r) => r.id)
+    .filter((id) => !localDeckIds.has(id));
+  const staleFolderIds = ((foldersRes.data as { id: string }[]) ?? [])
+    .map((r) => r.id)
+    .filter((id) => !localFolderIds.has(id));
+
+  if (localDecks.length > 0) {
+    const { error } = await client
+      .from('decks')
+      .upsert(localDecks.map((d) => toDeckRow(userId, d)), { onConflict: 'user_id,id' });
+    if (error) throw error;
+  }
+  if (localFolders.length > 0) {
+    const { error } = await client
+      .from('folders')
+      .upsert(localFolders.map((f) => toFolderRow(userId, f)), { onConflict: 'user_id,id' });
+    if (error) throw error;
+  }
+  if (localAttempts.length > 0) {
+    const { error } = await client
+      .from('quiz_attempts')
+      .upsert(localAttempts.map((a) => toAttemptRow(userId, a)), { onConflict: 'user_id,id' });
+    if (error) throw error;
+  }
+
+  const { error: statsError } = await client.from('user_stats').upsert(
+    {
+      user_id: userId,
+      best_streak: localStats.bestStreak,
+      quizzes_completed: localStats.quizzesCompleted,
+      custom_prompt: localPrompt ?? null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' }
+  );
+  if (statsError) throw statsError;
+
+  if (staleDeckIds.length > 0) {
+    const { error } = await client
+      .from('decks')
+      .delete()
+      .eq('user_id', userId)
+      .in('id', staleDeckIds);
+    if (error) throw error;
+  }
+  if (staleFolderIds.length > 0) {
+    const { error } = await client
+      .from('folders')
+      .delete()
+      .eq('user_id', userId)
+      .in('id', staleFolderIds);
+    if (error) throw error;
+  }
+
+  await setOutbox([]);
+}
+
+export async function loadFromCloud(userId: string): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const [decksRes, foldersRes, attemptsRes, statsRes] = await Promise.all([
+    client.from('decks').select('*').eq('user_id', userId),
+    client.from('folders').select('*').eq('user_id', userId),
+    client
+      .from('quiz_attempts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('completed_at', { ascending: false })
+      .limit(50),
+    client.from('user_stats').select('*').eq('user_id', userId).maybeSingle(),
+  ]);
+
+  if (decksRes.error) throw decksRes.error;
+  if (foldersRes.error) throw foldersRes.error;
+  if (attemptsRes.error) throw attemptsRes.error;
+  if (statsRes.error) throw statsRes.error;
+
+  const remoteDecks = ((decksRes.data as DeckRow[]) ?? []).map(fromDeckRow);
+  const remoteFolders = ((foldersRes.data as FolderRow[]) ?? []).map(fromFolderRow);
+  const remoteAttempts = ((attemptsRes.data as AttemptRow[]) ?? [])
+    .map(fromAttemptRow)
+    .sort((a, b) => (b.completedAt > a.completedAt ? 1 : -1))
+    .slice(0, 50);
+  const statsRow = statsRes.data as StatsRow | null;
+  const remoteStats: UserStats = {
+    bestStreak: statsRow?.best_streak ?? 0,
+    quizzesCompleted: statsRow?.quizzes_completed ?? 0,
+  };
+  const remotePrompt = statsRow?.custom_prompt ?? null;
+
+  await AsyncStorage.setItem(STORAGE_KEYS.DECKS, JSON.stringify(remoteDecks));
+  await AsyncStorage.setItem(STORAGE_KEYS.FOLDERS, JSON.stringify(remoteFolders));
+  await AsyncStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(remoteAttempts));
+  await AsyncStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(remoteStats));
+  if (remotePrompt) {
+    await AsyncStorage.setItem(STORAGE_KEYS.PROMPT, remotePrompt);
+  } else {
+    await AsyncStorage.removeItem(STORAGE_KEYS.PROMPT);
+  }
+  await AsyncStorage.setItem(STORAGE_KEYS.SEEDED, 'true');
+  await setOutbox([]);
+
+  notifyStorageListeners();
+}
+
 export async function fetchAppLikes(voterKey: string): Promise<{
   count: number;
   liked: boolean;

@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Cloud,
+  Download,
   Eye,
   EyeOff,
   Loader2,
@@ -13,7 +14,7 @@ import {
   LogOut,
   Mail,
   Pencil,
-  RefreshCw,
+  Upload,
   User,
   UserPlus,
   X,
@@ -37,7 +38,8 @@ export function AccountModal({ onClose }: AccountModalProps) {
     signIn,
     signUp,
     signOut,
-    syncNow,
+    saveNow,
+    loadNow,
     updateUsername,
   } = useAuth();
 
@@ -54,7 +56,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const submitLoading = useDelayedLoading<'submit' | 'sync' | 'signout' | 'username'>(150);
+  const submitLoading = useDelayedLoading<'submit' | 'save' | 'load' | 'signout' | 'username'>(150);
 
   const handleSaveUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -283,27 +285,52 @@ export function AccountModal({ onClose }: AccountModalProps) {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={syncing || submitLoading.isLoading()}
-                onClick={async () => {
-                  playClick();
-                  submitLoading.start('sync');
-                  try {
-                    await syncNow();
-                  } finally {
-                    submitLoading.stop();
-                  }
-                }}
-                className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#84D8FF] bg-[#DDF4FF] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] shadow-[0_3px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#1CB0F6]"
-              >
-                <RefreshCw
-                  className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`}
-                  strokeWidth={2.5}
-                />
-                <span>Sync Now</span>
-              </button>
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={syncing || submitLoading.isLoading()}
+                  onClick={async () => {
+                    playClick();
+                    submitLoading.start('save');
+                    try {
+                      await saveNow();
+                    } finally {
+                      submitLoading.stop();
+                    }
+                  }}
+                  className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#84D8FF] bg-[#DDF4FF] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] shadow-[0_3px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#1CB0F6]"
+                >
+                  {submitLoading.showSpinner('save') ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+                  ) : (
+                    <Upload className="h-4 w-4" strokeWidth={2.5} />
+                  )}
+                  <span>Save</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={syncing || submitLoading.isLoading()}
+                  onClick={async () => {
+                    playClick();
+                    submitLoading.start('load');
+                    try {
+                      await loadNow();
+                    } finally {
+                      submitLoading.stop();
+                    }
+                  }}
+                  className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#58CC02] bg-[#D7FFB8] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#58A700] shadow-[0_3px_0_#58CC02] dark:border-[#58A700] dark:bg-[#1A3311] dark:text-[#89E219] dark:shadow-[0_3px_0_#58A700]"
+                >
+                  {submitLoading.showSpinner('load') ? (
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+                  ) : (
+                    <Download className="h-4 w-4" strokeWidth={2.5} />
+                  )}
+                  <span>Load</span>
+                </button>
+              </div>
 
               <button
                 type="button"
@@ -318,7 +345,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
                     submitLoading.stop();
                   }
                 }}
-                className="tactile-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_3px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_3px_0_#8F2424]"
+                className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_3px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_3px_0_#8F2424]"
               >
                 {submitLoading.showSpinner('signout') ? (
                   <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />

@@ -344,3 +344,54 @@ export async function mergeAndSyncWithCloud(userId: string): Promise<void> {
 
   window.dispatchEvent(new CustomEvent('penguino:decks-updated'));
 }
+
+export async function saveToCloud(userId: string): Promise<void> {
+  if (!isBrowser()) return;
+
+  const cloud = await fetchCloudSnapshot(userId);
+  const localDecks = getDecks().filter((d) => !d.isStarter);
+  const localFolders = getFolders();
+  const localAttempts = getAttempts();
+  const localStats = getUserStats();
+  const localPrompt = window.localStorage.getItem(KEYS.PROMPT);
+
+  const localDeckIds = new Set(localDecks.map((d) => d.id));
+  const localFolderIds = new Set(localFolders.map((f) => f.id));
+
+  const staleDeckIds = cloud.decks.filter((d) => !localDeckIds.has(d.id)).map((d) => d.id);
+  const staleFolderIds = cloud.folders
+    .filter((f) => !localFolderIds.has(f.id))
+    .map((f) => f.id);
+
+  await Promise.all([
+    pushDecksToCloud(localDecks),
+    ...localFolders.map((f) => pushFolderToCloud(f)),
+    ...localAttempts.map((a) => pushAttemptToCloud(a)),
+    pushStatsAndPromptToCloud(localStats, localPrompt),
+    ...staleDeckIds.map((id) => removeDeckFromCloud(id)),
+    ...staleFolderIds.map((id) => removeFolderFromCloud(id)),
+  ]);
+}
+
+export async function loadFromCloud(userId: string): Promise<void> {
+  if (!isBrowser()) return;
+
+  const cloud = await fetchCloudSnapshot(userId);
+  const attempts = cloud.attempts
+    .slice()
+    .sort((a, b) => (b.completedAt > a.completedAt ? 1 : -1))
+    .slice(0, 50);
+
+  window.localStorage.setItem(KEYS.DECKS, JSON.stringify(cloud.decks));
+  window.localStorage.setItem(KEYS.FOLDERS, JSON.stringify(cloud.folders));
+  window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(attempts));
+  window.localStorage.setItem(KEYS.STATS, JSON.stringify(cloud.stats));
+  if (cloud.customPrompt) {
+    window.localStorage.setItem(KEYS.PROMPT, cloud.customPrompt);
+  } else {
+    window.localStorage.removeItem(KEYS.PROMPT);
+  }
+  window.localStorage.setItem(KEYS.SEEDED, 'true');
+
+  window.dispatchEvent(new CustomEvent('penguino:decks-updated'));
+}

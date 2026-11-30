@@ -4,7 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { getOutbox, subscribeStorage } from '@/lib/storage';
-import { syncWithCloud } from '@/lib/syncEngine';
+import { loadFromCloud, saveToCloud, syncWithCloud } from '@/lib/syncEngine';
 
 interface AuthContextValue {
   user: User | null;
@@ -22,7 +22,8 @@ interface AuthContextValue {
     password: string
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
-  syncNow: () => Promise<void>;
+  saveNow: () => Promise<void>;
+  loadNow: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ error: string | null }>;
 }
 
@@ -162,9 +163,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await client.auth.signOut();
   };
 
-  const syncNow = async () => {
-    if (!user) return;
-    await runSync(user.id);
+  const saveNow = async () => {
+    if (!user || syncingRef.current || !onlineRef.current) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      await saveToCloud(user.id);
+      setLastSyncedAt(new Date().toISOString());
+      await refreshPending();
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Failed to save to cloud.');
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+    }
+  };
+
+  const loadNow = async () => {
+    if (!user || syncingRef.current || !onlineRef.current) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      await loadFromCloud(user.id);
+      setLastSyncedAt(new Date().toISOString());
+      await refreshPending();
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Failed to load from cloud.');
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+    }
   };
 
   const updateUsername = async (nextUsername: string) => {
@@ -205,7 +235,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn,
         signUp,
         signOut,
-        syncNow,
+        saveNow,
+        loadNow,
         updateUsername,
       }}
     >

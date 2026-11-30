@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
-import { mergeAndSyncWithCloud } from '@/lib/storage';
+import { loadFromCloud, mergeAndSyncWithCloud, saveToCloud } from '@/lib/storage';
 
 interface AuthContextValue {
   user: User | null;
@@ -19,7 +19,8 @@ interface AuthContextValue {
     password: string
   ) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
-  syncNow: () => Promise<void>;
+  saveNow: () => Promise<void>;
+  loadNow: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ error: string | null }>;
 }
 
@@ -113,9 +114,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await client.auth.signOut();
   };
 
-  const syncNow = async () => {
+  const saveNow = async () => {
     if (!user) return;
-    await runSync(user.id);
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      await saveToCloud(user.id);
+      setLastSyncedAt(new Date().toISOString());
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Failed to save to cloud.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const loadNow = async () => {
+    if (!user) return;
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      await loadFromCloud(user.id);
+      setLastSyncedAt(new Date().toISOString());
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Failed to load from cloud.');
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const updateUsername = async (nextUsername: string) => {
@@ -150,7 +174,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn,
         signUp,
         signOut,
-        syncNow,
+        saveNow,
+        loadNow,
         updateUsername,
       }}
     >

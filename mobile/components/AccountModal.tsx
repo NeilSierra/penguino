@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  Download,
   Eye,
   EyeOff,
   Lock,
@@ -20,7 +21,7 @@ import {
   LogOut,
   Mail,
   Pencil,
-  RefreshCw,
+  Upload,
   User,
   UserPlus,
   X,
@@ -50,7 +51,8 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
     signIn,
     signUp,
     signOut,
-    syncNow,
+    saveNow,
+    loadNow,
     updateUsername,
   } = useAuth();
 
@@ -61,6 +63,7 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [syncAction, setSyncAction] = useState<'save' | 'load' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -345,19 +348,43 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                   )}
                 </View>
 
-                <View style={styles.twoCol}>
-                  <TactileButton
-                    label="Sync Now"
-                    variant="blue"
-                    loading={syncing}
-                    disabled={!isOnline || syncing}
-                    onPress={() => {
-                      playClick();
-                      void syncNow();
-                    }}
-                    icon={<RefreshCw size={15} color={palette.blueDark} />}
-                    style={{ flex: 1 }}
-                  />
+                <View style={{ gap: 10 }}>
+                  <View style={styles.twoCol}>
+                    <TactileButton
+                      label="Save"
+                      variant="blue"
+                      loading={syncing && syncAction === 'save'}
+                      disabled={!isOnline || syncing}
+                      onPress={async () => {
+                        playClick();
+                        setSyncAction('save');
+                        try {
+                          await saveNow();
+                        } finally {
+                          setSyncAction(null);
+                        }
+                      }}
+                      icon={<Upload size={15} color={palette.blueDark} />}
+                      style={{ flex: 1 }}
+                    />
+                    <TactileButton
+                      label="Load"
+                      variant="green"
+                      loading={syncing && syncAction === 'load'}
+                      disabled={!isOnline || syncing}
+                      onPress={async () => {
+                        playClick();
+                        setSyncAction('load');
+                        try {
+                          await loadNow();
+                        } finally {
+                          setSyncAction(null);
+                        }
+                      }}
+                      icon={<Download size={15} color="#FFFFFF" />}
+                      style={{ flex: 1 }}
+                    />
+                  </View>
                   <TactileButton
                     label="Sign Out"
                     variant="danger"
@@ -367,7 +394,6 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                       onClose();
                     }}
                     icon={<LogOut size={15} color="#FFFFFF" />}
-                    style={{ flex: 1 }}
                   />
                 </View>
               </View>
