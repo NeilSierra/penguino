@@ -15,8 +15,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     summary:
       'Full web UI parity, Penguino app icon, and Supabase cloud sync.',
     added: [
-      'Added Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, and full answer breakdowns.',
+      'Added Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, Check for Updates, and full answer breakdowns.',
       'Enabled Supabase cloud sync and updated the Penguino logo app icon.',
+    ],
+    changed: [
+      'Aligned the website mobile header version badge and Home hero action buttons with the mobile app UI.',
     ],
   },
   {

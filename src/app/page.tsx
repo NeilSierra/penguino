@@ -67,24 +67,24 @@ export default function HomePage() {
                 Ready to study?
               </h1>
               <p className="mt-1 break-words text-sm font-semibold text-[#777777] dark:text-[#9BB0BC] sm:text-base">
-                Generate a quiz with AI, import your CSV, and build your best answer streak with Penguino.
+                Generate a quiz with AI, import your JSON or CSV, and build your best answer streak with Penguino.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Link
               href="/import"
               onClick={() => playClick()}
-              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A] sm:px-5 sm:text-sm"
             >
               <Upload className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              <span>Import CSV</span>
+              <span>Import Quiz</span>
             </Link>
             <Link
               href="/import?tab=prompt"
               onClick={() => playClick()}
-              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D]"
+              className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D] sm:px-5 sm:text-sm"
             >
               <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>AI Prompt</span>

@@ -15,8 +15,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     summary:
       'Updated Penguino Android app (penguino.apk) with full web UI parity, Penguino icon, and cloud sync.',
     added: [
-      'Updated the Android app with Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, and full answer breakdowns.',
+      'Updated the Android app with Edit Deck, Library filters & layout toggle, Custom Question Count, color-coded AI chatbot buttons, mascot reactions, Check for Updates, and full answer breakdowns.',
       'Enabled Supabase cloud sync and the Penguino logo app icon in the new penguino.apk build.',
+    ],
+    changed: [
+      'Aligned the website mobile header version badge and Home hero action buttons with the mobile app UI.',
     ],
   },
   {
