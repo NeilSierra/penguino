@@ -10,6 +10,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.1.8',
+    date: '2026-11-30',
+    summary:
+      'Mobile bottom gesture gutter, scrollable Patch Notes, and cleaner Settings.',
+    fixed: [
+      'Added safe-area bottom spacing to the mobile navigation bar so system gesture bars no longer overlap tabs.',
+      'Fixed the mobile Patch Notes popup so you can scroll through all release notes smoothly.',
+    ],
+    removed: [
+      'Removed the non-working UI Size setting from the mobile app.',
+    ],
+  },
+  {
     version: 'v1.1.7',
     date: '2026-11-30',
     summary:

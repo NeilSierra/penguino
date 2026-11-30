@@ -21,7 +21,6 @@ import { TactileButton } from '@/components/TactileButton';
 import { useAuth } from '@/context/AuthContext';
 import { useSound } from '@/context/SoundContext';
 import { useTheme, type Theme } from '@/context/ThemeContext';
-import { useUiSize, type UiSize } from '@/context/UiSizeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import { resetAccountData } from '@/lib/storage';
 import { checkForAppUpdate } from '@/lib/updateChecker';
@@ -34,28 +33,9 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
-const UI_SIZE_OPTIONS: { value: UiSize; label: string; desc: string }[] = [
-  { value: 'small', label: 'Compact', desc: '14px base' },
-  { value: 'default', label: 'Default', desc: '16px base' },
-  { value: 'large', label: 'Large', desc: '18px base' },
-];
-
-function isNewerVersion(remote: string, current: string): boolean {
-  const r = remote.replace(/^v/, '').split('.').map(Number);
-  const c = current.replace(/^v/, '').split('.').map(Number);
-  for (let i = 0; i < Math.max(r.length, c.length); i++) {
-    const rv = r[i] ?? 0;
-    const cv = c[i] ?? 0;
-    if (rv > cv) return true;
-    if (rv < cv) return false;
-  }
-  return false;
-}
-
 export default function SettingsScreen() {
   const { palette, resolvedTheme, theme, setTheme } = useTheme();
   const { muted, toggleMute } = useSound();
-  const { uiSize, setUiSize } = useUiSize();
   const { user, username, isOnline, syncing, pendingCount } = useAuth();
 
   const [showAccount, setShowAccount] = useState(false);
@@ -233,78 +213,6 @@ export default function SettingsScreen() {
                   }}
                 >
                   {opt.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* UI Size */}
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: palette.snow, borderColor: palette.swan },
-        ]}
-      >
-        <View style={styles.rowLeft}>
-          <Monitor size={20} color={palette.brandPrimary} strokeWidth={2.5} />
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
-            >
-              UI Size
-            </Text>
-            <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
-              Adjust overall text and spacing scale across the app.
-            </Text>
-          </View>
-        </View>
-        <View style={styles.threeCol}>
-          {UI_SIZE_OPTIONS.map((opt) => {
-            const active = uiSize === opt.value;
-            return (
-              <Pressable
-                key={opt.value}
-                onPress={() => {
-                  playClick();
-                  setUiSize(opt.value);
-                }}
-                style={[
-                  styles.sizeOptBtn,
-                  {
-                    backgroundColor: active ? palette.blueTint : neutralBtnBg,
-                    borderColor: active ? palette.blue : palette.swan,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: active
-                      ? resolvedTheme === 'dark'
-                        ? '#84D8FF'
-                        : '#1899D6'
-                      : palette.wolf,
-                    fontFamily: FONTS.bodyExtraBold,
-                    fontSize: 12,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {opt.label}
-                </Text>
-                <Text
-                  style={{
-                    color: active
-                      ? resolvedTheme === 'dark'
-                        ? '#84D8FF'
-                        : '#1899D6'
-                      : palette.wolf,
-                    fontFamily: FONTS.bodyBold,
-                    fontSize: 11,
-                    opacity: 0.8,
-                  }}
-                >
-                  {opt.desc}
                 </Text>
               </Pressable>
             );

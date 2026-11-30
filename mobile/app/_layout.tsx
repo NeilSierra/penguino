@@ -11,7 +11,6 @@ import {
 import { AuthProvider } from '@/context/AuthContext';
 import { SoundProvider } from '@/context/SoundContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
-import { UiSizeProvider } from '@/context/UiSizeContext';
 
 function RootStack() {
   const { resolvedTheme, palette } = useTheme();
@@ -46,13 +45,11 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <UiSizeProvider>
-        <SoundProvider>
-          <AuthProvider>
-            <RootStack />
-          </AuthProvider>
-        </SoundProvider>
-      </UiSizeProvider>
+      <SoundProvider>
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
+      </SoundProvider>
     </ThemeProvider>
   );
 }

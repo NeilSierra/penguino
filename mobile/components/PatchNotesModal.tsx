@@ -17,13 +17,13 @@ export function PatchNotesModal({ visible, onClose }: PatchNotesModalProps) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View
           style={[
             styles.card,
             { backgroundColor: palette.snow, borderColor: palette.swan },
           ]}
-          onPress={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <View style={[styles.header, { borderBottomColor: palette.swan }]}>
@@ -72,7 +72,12 @@ export function PatchNotesModal({ visible, onClose }: PatchNotesModalProps) {
           </View>
 
           {/* Scrollable Releases */}
-          <ScrollView style={styles.scroll} contentContainerStyle={{ gap: 14, paddingBottom: 8 }}>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={{ gap: 14, paddingBottom: 16 }}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+          >
             {RELEASE_NOTES.map((note, idx) => (
               <View
                 key={note.version}
@@ -260,8 +265,8 @@ export function PatchNotesModal({ visible, onClose }: PatchNotesModalProps) {
               }}
             />
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -274,6 +279,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   card: {
+    width: '100%',
     maxHeight: '86%',
     borderRadius: 20,
     borderWidth: 2,
@@ -307,6 +313,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   scroll: {
+    flexGrow: 0,
+    flexShrink: 1,
     paddingHorizontal: 18,
     paddingTop: 16,
   },

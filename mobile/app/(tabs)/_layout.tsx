@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookOpen,
   Download,
@@ -144,6 +144,8 @@ function MobileHeader({
 export default function TabsLayout() {
   const { palette, resolvedTheme } = useTheme();
   const { isOnline } = useAuth();
+  const insets = useSafeAreaInsets();
+  const bottomGutter = Math.max(insets.bottom, 12);
   const [showAccount, setShowAccount] = useState(false);
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [availableUpdate, setAvailableUpdate] = useState<{
@@ -224,8 +226,8 @@ export default function TabsLayout() {
             backgroundColor: palette.snow,
             borderTopColor: palette.swan,
             borderTopWidth: 2,
-            height: 64,
-            paddingBottom: 8,
+            height: 58 + bottomGutter,
+            paddingBottom: bottomGutter,
             paddingTop: 6,
           },
           tabBarLabelStyle: {
