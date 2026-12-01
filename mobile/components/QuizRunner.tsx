@@ -310,6 +310,84 @@ export function QuizRunner({
     }
   };
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT');
+
+      if (!isTyping && !feedback && !gameOver) {
+        if (currentQ.effectiveType === 'multiple_choice') {
+          const num = Number(e.key);
+          if (num >= 1 && num <= currentQ.choices.length) {
+            const picked = currentQ.choices[num - 1];
+            if (!disabledChoices.includes(picked)) {
+              setMcAnswer(picked);
+            }
+            return;
+          }
+        } else if (currentQ.effectiveType === 'true_false') {
+          if (e.key === '1') {
+            setMcAnswer('True');
+            return;
+          }
+          if (e.key === '2') {
+            setMcAnswer('False');
+            return;
+          }
+        } else if (currentQ.effectiveType === 'modified_true_false') {
+          if (e.key === '1') {
+            setMtfChoice('True');
+            return;
+          }
+          if (e.key === '2') {
+            setMtfChoice('False');
+            return;
+          }
+        }
+
+        const keyLower = e.key.toLowerCase();
+        if (keyLower === 'h' && canUseHint) {
+          e.preventDefault();
+          handleHint();
+          return;
+        }
+        if (keyLower === 's' && canSkip) {
+          e.preventDefault();
+          handleSkip();
+          return;
+        }
+      }
+
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') return;
+        if (feedback && !gameOver) {
+          e.preventDefault();
+          handleContinue();
+          return;
+        }
+        if (
+          !feedback &&
+          !gameOver &&
+          canSubmit &&
+          (currentQ.effectiveType === 'multiple_choice' ||
+            currentQ.effectiveType === 'true_false' ||
+            currentQ.effectiveType === 'modified_true_false')
+        ) {
+          e.preventDefault();
+          handleSubmit();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
+
   const progressPct = Math.round(
     ((currentIndex + (feedback ? 1 : 0)) / queue.length) * 100
   );
@@ -451,11 +529,11 @@ export function QuizRunner({
 
           {currentQ.effectiveType === 'true_false' && (
             <TrueFalseCard
-              question={currentQ.original.question}
+              question={currentQ.original.question.replace(/__([^_]+)__/g, '$1')}
               selected={mcAnswer}
               onSelect={setMcAnswer}
               disabled={Boolean(feedback)}
-              correctAnswer={currentQ.original.answer}
+              correctAnswer={currentQ.original.answer.split('|')[0].trim()}
               showFeedback={Boolean(feedback)}
             />
           )}

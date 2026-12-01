@@ -29,6 +29,8 @@ const DEFAULT_CONFIG: QuizConfig = {
   checkingMode: 'immediate',
   livesCount: 3,
   skipLimit: 3,
+  questionLimit: 'all',
+  convertMtfToTf: false,
   includedTypes: [
     'multiple_choice',
     'identification',

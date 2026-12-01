@@ -24,7 +24,24 @@ const KEYS = {
   MUTED: 'penguino_muted_v1',
   SEEDED: 'penguino_seeded_v1',
   VOTER_ID: 'penguino_voter_id_v1',
+  AUTO_SAVE: 'penguino_auto_save_v1',
 } as const;
+
+export type AutoSaveMode = 'off' | 'on_new_quiz' | 'always';
+
+export function getAutoSaveMode(): AutoSaveMode {
+  if (!isBrowser()) return 'on_new_quiz';
+  const raw = window.localStorage.getItem(KEYS.AUTO_SAVE);
+  if (raw === 'off' || raw === 'on_new_quiz' || raw === 'always') {
+    return raw;
+  }
+  return 'on_new_quiz';
+}
+
+export function setAutoSaveMode(mode: AutoSaveMode): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(KEYS.AUTO_SAVE, mode);
+}
 
 const isBrowser = () => typeof window !== 'undefined';
 
@@ -66,20 +83,26 @@ export function saveDeck(deck: QuizDeck): void {
   if (!isBrowser()) return;
   const decks = getDecks();
   const idx = decks.findIndex((d) => d.id === deck.id);
+  const isNew = idx < 0;
   if (idx >= 0) {
     decks[idx] = deck;
   } else {
     decks.unshift(deck);
   }
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
-  void pushDeckToCloud(deck).catch(() => {});
+  const mode = getAutoSaveMode();
+  if (mode === 'always' || (mode === 'on_new_quiz' && isNew)) {
+    void pushDeckToCloud(deck).catch(() => {});
+  }
 }
 
 export function deleteDeck(id: string): void {
   if (!isBrowser()) return;
   const decks = getDecks().filter((d) => d.id !== id);
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
-  void removeDeckFromCloud(id).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void removeDeckFromCloud(id).catch(() => {});
+  }
 }
 
 export function getFolders(): QuizFolder[] {
@@ -97,7 +120,9 @@ export function saveFolder(folder: QuizFolder): void {
     folders.push(folder);
   }
   window.localStorage.setItem(KEYS.FOLDERS, JSON.stringify(folders));
-  void pushFolderToCloud(folder).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void pushFolderToCloud(folder).catch(() => {});
+  }
 }
 
 export function deleteFolder(id: string): void {
@@ -109,7 +134,9 @@ export function deleteFolder(id: string): void {
     d.folderId === id ? { ...d, folderId: undefined } : d
   );
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
-  void removeFolderFromCloud(id).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void removeFolderFromCloud(id).catch(() => {});
+  }
 }
 
 export function moveDecksToFolder(deckIds: string[], folderId?: string): void {
@@ -119,8 +146,10 @@ export function moveDecksToFolder(deckIds: string[], folderId?: string): void {
     idSet.has(d.id) ? { ...d, folderId } : d
   );
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
-  const updatedDecks = decks.filter((d) => idSet.has(d.id));
-  void pushDecksToCloud(updatedDecks).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    const updatedDecks = decks.filter((d) => idSet.has(d.id));
+    void pushDecksToCloud(updatedDecks).catch(() => {});
+  }
 }
 
 export function getAttempts(): QuizAttempt[] {
@@ -131,7 +160,9 @@ export function getAttempts(): QuizAttempt[] {
 export function clearAttempts(): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify([]));
-  void clearCloudAttempts().catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void clearCloudAttempts().catch(() => {});
+  }
 }
 
 export function saveAttempt(attempt: QuizAttempt): void {
@@ -140,7 +171,9 @@ export function saveAttempt(attempt: QuizAttempt): void {
   attempts.unshift(attempt);
   // Keep latest 50 attempts
   window.localStorage.setItem(KEYS.ATTEMPTS, JSON.stringify(attempts.slice(0, 50)));
-  void pushAttemptToCloud(attempt).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void pushAttemptToCloud(attempt).catch(() => {});
+  }
 
   // Update deck metadata (lastPlayedAt, bestScore)
   const deck = getDeckById(attempt.deckId);
@@ -182,7 +215,9 @@ export function recordStudySession(attemptMaxStreak: number = 0): UserStats {
     quizzesCompleted: current.quizzesCompleted + 1,
   };
   window.localStorage.setItem(KEYS.STATS, JSON.stringify(updated));
-  void pushStatsAndPromptToCloud(updated).catch(() => {});
+  if (getAutoSaveMode() === 'always') {
+    void pushStatsAndPromptToCloud(updated).catch(() => {});
+  }
   return updated;
 }
 

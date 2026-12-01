@@ -83,6 +83,12 @@ export function QuizLobby({
   const [draftSkips, setDraftSkips] = useState(
     typeof config.skipLimit === 'number' && config.skipLimit > 0 ? String(config.skipLimit) : '5'
   );
+  const [showLimitModal, setShowLimitModal] = useState(false);
+  const [draftLimit, setDraftLimit] = useState(
+    typeof config.questionLimit === 'number' && config.questionLimit > 0
+      ? String(config.questionLimit)
+      : '10'
+  );
 
   const typeCounts = useMemo(() => {
     return deck.questions.reduce(
@@ -103,6 +109,13 @@ export function QuizLobby({
   const activeQuestionCount = useMemo(() => {
     return deck.questions.filter((q) => config.includedTypes.includes(q.type)).length;
   }, [deck.questions, config.includedTypes]);
+
+  const effectiveQuestionCount = useMemo(() => {
+    if (typeof config.questionLimit === 'number' && config.questionLimit > 0) {
+      return Math.min(activeQuestionCount, config.questionLimit);
+    }
+    return activeQuestionCount;
+  }, [activeQuestionCount, config.questionLimit]);
 
   const toggleType = (t: QuestionType) => {
     playClick();
@@ -455,6 +468,80 @@ export function QuizLobby({
               </button>
             </div>
           </div>
+
+          {/* Convert Modified T/F -> T/F */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(config.convertMtfToTf)}
+            onClick={() => {
+              playClick();
+              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
+          >
+            <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+              Use Modified True/False as True/False
+            </span>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
+                config.convertMtfToTf
+                  ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
+                  : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                  config.convertMtfToTf ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
+
+          {/* Question Amount (All vs Custom) */}
+          <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+            <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+              <span>Questions to Quiz</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onChangeConfig({ ...config, questionLimit: 'all' });
+                }}
+                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                  !config.questionLimit || config.questionLimit === 'all'
+                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                }`}
+              >
+                All ({activeQuestionCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setDraftLimit(
+                    typeof config.questionLimit === 'number' && config.questionLimit > 0
+                      ? String(config.questionLimit)
+                      : String(Math.min(10, Math.max(1, activeQuestionCount)))
+                  );
+                  setShowLimitModal(true);
+                }}
+                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                  typeof config.questionLimit === 'number'
+                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                }`}
+              >
+                {typeof config.questionLimit === 'number'
+                  ? `Custom (${Math.min(activeQuestionCount, config.questionLimit)})`
+                  : 'Custom'}
+              </button>
+            </div>
+          </div>
         </section>
         )}
 
@@ -497,7 +584,7 @@ export function QuizLobby({
               className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-3.5 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
             >
               <Play className="h-5 w-5 fill-white" />
-              <span>Start Quiz ({activeQuestionCount} Qs)</span>
+              <span>Start Quiz ({effectiveQuestionCount} Qs)</span>
             </button>
           )}
         </div>
@@ -648,6 +735,90 @@ export function QuizLobby({
                   if (!Number.isNaN(parsed) && parsed >= 1) {
                     onChangeConfig({ ...config, skipLimit: Math.min(99, parsed) });
                     setShowSkipModal(false);
+                  }
+                }}
+                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Question Amount Modal */}
+      {showLimitModal && (
+        <div
+          onClick={() => setShowLimitModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop w-full max-w-sm rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                Custom Question Amount
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowLimitModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#777777] hover:bg-[#F7F7F7] dark:text-[#9BB0BC]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mb-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.max(1, (parseInt(draftLimit, 10) || 10) - 1);
+                  setDraftLimit(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={Math.max(1, activeQuestionCount)}
+                value={draftLimit}
+                onChange={(e) => setDraftLimit(e.target.value)}
+                className="h-11 flex-1 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] text-center font-display text-lg font-bold outline-none focus:border-[#1CB0F6] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.min(
+                    Math.max(1, activeQuestionCount),
+                    (parseInt(draftLimit, 10) || 10) + 1
+                  );
+                  setDraftLimit(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLimitModal(false)}
+                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const parsed = parseInt(draftLimit, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({
+                      ...config,
+                      questionLimit: Math.min(Math.max(1, activeQuestionCount), parsed),
+                    });
+                    setShowLimitModal(false);
                   }
                 }}
                 className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"

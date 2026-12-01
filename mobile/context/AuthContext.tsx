@@ -2,8 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import NetInfo from '@react-native-community/netinfo';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
-import { getOutbox, subscribeStorage } from '@/lib/storage';
-import { loadFromCloud, saveToCloud } from '@/lib/syncEngine';
+import { getAutoSaveMode, getOutbox, subscribeStorage } from '@/lib/storage';
+import { flushOutbox, loadFromCloud, saveToCloud } from '@/lib/syncEngine';
 
 interface AuthContextValue {
   user: User | null;
@@ -69,7 +69,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void refreshPending();
     return subscribeStorage(() => {
-      void refreshPending();
+      void (async () => {
+        const ops = await getOutbox();
+        setPendingCount(ops.length);
+        const mode = await getAutoSaveMode();
+        if (
+          mode !== 'off' &&
+          ops.length > 0 &&
+          onlineRef.current &&
+          userRef.current &&
+          !syncingRef.current
+        ) {
+          try {
+            await flushOutbox(userRef.current.id);
+            setLastSyncedAt(new Date().toISOString());
+            await refreshPending();
+          } catch {
+            // Keep ops in outbox if flush fails
+          }
+        }
+      })();
     });
   }, [refreshPending]);
 

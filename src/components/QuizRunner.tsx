@@ -537,6 +537,8 @@ export function QuizRunner({
           <h2 className="mt-3 break-words font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
             {currentQ.effectiveType === 'modified_true_false'
               ? renderUnderlinedPrompt(currentQ.original.question)
+              : currentQ.original.type === 'modified_true_false'
+              ? currentQ.original.question.replace(/__([^_]+)__/g, '$1')
               : currentQ.original.question}
           </h2>
           {hintBannerText && !feedback && (
@@ -571,7 +573,7 @@ export function QuizRunner({
               setMcSelection(choice);
             }}
             revealedCorrectChoice={
-              feedback ? currentQ.original.answer.trim() : null
+              feedback ? currentQ.original.answer.split('|')[0].trim() : null
             }
             disabled={Boolean(feedback) || gameOver}
           />

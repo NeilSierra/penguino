@@ -135,4 +135,33 @@ describe('transformQuestions', () => {
       ]);
     }
   });
+
+  it('converts modified_true_false to true_false when convertMtfToTf is enabled and respects questionLimit', () => {
+    const questions = [
+      ...SAMPLE_QUESTIONS,
+      {
+        id: '5',
+        type: 'modified_true_false' as const,
+        question: 'The __CPU__ is volatile.',
+        answer: 'False | RAM',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: '',
+        canConvertToMc: false,
+      },
+    ];
+
+    const res = transformQuestions(questions, {
+      includedTypes: ['multiple_choice', 'modified_true_false'],
+      formatConversion: 'original',
+      shuffleQuestions: false,
+      shuffleChoices: false,
+      convertMtfToTf: true,
+      questionLimit: 2,
+    });
+
+    expect(res).toHaveLength(2);
+    expect(res[1].effectiveType).toBe('true_false');
+  });
 });

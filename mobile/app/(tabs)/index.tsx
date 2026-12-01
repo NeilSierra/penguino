@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ArrowRight, Flame, Sparkles, Trophy, Upload } from 'lucide-react-native';
 import { DeckCard } from '@/components/DeckCard';
@@ -19,6 +27,7 @@ import { FONTS } from '@/theme/tokens';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const { palette, resolvedTheme } = useTheme();
   const [decks, setDecks] = useState<QuizDeck[]>([]);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
@@ -49,7 +58,7 @@ export default function HomeScreen() {
     });
   }, [refresh]);
 
-  const featuredDecks = decks.slice(0, 3);
+  const featuredDecks = decks.slice(0, width >= 768 ? 4 : 3);
 
   return (
     <ScrollView

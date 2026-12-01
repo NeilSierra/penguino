@@ -15,7 +15,22 @@ export const STORAGE_KEYS = {
   OUTBOX: 'penguino_sync_outbox_v1',
   THEME: 'penguino_theme_v1',
   UI_SIZE: 'penguino_ui_size_v1',
+  AUTO_SAVE: 'penguino_auto_save_v1',
 } as const;
+
+export type AutoSaveMode = 'off' | 'on_new_quiz' | 'always';
+
+export async function getAutoSaveMode(): Promise<AutoSaveMode> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.AUTO_SAVE);
+  if (raw === 'off' || raw === 'on_new_quiz' || raw === 'always') {
+    return raw;
+  }
+  return 'on_new_quiz';
+}
+
+export async function setAutoSaveMode(mode: AutoSaveMode): Promise<void> {
+  await AsyncStorage.setItem(STORAGE_KEYS.AUTO_SAVE, mode);
+}
 
 export type SyncOp =
   | { type: 'upsert_deck'; id: string }
@@ -99,7 +114,10 @@ export async function setOutbox(ops: SyncOp[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEYS.OUTBOX, JSON.stringify(ops));
 }
 
-async function enqueueSyncOp(op: SyncOp): Promise<void> {
+async function enqueueSyncOp(op: SyncOp, isNewQuiz = false): Promise<void> {
+  const mode = await getAutoSaveMode();
+  if (mode === 'off') return;
+  if (mode === 'on_new_quiz' && !isNewQuiz) return;
   const current = await getOutbox();
   const next = coalesceOutbox(current, op);
   await setOutbox(next);
@@ -133,13 +151,14 @@ export async function getDeckById(id: string): Promise<QuizDeck | undefined> {
 export async function saveDeck(deck: QuizDeck): Promise<void> {
   const decks = await getDecks();
   const idx = decks.findIndex((d) => d.id === deck.id);
+  const isNew = idx < 0;
   if (idx >= 0) {
     decks[idx] = deck;
   } else {
     decks.unshift(deck);
   }
   await AsyncStorage.setItem(STORAGE_KEYS.DECKS, JSON.stringify(decks));
-  await enqueueSyncOp({ type: 'upsert_deck', id: deck.id });
+  await enqueueSyncOp({ type: 'upsert_deck', id: deck.id }, isNew);
   notifyStorageListeners();
 }
 

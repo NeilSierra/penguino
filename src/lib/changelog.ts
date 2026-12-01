@@ -10,6 +10,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.3.2',
+    date: '2026-12-02',
+    summary:
+      'Configurable Cloud Auto-Save, Question Limit, Modified True/False -> True/False conversion, 1/2 keybinds, and mobile parity.',
+    added: [
+      'Added configurable Cloud Auto-Save in Settings (Off, New Quiz Added [default], All Changes) on both web and mobile.',
+      'Added Questions to Quiz limit (All or Custom amount) and "Use Modified True/False as True/False" toggle in the Pre-Quiz Lobby.',
+      'Added 4 Quick Start cards on tablets/larger screens and keyboard shortcuts (1–4, Enter, H, S) on mobile web.',
+    ],
+    changed: [
+      'Changed True / False and Modified True / False option badges and keyboard shortcuts from T/F to 1 and 2.',
+    ],
+  },
+  {
     version: 'v1.3.1',
     date: '2026-12-01',
     summary:

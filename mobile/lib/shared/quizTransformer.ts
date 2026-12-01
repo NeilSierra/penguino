@@ -17,8 +17,12 @@ export function shuffleArray<T>(items: T[], rng: () => number = Math.random): T[
 function resolveEffectiveType(
   q: Question,
   conversion: QuizConfig['formatConversion'],
-  rng: () => number
+  rng: () => number,
+  convertMtfToTf?: boolean
 ): QuestionType {
+  if (q.type === 'modified_true_false' && convertMtfToTf) {
+    return 'true_false';
+  }
   if (
     q.type === 'enumeration' ||
     q.type === 'true_false' ||
@@ -47,15 +51,29 @@ export function transformQuestions(
   questions: Question[],
   config: Pick<
     QuizConfig,
-    'includedTypes' | 'formatConversion' | 'shuffleQuestions' | 'shuffleChoices'
+    | 'includedTypes'
+    | 'formatConversion'
+    | 'shuffleQuestions'
+    | 'shuffleChoices'
+    | 'convertMtfToTf'
+    | 'questionLimit'
   >,
   rng: () => number = Math.random
 ): TransformedQuestion[] {
   const filtered = questions.filter((q) => config.includedTypes.includes(q.type));
   const ordered = config.shuffleQuestions ? shuffleArray(filtered, rng) : [...filtered];
+  const limited =
+    typeof config.questionLimit === 'number' && config.questionLimit > 0
+      ? ordered.slice(0, config.questionLimit)
+      : ordered;
 
-  return ordered.map((q) => {
-    const effectiveType = resolveEffectiveType(q, config.formatConversion, rng);
+  return limited.map((q) => {
+    const effectiveType = resolveEffectiveType(
+      q,
+      config.formatConversion,
+      rng,
+      config.convertMtfToTf
+    );
 
     let choices: string[] = [];
     if (effectiveType === 'multiple_choice') {

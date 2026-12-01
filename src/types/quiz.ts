@@ -45,6 +45,8 @@ export interface QuizConfig {
   checkingMode: CheckingMode;
   livesCount: number;
   skipLimit: number | 'unlimited';
+  questionLimit?: number | 'all';
+  convertMtfToTf?: boolean;
   includedTypes: QuestionType[];
   formatConversion: FormatConversion;
   strictMode: boolean;

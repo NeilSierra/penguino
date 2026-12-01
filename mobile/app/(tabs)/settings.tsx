@@ -22,7 +22,12 @@ import { useAuth } from '@/context/AuthContext';
 import { useSound } from '@/context/SoundContext';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
-import { resetAccountData } from '@/lib/storage';
+import {
+  getAutoSaveMode,
+  resetAccountData,
+  setAutoSaveMode,
+  type AutoSaveMode,
+} from '@/lib/storage';
 import { checkForAppUpdate } from '@/lib/updateChecker';
 import { APP_VERSION } from '@/lib/version';
 import { FONTS } from '@/theme/tokens';
@@ -33,14 +38,25 @@ const THEME_OPTIONS: { value: Theme; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
+const AUTO_SAVE_OPTIONS: { value: AutoSaveMode; label: string; desc: string }[] = [
+  { value: 'off', label: 'Off', desc: 'Manual Save only' },
+  { value: 'on_new_quiz', label: 'New Quiz Added', desc: 'Default · On import' },
+  { value: 'always', label: 'All Changes', desc: 'Edits, folders & scores' },
+];
+
 export default function SettingsScreen() {
   const { palette, resolvedTheme, theme, setTheme } = useTheme();
   const { muted, toggleMute } = useSound();
   const { user, username, isOnline, syncing, pendingCount } = useAuth();
 
+  const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('on_new_quiz');
   const [showAccount, setShowAccount] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+
+  useEffect(() => {
+    void getAutoSaveMode().then(setAutoSaveState);
+  }, []);
 
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<
@@ -158,6 +174,73 @@ export default function SettingsScreen() {
           icon={<User size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
           style={{ backgroundColor: neutralBtnBg }}
         />
+      </View>
+
+      {/* Cloud Auto-Save */}
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: palette.snow, borderColor: palette.swan },
+        ]}
+      >
+        <View>
+          <Text
+            style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
+          >
+            Cloud Auto-Save
+          </Text>
+          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+            Choose when Penguino automatically saves changes to your signed-in account.
+          </Text>
+        </View>
+        <View style={{ gap: 8 }}>
+          {AUTO_SAVE_OPTIONS.map((opt) => {
+            const active = autoSaveMode === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                onPress={() => {
+                  playClick();
+                  setAutoSaveState(opt.value);
+                  void setAutoSaveMode(opt.value);
+                }}
+                style={[
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderWidth: 2,
+                    borderRadius: 12,
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
+                    backgroundColor: active ? palette.blueTint : palette.polar,
+                    borderColor: active ? palette.blue : palette.swan,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color: active ? palette.blueDark : palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {opt.label}
+                </Text>
+                <Text
+                  style={{
+                    color: active ? palette.blueDark : palette.wolf,
+                    fontFamily: FONTS.bodyBold,
+                    fontSize: 11,
+                  }}
+                >
+                  {opt.desc}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* Theme */}

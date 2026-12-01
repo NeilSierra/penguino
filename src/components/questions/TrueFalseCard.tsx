@@ -12,8 +12,8 @@ interface TrueFalseCardProps {
 }
 
 const OPTIONS: Array<{ value: 'True' | 'False'; shortcut: string }> = [
-  { value: 'True', shortcut: 'T' },
-  { value: 'False', shortcut: 'F' },
+  { value: 'True', shortcut: '1' },
+  { value: 'False', shortcut: '2' },
 ];
 
 export function TrueFalseCard({
@@ -31,10 +31,9 @@ export function TrueFalseCard({
       ) {
         return;
       }
-      const key = e.key.toLowerCase();
-      if (key === '1' || key === 't') {
+      if (e.key === '1') {
         onSelect('True');
-      } else if (key === '2' || key === 'f') {
+      } else if (e.key === '2') {
         onSelect('False');
       }
     };

@@ -33,8 +33,8 @@ export function renderUnderlinedPrompt(text: string): React.ReactNode {
 }
 
 const OPTIONS: Array<{ value: 'True' | 'False'; shortcut: string }> = [
-  { value: 'True', shortcut: 'T' },
-  { value: 'False', shortcut: 'F' },
+  { value: 'True', shortcut: '1' },
+  { value: 'False', shortcut: '2' },
 ];
 
 export function ModifiedTrueFalseCard({
@@ -56,10 +56,9 @@ export function ModifiedTrueFalseCard({
       ) {
         return;
       }
-      const key = e.key.toLowerCase();
-      if (key === '1' || key === 't') {
+      if (e.key === '1') {
         onSelectChoice('True');
-      } else if (key === '2' || key === 'f') {
+      } else if (e.key === '2') {
         onSelectChoice('False');
       }
     };

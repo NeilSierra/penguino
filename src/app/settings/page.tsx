@@ -21,7 +21,14 @@ import { useSound } from '@/components/SoundContext';
 import { useTheme } from '@/components/ThemeContext';
 import { useUiSize, type UiSize } from '@/components/UiSizeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
-import { getAttempts, getUserStats, resetAccountData } from '@/lib/storage';
+import {
+  getAttempts,
+  getAutoSaveMode,
+  getUserStats,
+  resetAccountData,
+  setAutoSaveMode,
+  type AutoSaveMode,
+} from '@/lib/storage';
 import { APP_VERSION } from '@/lib/version';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
 
@@ -31,12 +38,19 @@ const UI_SIZE_OPTIONS: { value: UiSize; label: string; desc: string }[] = [
   { value: 'large', label: 'Large', desc: '18px base' },
 ];
 
+const AUTO_SAVE_OPTIONS: { value: AutoSaveMode; label: string; desc: string }[] = [
+  { value: 'off', label: 'Off', desc: 'Manual Save only' },
+  { value: 'on_new_quiz', label: 'New Quiz Added', desc: 'Default · Save on import' },
+  { value: 'always', label: 'All Changes', desc: 'Edits, folders & scores' },
+];
+
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { uiSize, setUiSize } = useUiSize();
   const { muted, toggleMute } = useSound();
   const { user, username, syncing } = useAuth();
 
+  const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('on_new_quiz');
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
     bestStreak: 0,
@@ -47,6 +61,7 @@ export default function SettingsPage() {
   const [showAccountModal, setShowAccountModal] = useState(false);
 
   useEffect(() => {
+    setAutoSaveState(getAutoSaveMode());
     const refresh = () => {
       setAttempts(getAttempts());
       setStats(getUserStats());
@@ -102,6 +117,44 @@ export default function SettingsPage() {
             <User className="h-4 w-4 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
             <span>{user ? 'Manage' : 'Sign In'}</span>
           </button>
+        </section>
+
+        {/* Cloud Auto-Save */}
+        <section className="tactile-card space-y-4 p-5 sm:p-6">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
+              Cloud Auto-Save
+            </h2>
+            <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+              Choose when Penguino automatically saves changes to your signed-in account.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+            {AUTO_SAVE_OPTIONS.map((opt) => {
+              const active = autoSaveMode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setAutoSaveMode(opt.value);
+                    setAutoSaveState(opt.value);
+                  }}
+                  className={`tactile-btn flex min-h-[60px] flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-3 py-2.5 text-center transition-colors ${
+                    active
+                      ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] shadow-[0_3px_0_#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]'
+                  }`}
+                >
+                  <span className="text-xs font-extrabold uppercase tracking-[0.04em]">
+                    {opt.label}
+                  </span>
+                  <span className="text-[11px] font-semibold opacity-75">{opt.desc}</span>
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Theme */}

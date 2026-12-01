@@ -70,6 +70,12 @@ export function QuizLobby({
   const [draftSkips, setDraftSkips] = useState(
     typeof config.skipLimit === 'number' && config.skipLimit > 0 ? String(config.skipLimit) : '5'
   );
+  const [showLimitModal, setShowLimitModal] = useState(false);
+  const [draftLimit, setDraftLimit] = useState(
+    typeof config.questionLimit === 'number' && config.questionLimit > 0
+      ? String(config.questionLimit)
+      : '10'
+  );
 
   const typeCounts = useMemo(() => {
     return deck.questions.reduce(
@@ -90,6 +96,13 @@ export function QuizLobby({
   const activeQuestionCount = useMemo(() => {
     return deck.questions.filter((q) => config.includedTypes.includes(q.type)).length;
   }, [deck.questions, config.includedTypes]);
+
+  const effectiveQuestionCount = useMemo(() => {
+    if (typeof config.questionLimit === 'number' && config.questionLimit > 0) {
+      return Math.min(activeQuestionCount, config.questionLimit);
+    }
+    return activeQuestionCount;
+  }, [activeQuestionCount, config.questionLimit]);
 
   const toggleType = (type: QuestionType) => {
     playClick();
@@ -745,6 +758,144 @@ export function QuizLobby({
               </Pressable>
             </View>
           </View>
+
+          {/* Convert Modified T/F -> T/F */}
+          <Pressable
+            onPress={() => {
+              playClick();
+              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
+            }}
+            style={[
+              styles.toggleRow,
+              { backgroundColor: optionBg, borderColor: palette.swan },
+            ]}
+          >
+            <Text
+              style={{
+                color: palette.eel,
+                fontFamily: FONTS.bodyBold,
+                fontSize: 14,
+                flex: 1,
+              }}
+            >
+              Use Modified True/False as True/False
+            </Text>
+            <View
+              style={[
+                styles.pillSwitch,
+                {
+                  backgroundColor: config.convertMtfToTf
+                    ? isDark
+                      ? '#36821B'
+                      : '#58CC02'
+                    : isDark
+                    ? '#2B3F49'
+                    : '#E5E5E5',
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.pillThumb,
+                  {
+                    transform: [{ translateX: config.convertMtfToTf ? 20 : 2 }],
+                  },
+                ]}
+              />
+            </View>
+          </Pressable>
+
+          {/* Question Amount (All vs Custom) */}
+          <View
+            style={{
+              borderWidth: 2,
+              borderColor: palette.swan,
+              backgroundColor: optionBg,
+              borderRadius: 12,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            <Text
+              style={{
+                color: palette.eel,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 11,
+                textTransform: 'uppercase',
+              }}
+            >
+              Questions to Quiz
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Pressable
+                onPress={() => {
+                  playClick();
+                  onChangeConfig({ ...config, questionLimit: 'all' });
+                }}
+                style={[
+                  styles.livesChip,
+                  {
+                    backgroundColor:
+                      !config.questionLimit || config.questionLimit === 'all'
+                        ? palette.blueTint
+                        : palette.snow,
+                    borderColor:
+                      !config.questionLimit || config.questionLimit === 'all'
+                        ? palette.blue
+                        : palette.swan,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color:
+                      !config.questionLimit || config.questionLimit === 'all'
+                        ? palette.blueDark
+                        : palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  All ({activeQuestionCount})
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  playClick();
+                  setDraftLimit(
+                    typeof config.questionLimit === 'number' && config.questionLimit > 0
+                      ? String(config.questionLimit)
+                      : String(Math.min(10, Math.max(1, activeQuestionCount)))
+                  );
+                  setShowLimitModal(true);
+                }}
+                style={[
+                  styles.livesChip,
+                  {
+                    backgroundColor:
+                      typeof config.questionLimit === 'number' ? palette.blueTint : palette.snow,
+                    borderColor:
+                      typeof config.questionLimit === 'number' ? palette.blue : palette.swan,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color:
+                      typeof config.questionLimit === 'number' ? palette.blueDark : palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {typeof config.questionLimit === 'number'
+                    ? `Custom (${Math.min(activeQuestionCount, config.questionLimit)})`
+                    : 'Custom'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
         )}
 
@@ -781,7 +932,7 @@ export function QuizLobby({
             />
           ) : (
             <TactileButton
-              label={`Start Quiz (${activeQuestionCount} Qs)`}
+              label={`Start Quiz (${effectiveQuestionCount} Qs)`}
               variant="accent"
               disabled={activeQuestionCount === 0}
               onPress={() => {
@@ -927,6 +1078,82 @@ export function QuizLobby({
                   if (!Number.isNaN(parsed) && parsed >= 1) {
                     onChangeConfig({ ...config, skipLimit: Math.min(99, parsed) });
                     setShowSkipModal(false);
+                  }
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Custom Question Amount Modal */}
+      <Modal
+        visible={showLimitModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLimitModal(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowLimitModal(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: palette.snow, borderColor: palette.swan }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 18 }}>
+                Custom Question Amount
+              </Text>
+              <Pressable onPress={() => setShowLimitModal(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+            <View style={styles.stepperRow}>
+              <TactileButton
+                onPress={() => {
+                  const n = Math.max(1, (parseInt(draftLimit, 10) || 10) - 1);
+                  setDraftLimit(String(n));
+                }}
+                icon={<Minus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+              <TextInput
+                value={draftLimit}
+                onChangeText={setDraftLimit}
+                keyboardType="number-pad"
+                style={[
+                  styles.stepperInput,
+                  { backgroundColor: palette.polar, borderColor: palette.swan, color: palette.eel },
+                ]}
+              />
+              <TactileButton
+                onPress={() => {
+                  const n = Math.min(
+                    Math.max(1, activeQuestionCount),
+                    (parseInt(draftLimit, 10) || 10) + 1
+                  );
+                  setDraftLimit(String(n));
+                }}
+                icon={<Plus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                onPress={() => setShowLimitModal(false)}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Apply"
+                variant="green"
+                onPress={() => {
+                  const parsed = parseInt(draftLimit, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({
+                      ...config,
+                      questionLimit: Math.min(Math.max(1, activeQuestionCount), parsed),
+                    });
+                    setShowLimitModal(false);
                   }
                 }}
                 style={{ flex: 1 }}

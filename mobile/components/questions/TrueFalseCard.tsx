@@ -15,8 +15,8 @@ interface TrueFalseCardProps {
 }
 
 const OPTIONS: Array<{ value: 'True' | 'False'; shortcut: string }> = [
-  { value: 'True', shortcut: 'T' },
-  { value: 'False', shortcut: 'F' },
+  { value: 'True', shortcut: '1' },
+  { value: 'False', shortcut: '2' },
 ];
 
 export function TrueFalseCard({
