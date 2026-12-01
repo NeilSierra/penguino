@@ -598,40 +598,6 @@ export default function LibraryPage() {
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-                    Sort by Name
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        { value: 'default', label: 'Default' },
-                        { value: 'name_asc', label: 'Name (A–Z)' },
-                        { value: 'name_desc', label: 'Name (Z–A)' },
-                      ] as const
-                    ).map((opt) => {
-                      const active = sortOrder === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            playClick();
-                            setSortOrder(opt.value);
-                          }}
-                          className={`min-h-[36px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                            active
-                              ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                              : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
                     Deck Status
                   </p>
                   <div className="flex flex-wrap gap-1.5">
