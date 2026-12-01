@@ -45,7 +45,7 @@ export default function HomePage() {
     return () => window.removeEventListener('penguino:decks-updated', handleSync);
   }, []);
 
-  const featuredDecks = decks.slice(0, 3);
+  const featuredDecks = decks.slice(0, 4);
 
   return (
     <AppShell
@@ -219,8 +219,10 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
-              {featuredDecks.map((deck) => (
-                <DeckCard key={deck.id} deck={deck} />
+              {featuredDecks.map((deck, idx) => (
+                <div key={deck.id} className={idx === 3 ? 'hidden sm:block' : ''}>
+                  <DeckCard deck={deck} />
+                </div>
               ))}
             </div>
           )}
