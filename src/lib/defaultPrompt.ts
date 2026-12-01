@@ -9,18 +9,28 @@ export const PROMPT_TERM_LABELS: Record<PromptTerm, string> = {
   finals: 'Finals',
 };
 
-export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Generate a comprehensive study quiz in valid JSON format strictly from the uploaded lecture notes, PowerPoint (PPT/PDF), or topic notes below.
+export const DEFAULT_MASTER_PROMPT = `You are an expert educator and quiz designer. Your **#1 PRIORITY** is to generate **as many logical, high-value study questions as possible** in valid JSON format strictly from the uploaded lecture notes, PowerPoint (PPT/PDF), or topic notes below—all in ONE single response.
 
-### COVERAGE & EXTRACTION PROCESS (MANDATORY)
-Before writing questions, scan the ENTIRE source material page-by-page / slide-by-slide from start to finish:
-1. Extract EVERY defined term, concept, acronym, person, date, formula, classification, process, rule, cause/effect, and enumerated list in the source material.
-2. Actively route extracted facts, properties, and relationships into ALL enabled question types below—do NOT dump almost everything into \`multiple_choice\` and \`identification\`.
-3. Only exclude slide titles, learning objectives, table of contents, meta-commentary, and arbitrary classroom icebreakers/activities.
-4. Stay strictly grounded in the uploaded material; do not invent facts outside the source.
-5. If the quiz is too large to fit in one response, DO NOT drop terms—output Part 1 as valid JSON and tell me to say "continue" for the remaining slides/sections.
+### COVERAGE & EXTRACTION PROCESS (MANDATORY — MAXIMUM LOGICAL QUESTIONS)
+Scan the ENTIRE source material page-by-page / slide-by-slide from start to finish and maximize the total number of logical questions in this SINGLE response:
+1. **Maximize Logical Questions (Top Priority):** Extract EVERY testable fact and angle from every slide, paragraph, bullet point, table row, and diagram label. Every question must be logical, clear, unambiguous, and genuinely useful for studying—never pad with nonsense or forced trivia, and never skip valid facts. Extract EVERY:
+   - Defined term, concept, acronym, and symbol
+   - Person, date, milestone, and formula
+   - Property, function, advantage, disadvantage, rule, exception, and example
+   - Classification, comparison/contrast, cause/effect, and process step
+   - Enumerated list
+2. **List Expansion Rule:** Whenever the source contains a list of types, stages, steps, or categories with details, generate **BOTH**:
+   - An \`enumeration\` question for the list itself (if 2–7 items), **AND**
+   - Separate questions (\`identification\`, \`multiple_choice\`, \`true_false\`, or \`modified_true_false\`) testing the definition, role, or key detail of **every individual item** in that list.
+3. **Cross-Mode Overlap Encouraged:** Actively test important facts and concepts across **multiple question types and distinct phrasings** whenever it makes logical sense (e.g., recall via \`identification\`, conceptual/application angle via \`multiple_choice\`, and claim/term verification via \`true_false\` or \`modified_true_false\`) to reinforce mastery and maximize question count.
+4. **No Summarizing, Sampling, or Stopping Early:** NEVER compress a slide into 1–2 summary questions, NEVER skip "minor" bullets, examples, or sub-points, and NEVER stop before the very last slide/page is completely exhausted.
+5. **No Splitting:** Do NOT split into parts or ask the user to say "continue." Output the ENTIRE quiz inside ONE single valid JSON object.
+6. **Natural Type Selection:** Match each fact to whichever enabled question type(s) fit it logically—use ALL enabled question types naturally without forcing fixed percentages or dropping questions to balance ratios.
+7. Only exclude slide titles, learning objectives, table of contents, meta-commentary, and arbitrary classroom icebreakers/activities.
+8. Stay strictly grounded in the uploaded material; do not invent facts outside the source.
 
 ### OUTPUT FORMAT
-Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra prose before or after—except a 1-line "Say continue for Part 2" note if splitting—no trailing commas, and no markdown formatting inside strings except the \`__term__\` syntax required for \`modified_true_false\`):
+Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra prose before or after, no trailing commas, and no markdown formatting inside strings except the \`__term__\` syntax required for \`modified_true_false\`). Keep questions, distractors, and explanations crisp and concise so the maximum number of logical questions fit cleanly in one response:
 
 \`\`\`json
 {
@@ -34,7 +44,7 @@ Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra 
       "distractor_1": "Plausible wrong answer 1",
       "distractor_2": "Plausible wrong answer 2",
       "distractor_3": "Plausible wrong answer 3",
-      "explanation": "Concise 1-sentence explanation of why the answer is correct."
+      "explanation": "Brief 1-sentence explanation (under 15 words)."
     }
   ]
 }
@@ -42,11 +52,9 @@ Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra 
 
 ### FIELD & TYPE RULES
 - \`type\` must be one of: \`multiple_choice\`, \`identification\`, \`enumeration\`, \`true_false\`, \`modified_true_false\`.
-- **Target Distribution (IMPORTANT):** Actively distribute extracted concepts across ALL enabled types using roughly these proportions (adjusting \`enumeration\` based on how many lists exist in the source):
-{{TARGET_DISTRIBUTION}}
-- **When to use each type:**
+- **When to use each type** (let the source facts decide how many of each type to create):
   - \`identification\`: Exact-recall facts where the question gives a definition, description, or fill-in-the-blank (\`_____\`) and the answer is a **short term, name, acronym, formula, or 1–5 word phrase**. NEVER ask for a full-sentence definition in \`identification\`.
-  - \`multiple_choice\`: Term-to-definition questions, conceptual/comparison questions, or "which of the following" questions.
+  - \`multiple_choice\`: Term-to-definition questions, conceptual/comparison questions, example/scenario questions, or "which of the following" questions.
   - \`enumeration\`: Lists, types, stages, steps, or categories (2–7 items) in the source material.
   - \`true_false\`: Clear, single-claim declarative statements that are strictly true or strictly false based on the source material.
     - Balance roughly **50% \`"True"\` and 50% \`"False"\`**.
@@ -64,7 +72,7 @@ Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra 
   - Never use \`|\` inside question text, distractors, or explanations.
   - For \`identification\`: Separate acceptable exact short phrasings/acronyms with \` | \` (e.g., \`"DNA | Deoxyribonucleic Acid"\`), putting the cleanest display form first.
   - For \`enumeration\`: Separate required items with \` | \` (concise labels/terms, not full sentences), and ALWAYS state the exact count in the question (e.g., *"Enumerate the 3 types of..."*).
-- \`explanation\`: 1 concise sentence explaining why the answer is correct.
+- \`explanation\`: Ultra-concise 1-sentence explanation (under 15 words) of why the answer is correct.
 
 ### QUESTION QUALITY RULES (MANDATORY)
 1. **Term vs. Definition Consistency:**
@@ -73,6 +81,7 @@ Output ONLY a single valid JSON object inside a \`\`\`json code block (no extra 
 2. **Format Variety:** Mix direct questions and fill-in-the-blank questions (\`_____\`) across \`multiple_choice\` and \`identification\`.
 3. **Plausible Distractors:** All 3 distractors must belong to the same category/topic as the answer, must not overlap with or duplicate the correct answer, and must be clearly incorrect.
 4. **Self-Contained Questions:** Every question must be answerable without seeing the slide layout (never say "as shown in the diagram" or "in the table above").
+5. **Logical Cross-Mode Overlap Allowed, No Verbatim Duplicates:** Testing the same fact across different question types and phrasings is encouraged whenever logical (e.g., \`identification\` + \`multiple_choice\` + \`true_false\`/\`modified_true_false\`), as long as each question uses a distinct angle or phrasing rather than repeating the exact same question word-for-word.
 
 ### QUIZ PARAMETERS
 - Number of questions: {{QUESTION_COUNT}}
@@ -89,43 +98,6 @@ export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
   modified_true_false: 'Modified True / False',
 };
 
-function buildTargetDistribution(selectedTypes: QuestionType[]): string {
-  const types: QuestionType[] =
-    selectedTypes.length > 0 ? selectedTypes : ['multiple_choice'];
-
-  if (
-    types.length === 5 &&
-    types.includes('multiple_choice') &&
-    types.includes('identification') &&
-    types.includes('true_false') &&
-    types.includes('modified_true_false') &&
-    types.includes('enumeration')
-  ) {
-    return [
-      '  - `multiple_choice`: ~25%',
-      '  - `identification`: ~25%',
-      '  - `true_false`: ~20%',
-      '  - `modified_true_false`: ~20%',
-      '  - `enumeration`: ~10% (all eligible lists of 2–7 items)',
-    ].join('\n');
-  }
-
-  const hasEnum = types.includes('enumeration');
-  const nonEnum = types.filter((t) => t !== 'enumeration');
-
-  if (nonEnum.length === 0) {
-    return '  - `enumeration`: 100% (all eligible lists of 2–7 items)';
-  }
-
-  const remainingPct = hasEnum ? 90 : 100;
-  const perType = Math.round(remainingPct / nonEnum.length);
-  const lines = nonEnum.map((t) => `  - \`${t}\`: ~${perType}%`);
-  if (hasEnum) {
-    lines.push('  - `enumeration`: ~10% (all eligible lists of 2–7 items)');
-  }
-  return lines.join('\n');
-}
-
 export function buildPrompt(params: {
   template: string;
   count: number | 'max';
@@ -136,7 +108,7 @@ export function buildPrompt(params: {
   const { template, count, term = 'none', selectedTypes, topicOrNotes } = params;
   const resolvedCount =
     count === 'max'
-      ? 'Maximum possible (extract every term, concept, and list from all slides/pages)'
+      ? '**MAXIMUM POSSIBLE LOGICAL QUESTIONS — SINGLE-CALL MODE** (prioritize generating as many logical, well-formed questions as the source material supports—including cross-mode overlapping questions—all in this single response; do NOT cap, sample, reduce, or split into parts)'
       : String(count);
 
   const termLabel = PROMPT_TERM_LABELS[term];
@@ -156,7 +128,6 @@ export function buildPrompt(params: {
 
   return template
     .replace('{{TITLE_FORMAT}}', resolvedTitleFormat)
-    .replace('{{TARGET_DISTRIBUTION}}', buildTargetDistribution(selectedTypes))
     .replace('{{QUESTION_COUNT}}', resolvedCount)
     .replace('{{TERM}}', resolvedTerm)
     .replace('{{QUESTION_TYPES}}', typesList)

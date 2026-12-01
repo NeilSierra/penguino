@@ -10,6 +10,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.3.1',
+    date: '2026-12-01',
+    summary:
+      'Maximum-coverage single-call AI Master Prompt with natural type selection.',
+    changed: [
+      'Upgraded the Master Prompt on web and mobile to maximize logical questions in a single response with List Expansion, Cross-Mode Overlap, and natural question-type selection (no forced percentage caps or part splitting).',
+    ],
+  },
+  {
     version: 'v1.3.0',
     date: '2026-12-01',
     summary:
