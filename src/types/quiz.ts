@@ -1,4 +1,8 @@
-export type QuestionType = 'multiple_choice' | 'identification' | 'enumeration';
+export type QuestionType =
+  | 'multiple_choice'
+  | 'identification'
+  | 'enumeration'
+  | 'true_false';
 
 export type CheckingMode = 'immediate' | 'end' | 'gamified';
 

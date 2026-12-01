@@ -23,6 +23,7 @@ import {
 import { MultipleChoiceCard } from './questions/MultipleChoiceCard';
 import { IdentificationCard } from './questions/IdentificationCard';
 import { EnumerationCard } from './questions/EnumerationCard';
+import { TrueFalseCard } from './questions/TrueFalseCard';
 
 interface QuizRunnerProps {
   deckId: string;
@@ -86,7 +87,9 @@ export function QuizRunner({
 
   const canSubmit = (() => {
     if (!currentQ || feedback || gameOver) return false;
-    if (currentQ.effectiveType === 'multiple_choice') return Boolean(mcSelection);
+    if (currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false') {
+      return Boolean(mcSelection);
+    }
     if (currentQ.effectiveType === 'identification') return Boolean(idInput.trim());
     if (currentQ.effectiveType === 'enumeration') {
       return enumInputs.some((val) => val.trim().length > 0);
@@ -128,7 +131,7 @@ export function QuizRunner({
     let matchedItems: boolean[] | undefined;
     let userAnswer: string | string[] = '';
 
-    if (currentQ.effectiveType === 'multiple_choice') {
+    if (currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false') {
       userAnswer = mcSelection;
       const graded = gradeMultipleChoice(mcSelection, currentQ.original.answer);
       isCorrect = graded.isCorrect;
@@ -292,6 +295,7 @@ export function QuizRunner({
 
   const canUseHint = (() => {
     if (!currentQ || feedback || gameOver) return false;
+    if (currentQ.effectiveType === 'true_false') return false;
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctChoice = getAnswerItems(currentQ)[0] ?? '';
       return currentQ.choices.some(
@@ -332,7 +336,11 @@ export function QuizRunner({
   };
 
   const renderHintBannerText = (q: TransformedQuestion): string | null => {
-    if (q.effectiveType === 'multiple_choice' || revealedLetters === 0) {
+    if (
+      q.effectiveType === 'multiple_choice' ||
+      q.effectiveType === 'true_false' ||
+      revealedLetters === 0
+    ) {
       return null;
     }
 
@@ -358,6 +366,8 @@ export function QuizRunner({
   const typeLabel =
     currentQ.effectiveType === 'multiple_choice'
       ? 'Multiple Choice'
+      : currentQ.effectiveType === 'true_false'
+      ? 'True / False'
       : currentQ.effectiveType === 'identification'
       ? 'Identification'
       : `Enumeration (${currentQ.enumerationCount} items)`;
@@ -451,6 +461,20 @@ export function QuizRunner({
               feedback ? currentQ.original.answer.split('|')[0].trim() : null
             }
             eliminatedChoices={eliminatedChoices}
+            disabled={Boolean(feedback) || gameOver}
+          />
+        )}
+
+        {currentQ.effectiveType === 'true_false' && (
+          <TrueFalseCard
+            selectedChoice={mcSelection}
+            onSelect={(choice) => {
+              playClick();
+              setMcSelection(choice);
+            }}
+            revealedCorrectChoice={
+              feedback ? currentQ.original.answer.trim() : null
+            }
             disabled={Boolean(feedback) || gameOver}
           />
         )}

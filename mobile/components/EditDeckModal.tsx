@@ -177,13 +177,26 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                 >
                   <View style={styles.qTop}>
                     <View style={styles.typeRow}>
-                      {(['multiple_choice', 'identification', 'enumeration'] as QuestionType[]).map(
+                      {(
+                        ['multiple_choice', 'identification', 'enumeration', 'true_false'] as QuestionType[]
+                      ).map(
                         (t) => (
                           <Pressable
                             key={t}
                             onPress={() => {
                               playClick();
-                              updateQuestion(idx, { type: t });
+                              if (t === 'true_false') {
+                                updateQuestion(idx, {
+                                  type: t,
+                                  answer: q.answer === 'False' ? 'False' : 'True',
+                                  distractor_1: '',
+                                  distractor_2: '',
+                                  distractor_3: '',
+                                  canConvertToMc: false,
+                                });
+                              } else {
+                                updateQuestion(idx, { type: t });
+                              }
                             }}
                             style={[
                               styles.typePill,
@@ -205,7 +218,9 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                                 ? 'MC'
                                 : t === 'identification'
                                 ? 'ID'
-                                : 'ENUM'}
+                                : t === 'enumeration'
+                                ? 'ENUM'
+                                : 'TF'}
                             </Text>
                           </Pressable>
                         )
@@ -239,22 +254,59 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                     ]}
                   />
 
-                  <TextInput
-                    value={q.answer}
-                    onChangeText={(val) => updateQuestion(idx, { answer: val })}
-                    placeholder="Correct answer (use | for multiple)"
-                    placeholderTextColor={palette.hare}
-                    style={[
-                      styles.smallInput,
-                      {
-                        backgroundColor: palette.snow,
-                        borderColor: palette.swan,
-                        color: palette.eel,
-                      },
-                    ]}
-                  />
+                  {q.type === 'true_false' ? (
+                    <View style={styles.typeRow}>
+                      {(['True', 'False'] as const).map((tf) => {
+                        const selected = q.answer === tf;
+                        return (
+                          <Pressable
+                            key={tf}
+                            onPress={() => {
+                              playClick();
+                              updateQuestion(idx, { answer: tf });
+                            }}
+                            style={[
+                              styles.typePill,
+                              {
+                                flex: 1,
+                                alignItems: 'center',
+                                paddingVertical: 8,
+                                backgroundColor: selected ? palette.greenTint : palette.snow,
+                                borderColor: selected ? palette.green : palette.swan,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                color: selected ? palette.greenDark : palette.wolf,
+                                fontFamily: FONTS.bodyExtraBold,
+                                fontSize: 12,
+                              }}
+                            >
+                              {tf}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  ) : (
+                    <TextInput
+                      value={q.answer}
+                      onChangeText={(val) => updateQuestion(idx, { answer: val })}
+                      placeholder="Correct answer (use | for multiple)"
+                      placeholderTextColor={palette.hare}
+                      style={[
+                        styles.smallInput,
+                        {
+                          backgroundColor: palette.snow,
+                          borderColor: palette.swan,
+                          color: palette.eel,
+                        },
+                      ]}
+                    />
+                  )}
 
-                  {q.type !== 'enumeration' && (
+                  {q.type !== 'enumeration' && q.type !== 'true_false' && (
                     <View style={{ gap: 6 }}>
                       {(['distractor_1', 'distractor_2', 'distractor_3'] as const).map(
                         (key, dIdx) => (

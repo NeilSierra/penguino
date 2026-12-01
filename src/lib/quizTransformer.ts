@@ -19,8 +19,8 @@ function resolveEffectiveType(
   conversion: QuizConfig['formatConversion'],
   rng: () => number
 ): QuestionType {
-  if (q.type === 'enumeration') {
-    return 'enumeration';
+  if (q.type === 'enumeration' || q.type === 'true_false') {
+    return q.type;
   }
 
   switch (conversion) {

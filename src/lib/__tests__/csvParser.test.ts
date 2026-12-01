@@ -136,4 +136,45 @@ multiple_choice,Q1,A1,D1,D2,D3,Exp1`;
     expect(result.validQuestions).toHaveLength(0);
     expect(result.errors[0]).toMatch(/^Invalid JSON:/);
   });
+
+  it('parses true_false questions and rejects invalid true_false answers', () => {
+    const json = JSON.stringify([
+      {
+        type: 'true_false',
+        question: 'Water boils at 100°C at sea level.',
+        answer: 'true',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'At 1 atm, water boils at 100°C.',
+      },
+      {
+        type: 'tf',
+        question: 'The sun revolves around the Earth.',
+        answer: 'F',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'The Earth revolves around the Sun.',
+      },
+      {
+        type: 'true_false',
+        question: 'Invalid TF answer.',
+        answer: 'Maybe',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: '',
+      },
+    ]);
+
+    const result = parseJsonToQuestions(json);
+    expect(result.validQuestions).toHaveLength(2);
+    expect(result.validQuestions[0].type).toBe('true_false');
+    expect(result.validQuestions[0].answer).toBe('True');
+    expect(result.validQuestions[0].canConvertToMc).toBe(false);
+    expect(result.validQuestions[1].answer).toBe('False');
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toContain('True/False question answer must be "True" or "False".');
+  });
 });

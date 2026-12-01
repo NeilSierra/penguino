@@ -21,6 +21,14 @@ function normalizeQuestionType(raw: string): QuestionType | null {
   if (cleaned === 'enumeration' || cleaned === 'enum') {
     return 'enumeration';
   }
+  if (
+    cleaned === 'true_false' ||
+    cleaned === 'true/false' ||
+    cleaned === 'true_or_false' ||
+    cleaned === 'tf'
+  ) {
+    return 'true_false';
+  }
   return null;
 }
 
@@ -60,7 +68,7 @@ function validateAndBuildQuestion(
   const type = normalizeQuestionType(rawType);
   if (!type) {
     errors.push(
-      `${label}: Invalid question type "${rawType}". Must be multiple_choice, identification, or enumeration.`
+      `${label}: Invalid question type "${rawType}". Must be multiple_choice, identification, enumeration, or true_false.`
     );
     return null;
   }
@@ -101,16 +109,29 @@ function validateAndBuildQuestion(
     }
   }
 
+  let normalizedAnswer = answerText;
+  if (type === 'true_false') {
+    const lower = answerText.toLowerCase();
+    if (lower === 'true' || lower === 't') {
+      normalizedAnswer = 'True';
+    } else if (lower === 'false' || lower === 'f') {
+      normalizedAnswer = 'False';
+    } else {
+      errors.push(`${label}: True/False question answer must be "True" or "False".`);
+      return null;
+    }
+  }
+
   return {
     id: `q-${index + 1}-${Math.random().toString(36).slice(2, 8)}`,
     type,
     question: questionText,
-    answer: answerText,
-    distractor_1: d1,
-    distractor_2: d2,
-    distractor_3: d3,
+    answer: normalizedAnswer,
+    distractor_1: type === 'true_false' || type === 'enumeration' ? '' : d1,
+    distractor_2: type === 'true_false' || type === 'enumeration' ? '' : d2,
+    distractor_3: type === 'true_false' || type === 'enumeration' ? '' : d3,
     explanation,
-    canConvertToMc: hasAllDistractors,
+    canConvertToMc: type !== 'true_false' && type !== 'enumeration' && hasAllDistractors,
   };
 }
 

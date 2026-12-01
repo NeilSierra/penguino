@@ -89,4 +89,35 @@ describe('transformQuestions', () => {
     expect(res[3].effectiveType).toBe('enumeration');
     expect(res[3].enumerationCount).toBe(3);
   });
+
+  it('keeps both true_false and enumeration non-convertible across all conversion modes', () => {
+    const questions = [
+      ...SAMPLE_QUESTIONS,
+      {
+        id: '5',
+        type: 'true_false' as const,
+        question: 'True/False Question',
+        answer: 'True',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: '',
+        canConvertToMc: false,
+      },
+    ];
+
+    for (const formatConversion of ['all_mc', 'all_id', 'random_mix'] as const) {
+      const res = transformQuestions(
+        questions,
+        {
+          includedTypes: ['enumeration', 'true_false'],
+          formatConversion,
+          shuffleQuestions: false,
+          shuffleChoices: false,
+        },
+        () => 0.1
+      );
+      expect(res.map((r) => r.effectiveType)).toEqual(['enumeration', 'true_false']);
+    }
+  });
 });

@@ -77,7 +77,12 @@ export function QuizLobby({
         acc[q.type]++;
         return acc;
       },
-      { multiple_choice: 0, identification: 0, enumeration: 0 } as Record<QuestionType, number>
+      {
+        multiple_choice: 0,
+        identification: 0,
+        enumeration: 0,
+        true_false: 0,
+      } as Record<QuestionType, number>
     );
   }, [deck.questions]);
 
@@ -197,12 +202,13 @@ export function QuizLobby({
             <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
               2. Question Types
             </h2>
-            <div className="grid gap-2.5 sm:grid-cols-3">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {(
                 [
                   { id: 'multiple_choice', label: 'Multiple Choice' },
                   { id: 'identification', label: 'Identification' },
                   { id: 'enumeration', label: 'Enumeration' },
+                  { id: 'true_false', label: 'True / False' },
                 ] as const
               ).map((item) => {
                 const count = typeCounts[item.id];

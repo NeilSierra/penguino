@@ -30,6 +30,7 @@ import { TactileButton } from './TactileButton';
 import { EnumerationCard } from './questions/EnumerationCard';
 import { IdentificationCard } from './questions/IdentificationCard';
 import { MultipleChoiceCard } from './questions/MultipleChoiceCard';
+import { TrueFalseCard } from './questions/TrueFalseCard';
 
 interface QuizRunnerProps {
   deckId: string;
@@ -84,7 +85,7 @@ export function QuizRunner({
   if (!currentQ) return null;
 
   const canSubmit =
-    currentQ.effectiveType === 'multiple_choice'
+    currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
       ? Boolean(mcAnswer)
       : currentQ.effectiveType === 'identification'
       ? Boolean(idAnswer.trim())
@@ -95,6 +96,7 @@ export function QuizRunner({
 
   const canUseHint = (() => {
     if (feedback) return false;
+    if (currentQ.effectiveType === 'true_false') return false;
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctNorm = currentQ.original.answer.trim().toLowerCase();
       return currentQ.choices.some(
@@ -183,14 +185,14 @@ export function QuizRunner({
     if (!canSubmit || feedback) return;
 
     const userInput =
-      currentQ.effectiveType === 'multiple_choice'
+      currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
         ? mcAnswer
         : currentQ.effectiveType === 'identification'
         ? idAnswer
         : enumAnswers;
 
     const graded: { isCorrect: boolean; score: number; matchedItems?: boolean[] } =
-      currentQ.effectiveType === 'multiple_choice'
+      currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
         ? gradeMultipleChoice(mcAnswer, currentQ.original.answer)
         : currentQ.effectiveType === 'identification'
         ? gradeIdentification(idAnswer, currentQ.original.answer, config.strictMode)
@@ -332,6 +334,8 @@ export function QuizRunner({
               >
                 {currentQ.effectiveType === 'multiple_choice'
                   ? 'Multiple Choice'
+                  : currentQ.effectiveType === 'true_false'
+                  ? 'True / False'
                   : currentQ.effectiveType === 'identification'
                   ? 'Identification'
                   : 'Enumeration'}
@@ -384,6 +388,17 @@ export function QuizRunner({
               correctAnswer={currentQ.original.answer}
               showFeedback={Boolean(feedback)}
               disabledChoices={disabledChoices}
+            />
+          )}
+
+          {currentQ.effectiveType === 'true_false' && (
+            <TrueFalseCard
+              question={currentQ.original.question}
+              selected={mcAnswer}
+              onSelect={setMcAnswer}
+              disabled={Boolean(feedback)}
+              correctAnswer={currentQ.original.answer}
+              showFeedback={Boolean(feedback)}
             />
           )}
 

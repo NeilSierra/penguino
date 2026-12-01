@@ -10,6 +10,21 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.2.0',
+    date: '2026-12-01',
+    summary:
+      'True or False questions, Prompt Builder Terms dropdown, and an improved read-only auto-refreshing Master Prompt.',
+    added: [
+      'Added True or False (true_false) question support across JSON/CSV import, Quiz Lobby filters, Quiz Runner, and the mobile Deck Editor.',
+      'Added a Term dropdown (None, Prelim, Midterm, Finals) to the AI Prompt Builder on both web and mobile.',
+    ],
+    changed: [
+      'Upgraded the Master Prompt with slide-by-slide exhaustive extraction, raw JSON code-block output, strict 1–5 word identification rules, and True/False rules.',
+      'Made the Master Prompt read-only and auto-refreshing whenever you update any Prompt Builder parameter.',
+      'Kept both Enumeration and True or False questions non-convertible across Format Conversion modes.',
+    ],
+  },
+  {
     version: 'v1.1.9',
     date: '2026-12-01',
     summary:

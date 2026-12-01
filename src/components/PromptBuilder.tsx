@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, FileUp, Loader2, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, ChevronDown, Copy, ExternalLink, FileUp, Loader2, Lock, Minus, Plus, X } from 'lucide-react';
 import {
   DEFAULT_MASTER_PROMPT,
+  PROMPT_TERM_LABELS,
   QUESTION_TYPE_LABELS,
   buildPrompt,
+  type PromptTerm,
 } from '@/lib/defaultPrompt';
-import { getSavedPrompt, resetPrompt, savePrompt } from '@/lib/storage';
 import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import type { QuestionType } from '@/types/quiz';
@@ -16,7 +17,10 @@ const ALL_TYPES: QuestionType[] = [
   'multiple_choice',
   'identification',
   'enumeration',
+  'true_false',
 ];
+
+const ALL_TERMS: PromptTerm[] = ['none', 'prelim', 'midterm', 'finals'];
 
 const CHATBOT_LINKS = [
   {
@@ -48,49 +52,26 @@ const CHATBOT_LINKS = [
 export function PromptBuilder() {
   const [topicOrNotes, setTopicOrNotes] = useState('');
   const [questionCount, setQuestionCount] = useState<number | 'max'>('max');
+  const [term, setTerm] = useState<PromptTerm>('none');
   const [customCount, setCustomCount] = useState<string>('25');
   const [draftCustomCount, setDraftCustomCount] = useState<string>('25');
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [isCustomCount, setIsCustomCount] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
-  const [promptText, setPromptText] = useState(DEFAULT_MASTER_PROMPT);
-  const [customEdited, setCustomEdited] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyLoading = useDelayedLoading<'copy'>(150);
 
-  useEffect(() => {
-    const saved = getSavedPrompt();
-    if (saved !== DEFAULT_MASTER_PROMPT) {
-      setPromptText(saved);
-      setCustomEdited(true);
-    } else {
-      setPromptText(
-        buildPrompt({
-          template: DEFAULT_MASTER_PROMPT,
-          count: 'max',
-          selectedTypes: ALL_TYPES,
-          topicOrNotes: '',
-        })
-      );
-    }
-  }, []);
-
-  const syncPrompt = (
-    nextTopic: string,
-    nextCount: number | 'max',
-    nextTypes: QuestionType[]
-  ) => {
-    if (!customEdited) {
-      const updated = buildPrompt({
+  const promptText = useMemo(
+    () =>
+      buildPrompt({
         template: DEFAULT_MASTER_PROMPT,
-        count: nextCount,
-        selectedTypes: nextTypes,
-        topicOrNotes: nextTopic,
-      });
-      setPromptText(updated);
-      savePrompt(updated);
-    }
-  };
+        count: questionCount,
+        term,
+        selectedTypes,
+        topicOrNotes,
+      }),
+    [questionCount, term, selectedTypes, topicOrNotes]
+  );
 
   const handleToggleType = (type: QuestionType) => {
     playClick();
@@ -102,14 +83,12 @@ export function PromptBuilder() {
       ? selectedTypes.filter((t) => t !== type)
       : [...selectedTypes, type];
     setSelectedTypes(nextTypes);
-    syncPrompt(topicOrNotes, questionCount, nextTypes);
   };
 
   const handleSelectPresetCount = (count: number | 'max') => {
     playClick();
     setIsCustomCount(false);
     setQuestionCount(count);
-    syncPrompt(topicOrNotes, count, selectedTypes);
   };
 
   const handleApplyCustomCount = () => {
@@ -120,32 +99,11 @@ export function PromptBuilder() {
     setCustomCount(String(clamped));
     setIsCustomCount(true);
     setQuestionCount(clamped);
-    syncPrompt(topicOrNotes, clamped, selectedTypes);
     setShowCustomModal(false);
   };
 
   const handleTopicChange = (nextTopic: string) => {
     setTopicOrNotes(nextTopic);
-    syncPrompt(nextTopic, questionCount, selectedTypes);
-  };
-
-  const handlePromptManualEdit = (value: string) => {
-    setCustomEdited(true);
-    setPromptText(value);
-    savePrompt(value);
-  };
-
-  const handleReset = () => {
-    playClick();
-    resetPrompt();
-    setCustomEdited(false);
-    const rebuilt = buildPrompt({
-      template: DEFAULT_MASTER_PROMPT,
-      count: questionCount,
-      selectedTypes,
-      topicOrNotes,
-    });
-    setPromptText(rebuilt);
   };
 
   const handleCopy = async () => {
@@ -222,6 +180,37 @@ export function PromptBuilder() {
           </div>
         </div>
 
+        {/* Term Dropdown */}
+        <div>
+          <label
+            htmlFor="prompt-term-select"
+            className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+          >
+            Term
+          </label>
+          <div className="relative max-w-xs">
+            <select
+              id="prompt-term-select"
+              value={term}
+              onChange={(e) => {
+                playClick();
+                setTerm(e.target.value as PromptTerm);
+              }}
+              className="min-h-[44px] w-full appearance-none rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-3.5 pr-10 text-sm font-bold text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+            >
+              {ALL_TERMS.map((t) => (
+                <option key={t} value={t}>
+                  {PROMPT_TERM_LABELS[t]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#777777] dark:text-[#9BB0BC]"
+              strokeWidth={2.5}
+            />
+          </div>
+        </div>
+
         {/* Question Type Mix (Multi-select toggle buttons) */}
         <div>
           <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
@@ -274,65 +263,59 @@ export function PromptBuilder() {
         </div>
       </div>
 
-      {/* Live Editable Prompt */}
+      {/* Live Read-Only Prompt */}
       <div className="tactile-card space-y-4 p-4 sm:p-6">
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Master Prompt
-            </h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                Master Prompt
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-lg bg-[#F7F7F7] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:bg-[#1C2C33] dark:text-[#9BB0BC]">
+                <Lock className="h-3 w-3" strokeWidth={2.5} />
+                Read-only
+              </span>
+            </div>
             <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-              {customEdited
-                ? 'Custom edits active (saved locally). Click Reset to re-sync with controls.'
-                : 'Auto-synced with your parameters above. You can also edit directly.'}
+              Automatically updates whenever you change the controls above.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="tactile-btn flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:hover:bg-[#243740] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] sm:px-4 sm:text-xs"
-            >
-              <RotateCcw className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              <span>Reset</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={copyLoading.isLoading()}
-              onClick={() => void handleCopy()}
-              className={`tactile-btn flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-white sm:px-5 sm:text-xs ${copied
-                ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]'
-                : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A]'
-                }`}
-            >
-              {copyLoading.showSpinner('copy') ? (
-                <>
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2.5} />
-                  <span>Copying...</span>
-                </>
-              ) : copied ? (
-                <>
-                  <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                  <span>Copy Prompt</span>
-                </>
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={copyLoading.isLoading()}
+            onClick={() => void handleCopy()}
+            className={`tactile-btn flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white sm:px-5 ${copied
+              ? 'border-[#58A700] bg-[#58CC02] shadow-[0_3px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_3px_0_#255C12]'
+              : 'border-[#D9730D] bg-[#FF9428] shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A]'
+              }`}
+          >
+            {copyLoading.showSpinner('copy') ? (
+              <>
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2.5} />
+                <span>Copying...</span>
+              </>
+            ) : copied ? (
+              <>
+                <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>Copy Prompt</span>
+              </>
+            )}
+          </button>
         </div>
 
         <textarea
-          aria-label="Editable AI master prompt"
+          aria-label="Read-only AI master prompt"
+          readOnly
+          aria-readonly="true"
           rows={15}
           value={promptText}
-          onChange={(e) => handlePromptManualEdit(e.target.value)}
-          className="w-full rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 font-mono text-xs leading-relaxed text-[#4B4B4B] outline-none focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+          className="w-full cursor-default rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-4 font-mono text-xs leading-relaxed text-[#4B4B4B] outline-none dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
         />
       </div>
 

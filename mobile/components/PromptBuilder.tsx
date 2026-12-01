@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Linking,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,39 +12,58 @@ import {
 import * as Clipboard from 'expo-clipboard';
 import {
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
+  Lock,
   Minus,
   Plus,
-  RotateCcw,
   X,
 } from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import {
   buildPrompt,
   DEFAULT_MASTER_PROMPT,
+  PROMPT_TERM_LABELS,
   QUESTION_TYPE_LABELS,
+  type PromptTerm,
 } from '@/lib/shared/defaultPrompt';
 import { playClick, playCorrect } from '@/lib/soundEffects';
-import { getSavedPrompt, resetPrompt, savePrompt } from '@/lib/storage';
 import type { QuestionType } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
 import { TactileButton } from './TactileButton';
 
-const ALL_TYPES: QuestionType[] = ['multiple_choice', 'identification', 'enumeration'];
-const COUNT_PRESETS: Array<number | 'max'> = [10, 20, 30, 'max'];
+const ALL_TYPES: QuestionType[] = [
+  'multiple_choice',
+  'identification',
+  'enumeration',
+  'true_false',
+];
+const ALL_TERMS: PromptTerm[] = ['none', 'prelim', 'midterm', 'finals'];
 
 export function PromptBuilder() {
   const { palette } = useTheme();
   const [topicOrNotes, setTopicOrNotes] = useState('');
   const [questionCount, setQuestionCount] = useState<number | 'max'>('max');
+  const [term, setTerm] = useState<PromptTerm>('none');
+  const [showTermModal, setShowTermModal] = useState(false);
   const [isCustomCount, setIsCustomCount] = useState(false);
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [draftCustomCount, setDraftCustomCount] = useState('25');
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
-  const [promptText, setPromptText] = useState(DEFAULT_MASTER_PROMPT);
-  const [customEdited, setCustomEdited] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const promptText = useMemo(
+    () =>
+      buildPrompt({
+        template: DEFAULT_MASTER_PROMPT,
+        count: questionCount,
+        term,
+        selectedTypes,
+        topicOrNotes,
+      }),
+    [questionCount, term, selectedTypes, topicOrNotes]
+  );
 
   const chatbots = [
     {
@@ -76,41 +96,6 @@ export function PromptBuilder() {
     },
   ];
 
-  useEffect(() => {
-    void getSavedPrompt().then((saved) => {
-      if (saved !== DEFAULT_MASTER_PROMPT) {
-        setPromptText(saved);
-        setCustomEdited(true);
-      } else {
-        setPromptText(
-          buildPrompt({
-            template: DEFAULT_MASTER_PROMPT,
-            count: 'max',
-            selectedTypes: ALL_TYPES,
-            topicOrNotes: '',
-          })
-        );
-      }
-    });
-  }, []);
-
-  const syncPrompt = (
-    nextTopic: string,
-    nextCount: number | 'max',
-    nextTypes: QuestionType[]
-  ) => {
-    if (!customEdited) {
-      const updated = buildPrompt({
-        template: DEFAULT_MASTER_PROMPT,
-        count: nextCount,
-        selectedTypes: nextTypes,
-        topicOrNotes: nextTopic,
-      });
-      setPromptText(updated);
-      void savePrompt(updated);
-    }
-  };
-
   const handleToggleType = (type: QuestionType) => {
     playClick();
     const exists = selectedTypes.includes(type);
@@ -119,7 +104,6 @@ export function PromptBuilder() {
       ? selectedTypes.filter((t) => t !== type)
       : [...selectedTypes, type];
     setSelectedTypes(next);
-    syncPrompt(topicOrNotes, questionCount, next);
   };
 
   const handleApplyCustom = () => {
@@ -129,7 +113,6 @@ export function PromptBuilder() {
     playClick();
     setIsCustomCount(true);
     setQuestionCount(clamped);
-    syncPrompt(topicOrNotes, clamped, selectedTypes);
     setShowCustomModal(false);
   };
 
@@ -138,20 +121,6 @@ export function PromptBuilder() {
     playCorrect();
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleReset = async () => {
-    playClick();
-    await resetPrompt();
-    setCustomEdited(false);
-    setPromptText(
-      buildPrompt({
-        template: DEFAULT_MASTER_PROMPT,
-        count: questionCount,
-        selectedTypes,
-        topicOrNotes,
-      })
-    );
   };
 
   return (
@@ -205,7 +174,6 @@ export function PromptBuilder() {
               playClick();
               setIsCustomCount(false);
               setQuestionCount('max');
-              syncPrompt(topicOrNotes, 'max', selectedTypes);
             }}
             style={[
               styles.chip,
@@ -268,6 +236,39 @@ export function PromptBuilder() {
         </View>
 
         <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
+          Term
+        </Text>
+        <Pressable
+          onPress={() => {
+            playClick();
+            setShowTermModal(true);
+          }}
+          style={[
+            styles.notesInput,
+            {
+              minHeight: 44,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: palette.polar,
+              borderColor: palette.swan,
+              marginBottom: 8,
+            },
+          ]}
+        >
+          <Text
+            style={{
+              color: palette.eel,
+              fontFamily: FONTS.bodyBold,
+              fontSize: 13,
+            }}
+          >
+            {PROMPT_TERM_LABELS[term]}
+          </Text>
+          <ChevronDown size={16} color={palette.wolf} strokeWidth={2.5} />
+        </Pressable>
+
+        <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
           Question Type Mix
         </Text>
         <View style={styles.chipRow}>
@@ -323,7 +324,6 @@ export function PromptBuilder() {
           value={topicOrNotes}
           onChangeText={(next) => {
             setTopicOrNotes(next);
-            syncPrompt(next, questionCount, selectedTypes);
           }}
           placeholder="Paste notes or leave blank if uploading slides..."
           placeholderTextColor={palette.hare}
@@ -348,15 +348,40 @@ export function PromptBuilder() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <Text
-          style={{
-            color: palette.eel,
-            fontFamily: FONTS.display,
-            fontSize: 18,
-          }}
-        >
-          Master Prompt
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <Text
+            style={{
+              color: palette.eel,
+              fontFamily: FONTS.display,
+              fontSize: 18,
+            }}
+          >
+            Master Prompt
+          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              backgroundColor: palette.polar,
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 8,
+            }}
+          >
+            <Lock size={11} color={palette.wolf} strokeWidth={2.5} />
+            <Text
+              style={{
+                color: palette.wolf,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 10,
+                textTransform: 'uppercase',
+              }}
+            >
+              Read-only
+            </Text>
+          </View>
+        </View>
         <Text
           style={{
             color: palette.wolf,
@@ -365,18 +390,10 @@ export function PromptBuilder() {
             marginBottom: 10,
           }}
         >
-          {customEdited
-            ? 'Custom edits active. Tap Reset to re-sync.'
-            : 'Auto-updates from your choices above, or edit directly below.'}
+          Automatically updates from your choices above.
         </Text>
 
-        <View style={styles.btnRow}>
-          <TactileButton
-            label="Reset"
-            onPress={() => void handleReset()}
-            icon={<RotateCcw size={14} color={palette.eel} />}
-            style={{ flex: 1 }}
-          />
+        <View style={{ marginBottom: 10 }}>
           <TactileButton
             label={copied ? 'Copied!' : 'Copy Prompt'}
             variant={copied ? 'green' : 'accent'}
@@ -388,29 +405,32 @@ export function PromptBuilder() {
                 <Copy size={14} color="#FFFFFF" />
               )
             }
-            style={{ flex: 1 }}
           />
         </View>
 
-        <TextInput
-          value={promptText}
-          onChangeText={(val) => {
-            setCustomEdited(true);
-            setPromptText(val);
-            void savePrompt(val);
-          }}
-          multiline
-          numberOfLines={10}
-          textAlignVertical="top"
+        <ScrollView
+          nestedScrollEnabled
           style={[
             styles.promptBox,
             {
               backgroundColor: palette.polar,
               borderColor: palette.swan,
-              color: palette.eel,
+              maxHeight: 240,
             },
           ]}
-        />
+        >
+          <Text
+            selectable
+            style={{
+              color: palette.eel,
+              fontFamily: FONTS.bodyMedium,
+              fontSize: 12,
+              lineHeight: 18,
+            }}
+          >
+            {promptText}
+          </Text>
+        </ScrollView>
       </View>
 
       <View
@@ -465,6 +485,69 @@ export function PromptBuilder() {
       </View>
 
       {/* Custom Question Count Modal */}
+      <Modal
+        visible={showTermModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowTermModal(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setShowTermModal(false)}>
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 19 }}>
+                Select Term
+              </Text>
+              <Pressable onPress={() => setShowTermModal(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+            <View style={{ gap: 8 }}>
+              {ALL_TERMS.map((t) => {
+                const selected = term === t;
+                return (
+                  <Pressable
+                    key={t}
+                    onPress={() => {
+                      playClick();
+                      setTerm(t);
+                      setShowTermModal(false);
+                    }}
+                    style={[
+                      styles.chip,
+                      {
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingVertical: 12,
+                        backgroundColor: selected ? palette.blueTint : palette.polar,
+                        borderColor: selected ? palette.blue : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: selected ? palette.blueDark : palette.eel,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 14,
+                      }}
+                    >
+                      {PROMPT_TERM_LABELS[t]}
+                    </Text>
+                    {selected && <Check size={16} color={palette.blueDark} strokeWidth={3} />}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <Modal
         visible={showCustomModal}
         transparent
