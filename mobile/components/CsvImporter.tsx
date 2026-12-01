@@ -384,6 +384,11 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
                   {parseResult.validQuestions.filter((q) => q.type === 'enumeration').length} Enum
                 </Text>
               </View>
+              <View style={[styles.formatBadge, { backgroundColor: palette.greenTint }]}>
+                <Text style={{ color: palette.greenDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
+                  {parseResult.validQuestions.filter((q) => q.type === 'true_false').length} T/F
+                </Text>
+              </View>
             </View>
           )}
 

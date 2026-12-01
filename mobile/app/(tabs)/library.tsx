@@ -681,6 +681,7 @@ export default function LibraryScreen() {
                   { value: 'multiple_choice', label: 'MC' },
                   { value: 'identification', label: 'ID' },
                   { value: 'enumeration', label: 'Enum' },
+                  { value: 'true_false', label: 'T/F' },
                 ] as { value: TypeFilter; label: string }[]
               ).map((opt) => {
                 const active = typeFilter === opt.value;

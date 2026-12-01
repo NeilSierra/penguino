@@ -96,15 +96,16 @@ export function CsvImporter({
   }, [rawInput]);
 
   const typeCounts = useMemo(() => {
-    if (!parseResult) return { mc: 0, id: 0, en: 0 };
+    if (!parseResult) return { mc: 0, id: 0, en: 0, tf: 0 };
     return parseResult.validQuestions.reduce(
       (acc, q) => {
         if (q.type === 'multiple_choice') acc.mc++;
         else if (q.type === 'identification') acc.id++;
-        else acc.en++;
+        else if (q.type === 'enumeration') acc.en++;
+        else if (q.type === 'true_false') acc.tf++;
         return acc;
       },
-      { mc: 0, id: 0, en: 0 }
+      { mc: 0, id: 0, en: 0, tf: 0 }
     );
   }, [parseResult]);
 
@@ -395,6 +396,9 @@ export function CsvImporter({
                 </span>
                 <span className="rounded-full bg-[#F3E5FF] px-2.5 py-0.5 text-[#A559D9] dark:bg-[#281A36] dark:text-[#CE82FF]">
                   {typeCounts.en} Enum
+                </span>
+                <span className="rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]">
+                  {typeCounts.tf} T/F
                 </span>
               </div>
             </div>

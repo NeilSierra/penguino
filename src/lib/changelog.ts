@@ -10,6 +10,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.2.1',
+    date: '2026-12-01',
+    summary:
+      'True or False question counts in the importer and Library filter.',
+    fixed: [
+      'Added the True or False (T/F) question count badge to the Quiz Importer preview on both web and mobile (and stopped counting T/F questions under Enum on web).',
+      'Added the T/F question type filter pill in the Library on both web and mobile.',
+    ],
+  },
+  {
     version: 'v1.2.0',
     date: '2026-12-01',
     summary:

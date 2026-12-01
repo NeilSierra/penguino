@@ -511,6 +511,7 @@ export default function LibraryPage() {
                         { value: 'multiple_choice', label: 'MC' },
                         { value: 'identification', label: 'ID' },
                         { value: 'enumeration', label: 'Enum' },
+                        { value: 'true_false', label: 'T/F' },
                       ] as const
                     ).map((opt) => {
                       const active = typeFilter === opt.value;
