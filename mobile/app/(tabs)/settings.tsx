@@ -368,7 +368,7 @@ export default function SettingsScreen() {
               textStyle={{ color: palette.brandPrimary }}
             />
             <TactileButton
-              label={`Download v${latestVersion}`}
+              label="Download"
               variant="accent"
               onPress={() => {
                 playClick();

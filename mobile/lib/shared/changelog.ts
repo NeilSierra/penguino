@@ -10,6 +10,27 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.3.0',
+    date: '2026-12-01',
+    summary:
+      'Modified True or False, 3-step Pre-Quiz Lobby, configurable Lives & Skips, Folder Quiz All, Library pagination & sorting, and UI polish.',
+    added: [
+      'Added Modified True or False (modified_true_false) with underlined target terms (__word__) and replacement input when False.',
+      'Added a Skip button in Quiz Runner that moves the current question to the end of the queue (configurable: No, 3 Skips, Unlimited, or Custom).',
+      'Added configurable Starting Lives (3 Hearts or Custom modal) in Gamified mode.',
+      'Added 10-row Library pagination, Name (A–Z / Z–A) sorting, Folder "Quiz All", and Multi-Select "Quiz Selected".',
+    ],
+    changed: [
+      'Split the Pre-Quiz Lobby into a clean 3-step wizard (Mode & Lives, Question Types, Format & Options) with a darker Next button.',
+      'Updated Quick Start on Home to display 3 quizzes and renamed "Best Streak" to "Streak" on mobile.',
+      'Improved Library spacing, redesigned the Select All toolbar, and made multi-select Move to Folder and Delete icon-only.',
+      'Upgraded the Master Prompt with dynamic Target Distribution ratios, 50/50 True/False balance, and unambiguous Modified True/False rules.',
+    ],
+    fixed: [
+      'Fixed the mobile App Updates download button label to "Download" so it no longer overflows.',
+    ],
+  },
+  {
     version: 'v1.2.1',
     date: '2026-12-01',
     summary:

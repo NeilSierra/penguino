@@ -2,14 +2,18 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Check,
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Folder,
   FolderPlus,
   LayoutGrid,
   List,
+  Play,
   Plus,
   Search,
   SlidersHorizontal,
@@ -43,8 +47,11 @@ import type {
 
 type TypeFilter = 'all' | QuestionType;
 type StatusFilter = 'all' | 'custom' | 'played' | 'unplayed';
+type SortOrder = 'default' | 'name_asc' | 'name_desc';
+const PAGE_SIZE = 10;
 
 export default function LibraryPage() {
+  const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const filterMenuRef = useRef<HTMLDivElement>(null);
   const [decks, setDecks] = useState<QuizDeck[]>([]);
@@ -64,6 +71,8 @@ export default function LibraryPage() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [page, setPage] = useState(1);
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
@@ -255,7 +264,7 @@ export default function LibraryPage() {
 
   const filteredDecks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return decks.filter((d) => {
+    const list = decks.filter((d) => {
       if (activeFolderId && d.folderId !== activeFolderId) {
         return false;
       }
@@ -274,14 +283,42 @@ export default function LibraryPage() {
       if (statusFilter === 'unplayed' && d.bestScore !== undefined) return false;
       return true;
     });
-  }, [activeFolderId, decks, query, statusFilter, typeFilter]);
 
-  const hasActiveFilter = query.trim() !== '' || typeFilter !== 'all' || statusFilter !== 'all';
+    if (sortOrder === 'name_asc') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortOrder === 'name_desc') {
+      return [...list].sort((a, b) => b.title.localeCompare(a.title));
+    }
+    return list;
+  }, [activeFolderId, decks, query, sortOrder, statusFilter, typeFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeFolderId, query, sortOrder, statusFilter, typeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDecks.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedDecks = useMemo(
+    () => filteredDecks.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredDecks, safePage]
+  );
+
+  const activeFolderDecks = useMemo(
+    () => (activeFolderId ? decks.filter((d) => d.folderId === activeFolderId) : []),
+    [activeFolderId, decks]
+  );
+
+  const hasActiveFilter =
+    query.trim() !== '' ||
+    typeFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    sortOrder !== 'default';
 
   return (
     <AppShell stats={stats} recentAttempts={attempts}>
-      <div className="space-y-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="space-y-6">
+        <div className="flex flex-col justify-between gap-4 border-b-2 border-[#E5E5E5] pb-5 dark:border-[#2B3F49] sm:flex-row sm:items-center">
           <div>
             <h1 className="font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9428] sm:text-3xl">
               Library ({decks.length})
@@ -358,7 +395,11 @@ export default function LibraryPage() {
 
         {/* Folders Strip */}
         {folders.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-2 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/50">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+              Folders
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -414,28 +455,46 @@ export default function LibraryPage() {
                 </div>
               );
             })}
+            </div>
           </div>
         )}
 
-        {/* Active Folder Banner with Add Quiz CTA */}
+        {/* Active Folder Banner with Quiz All + Add Quiz CTAs */}
         {activeFolder && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-4 py-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
             <div className="flex items-center gap-2 text-sm font-bold text-[#3F5783] dark:text-[#84D8FF]">
               <Folder className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               <span>{activeFolder.name}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setPickerSelectedIds([]);
-                setShowAddToFolderModal(true);
-              }}
-              className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#58A700] bg-[#58CC02] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_2px_0_#255C12]"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={3} />
-              <span>Add Quiz</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {activeFolderDecks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    const ids = activeFolderDecks.map((d) => d.id).join(',');
+                    const title = encodeURIComponent(`${activeFolder.name} (All)`);
+                    router.push(`/quiz/combined?decks=${encodeURIComponent(ids)}&title=${title}`);
+                  }}
+                  className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012]"
+                >
+                  <Play className="h-3.5 w-3.5 fill-white" />
+                  <span>Quiz All ({activeFolderDecks.length})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setPickerSelectedIds([]);
+                  setShowAddToFolderModal(true);
+                }}
+                className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#58A700] bg-[#58CC02] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_2px_0_#255C12]"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={3} />
+                <span>Add Quiz</span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -512,6 +571,7 @@ export default function LibraryPage() {
                         { value: 'identification', label: 'ID' },
                         { value: 'enumeration', label: 'Enum' },
                         { value: 'true_false', label: 'T/F' },
+                        { value: 'modified_true_false', label: 'Mod T/F' },
                       ] as const
                     ).map((opt) => {
                       const active = typeFilter === opt.value;
@@ -522,6 +582,40 @@ export default function LibraryPage() {
                           onClick={() => {
                             playClick();
                             setTypeFilter(opt.value);
+                          }}
+                          className={`min-h-[36px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                            active
+                              ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                              : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Sort by Name
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { value: 'default', label: 'Default' },
+                        { value: 'name_asc', label: 'Name (A–Z)' },
+                        { value: 'name_desc', label: 'Name (Z–A)' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = sortOrder === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setSortOrder(opt.value);
                           }}
                           className={`min-h-[36px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
                             active
@@ -561,6 +655,40 @@ export default function LibraryPage() {
                           className={`min-h-[36px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
                             active
                               ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:border-[#36821B] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                              : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Sort by Name
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { value: 'default', label: 'Default' },
+                        { value: 'name_asc', label: 'Name (A–Z)' },
+                        { value: 'name_desc', label: 'Name (Z–A)' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = sortOrder === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            playClick();
+                            setSortOrder(opt.value);
+                          }}
+                          className={`min-h-[36px] rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                            active
+                              ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
                               : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
                           }`}
                         >
@@ -638,14 +766,26 @@ export default function LibraryPage() {
                       visibleIds.every((id) => selectedIds.includes(id));
                     setSelectedIds(allSelected ? [] : visibleIds);
                   }}
-                  className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-2.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740] sm:min-h-[40px] sm:px-3 sm:py-2 sm:text-xs"
+                  className="tactile-btn inline-flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740]"
                 >
-                  <CheckSquare className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                  <span
+                    className={`flex h-4 w-4 items-center justify-center rounded border-2 ${
+                      filteredDecks.length > 0 &&
+                      filteredDecks.every((d) => selectedIds.includes(d.id))
+                        ? 'border-[#1899D6] bg-[#1CB0F6] text-white'
+                        : 'border-[#AFAFAF] bg-transparent'
+                    }`}
+                  >
+                    {filteredDecks.length > 0 &&
+                      filteredDecks.every((d) => selectedIds.includes(d.id)) && (
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      )}
+                  </span>
                   <span>
                     {filteredDecks.length > 0 &&
                     filteredDecks.every((d) => selectedIds.includes(d.id))
-                      ? 'Deselect All'
-                      : 'Select All'}
+                      ? `Deselect All (${filteredDecks.length})`
+                      : `Select All (${filteredDecks.length})`}
                   </span>
                 </button>
               </div>
@@ -665,11 +805,21 @@ export default function LibraryPage() {
               </button>
             </div>
 
-            <div
-              className={`grid gap-2 sm:flex sm:items-center sm:justify-end ${
-                folders.length > 0 ? 'grid-cols-2' : 'grid-cols-1'
-              }`}
-            >
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <button
+                type="button"
+                disabled={selectedIds.length === 0}
+                onClick={() => {
+                  playClick();
+                  const ids = selectedIds.join(',');
+                  const title = encodeURIComponent(`Selected Quizzes (${selectedIds.length})`);
+                  router.push(`/quiz/combined?decks=${encodeURIComponent(ids)}&title=${title}`);
+                }}
+                className="tactile-btn inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-3 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#D9730D] disabled:opacity-50 dark:border-[#8F460A] dark:bg-[#BA6012]"
+              >
+                <Play className="h-3.5 w-3.5 fill-white" />
+                <span>Quiz Selected</span>
+              </button>
               {folders.length > 0 && (
                 <>
                   <button
@@ -680,18 +830,13 @@ export default function LibraryPage() {
                       playClick();
                       setShowMoveFolderMenu((prev) => !prev);
                     }}
+                    aria-label="Move to Folder"
+                    title="Move to Folder"
                     aria-expanded={showMoveFolderMenu}
                     aria-haspopup="menu"
-                    className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#E5E5E5] bg-white px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.03em] text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto sm:px-3.5 sm:text-xs sm:tracking-[0.04em]"
+                    className="tactile-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#3F5783] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] disabled:opacity-50 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740]"
                   >
-                    <Folder className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
-                    <span className="truncate">Move to Folder</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-                        showMoveFolderMenu ? 'rotate-180' : ''
-                      }`}
-                      strokeWidth={2.5}
-                    />
+                    <Folder className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                   </button>
 
                   {showMoveFolderMenu && moveMenuPos && (
@@ -752,10 +897,11 @@ export default function LibraryPage() {
                     title: `${selectedIds.length} decks`,
                   });
                 }}
-                className="tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.03em] text-white shadow-[0_2px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_2px_0_#8F2424] sm:w-auto sm:px-3.5 sm:text-xs sm:tracking-[0.04em]"
+                aria-label={`Delete ${selectedIds.length} selected`}
+                title="Delete selected"
+                className="tactile-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] text-white shadow-[0_2px_0_#EA2B2B] disabled:opacity-50 dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_2px_0_#8F2424]"
               >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
-                <span>Delete ({selectedIds.length})</span>
+                <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2.5} />
               </button>
               <button
                 type="button"
@@ -812,6 +958,7 @@ export default function LibraryPage() {
                   setQuery('');
                   setTypeFilter('all');
                   setStatusFilter('all');
+                  setSortOrder('default');
                 }}
                 className="mt-4 min-h-[40px] rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF]"
               >
@@ -820,27 +967,61 @@ export default function LibraryPage() {
             )}
           </div>
         ) : (
-          <div
-            className={
-              layout === 'grid'
-                ? 'grid gap-4 sm:grid-cols-2'
-                : 'flex flex-col gap-3'
-            }
-          >
-            {filteredDecks.map((deck) => (
-              <DeckCard
-                key={deck.id}
-                deck={deck}
-                layout={layout}
-                selectable={selectMode}
-                selected={selectedIds.includes(deck.id)}
-                folders={folders}
-                onMoveToFolder={handleMoveToFolder}
-                onToggleSelect={toggleSelectId}
-                onDelete={handleDelete}
-                onUpdate={handleUpdate}
-              />
-            ))}
+          <div className="space-y-5">
+            <div
+              className={
+                layout === 'grid'
+                  ? 'grid gap-4 sm:grid-cols-2'
+                  : 'flex flex-col gap-3'
+              }
+            >
+              {paginatedDecks.map((deck) => (
+                <DeckCard
+                  key={deck.id}
+                  deck={deck}
+                  layout={layout}
+                  selectable={selectMode}
+                  selected={selectedIds.includes(deck.id)}
+                  folders={folders}
+                  onMoveToFolder={handleMoveToFolder}
+                  onToggleSelect={toggleSelectId}
+                  onDelete={handleDelete}
+                  onUpdate={handleUpdate}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#E5E5E5] bg-white px-4 py-3 dark:border-[#2B3F49] dark:bg-[#131F24]">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    playClick();
+                    setPage((p) => Math.max(1, p - 1));
+                  }}
+                  className="tactile-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#E5E5E5] bg-white px-3 text-xs font-extrabold uppercase text-[#4B4B4B] disabled:opacity-45 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  <span>Prev</span>
+                </button>
+                <span className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                  Page {safePage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    playClick();
+                    setPage((p) => Math.min(totalPages, p + 1));
+                  }}
+                  className="tactile-btn inline-flex min-h-[38px] items-center gap-1 rounded-xl border-2 border-[#E5E5E5] bg-white px-3 text-xs font-extrabold uppercase text-[#4B4B4B] disabled:opacity-45 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

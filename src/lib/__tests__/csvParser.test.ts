@@ -177,4 +177,44 @@ multiple_choice,Q1,A1,D1,D2,D3,Exp1`;
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toContain('True/False question answer must be "True" or "False".');
   });
+
+  it('parses modified_true_false questions and validates false replacements', () => {
+    const json = JSON.stringify([
+      {
+        type: 'modified_true_false',
+        question: 'The __CPU__ executes instructions.',
+        answer: 'true',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'CPU executes instructions.',
+      },
+      {
+        type: 'mtf',
+        question: 'The __CPU__ stores files permanently.',
+        answer: 'false | Hard Drive',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'Hard Drive stores files permanently.',
+      },
+      {
+        type: 'modified_true_false',
+        question: 'Missing replacement.',
+        answer: 'False',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: '',
+      },
+    ]);
+
+    const result = parseJsonToQuestions(json);
+    expect(result.validQuestions).toHaveLength(2);
+    expect(result.validQuestions[0].type).toBe('modified_true_false');
+    expect(result.validQuestions[0].answer).toBe('True');
+    expect(result.validQuestions[1].answer).toBe('False | Hard Drive');
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toContain('False | replacement');
+  });
 });

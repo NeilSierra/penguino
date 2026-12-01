@@ -19,7 +19,11 @@ function resolveEffectiveType(
   conversion: QuizConfig['formatConversion'],
   rng: () => number
 ): QuestionType {
-  if (q.type === 'enumeration' || q.type === 'true_false') {
+  if (
+    q.type === 'enumeration' ||
+    q.type === 'true_false' ||
+    q.type === 'modified_true_false'
+  ) {
     return q.type;
   }
 

@@ -147,3 +147,28 @@ export function gradeMultipleChoice(
     score: isCorrect ? 1 : 0,
   };
 }
+
+export function gradeModifiedTrueFalse(
+  userChoice: 'True' | 'False' | '',
+  userCorrection: string,
+  answerField: string,
+  strictMode: boolean
+): { isCorrect: boolean; score: number } {
+  const parts = answerField.split('|').map((s) => s.trim());
+  const expectedChoice = parts[0]?.toLowerCase() === 'false' ? 'False' : 'True';
+  if (userChoice !== expectedChoice) {
+    return { isCorrect: false, score: 0 };
+  }
+  if (expectedChoice === 'True') {
+    return { isCorrect: true, score: 1 };
+  }
+  const expectedCorrection = parts[1] ?? '';
+  if (!expectedCorrection) {
+    return { isCorrect: true, score: 1 };
+  }
+  const isCorrect = isSingleAnswerMatch(userCorrection, expectedCorrection, strictMode);
+  return {
+    isCorrect,
+    score: isCorrect ? 1 : 0,
+  };
+}

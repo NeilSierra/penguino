@@ -389,6 +389,11 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
                   {parseResult.validQuestions.filter((q) => q.type === 'true_false').length} T/F
                 </Text>
               </View>
+              <View style={[styles.formatBadge, { backgroundColor: palette.redTint }]}>
+                <Text style={{ color: palette.redDark, fontFamily: FONTS.bodyExtraBold, fontSize: 10 }}>
+                  {parseResult.validQuestions.filter((q) => q.type === 'modified_true_false').length} Mod T/F
+                </Text>
+              </View>
             </View>
           )}
 

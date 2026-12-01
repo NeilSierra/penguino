@@ -29,6 +29,15 @@ function normalizeQuestionType(raw: string): QuestionType | null {
   ) {
     return 'true_false';
   }
+  if (
+    cleaned === 'modified_true_false' ||
+    cleaned === 'modified_true_or_false' ||
+    cleaned === 'modified_true/false' ||
+    cleaned === 'modified_tf' ||
+    cleaned === 'mtf'
+  ) {
+    return 'modified_true_false';
+  }
   return null;
 }
 
@@ -68,7 +77,7 @@ function validateAndBuildQuestion(
   const type = normalizeQuestionType(rawType);
   if (!type) {
     errors.push(
-      `${label}: Invalid question type "${rawType}". Must be multiple_choice, identification, enumeration, or true_false.`
+      `${label}: Invalid question type "${rawType}". Must be multiple_choice, identification, enumeration, true_false, or modified_true_false.`
     );
     return null;
   }
@@ -120,18 +129,41 @@ function validateAndBuildQuestion(
       errors.push(`${label}: True/False question answer must be "True" or "False".`);
       return null;
     }
+  } else if (type === 'modified_true_false') {
+    const parts = answerText.split('|').map((s) => s.trim());
+    const prefix = parts[0]?.toLowerCase() ?? '';
+    if (prefix === 'true' || prefix === 't') {
+      normalizedAnswer = 'True';
+    } else if (prefix === 'false' || prefix === 'f') {
+      const replacement = parts[1] ?? '';
+      if (!replacement) {
+        errors.push(
+          `${label}: Modified True/False false answer must be formatted as "False | replacement".`
+        );
+        return null;
+      }
+      normalizedAnswer = `False | ${replacement}`;
+    } else {
+      errors.push(
+        `${label}: Modified True/False answer must start with "True" or "False | replacement".`
+      );
+      return null;
+    }
   }
+
+  const isNonConvertible =
+    type === 'true_false' || type === 'enumeration' || type === 'modified_true_false';
 
   return {
     id: `q-${index + 1}-${Math.random().toString(36).slice(2, 8)}`,
     type,
     question: questionText,
     answer: normalizedAnswer,
-    distractor_1: type === 'true_false' || type === 'enumeration' ? '' : d1,
-    distractor_2: type === 'true_false' || type === 'enumeration' ? '' : d2,
-    distractor_3: type === 'true_false' || type === 'enumeration' ? '' : d3,
+    distractor_1: isNonConvertible ? '' : d1,
+    distractor_2: isNonConvertible ? '' : d2,
+    distractor_3: isNonConvertible ? '' : d3,
     explanation,
-    canConvertToMc: type !== 'true_false' && type !== 'enumeration' && hasAllDistractors,
+    canConvertToMc: !isNonConvertible && hasAllDistractors,
   };
 }
 

@@ -49,7 +49,7 @@ export default function HomeScreen() {
     });
   }, [refresh]);
 
-  const featuredDecks = decks.slice(0, 4);
+  const featuredDecks = decks.slice(0, 3);
 
   return (
     <ScrollView
@@ -151,7 +151,7 @@ export default function HomeScreen() {
                 }}
                 numberOfLines={1}
               >
-                BEST STREAK
+                STREAK
               </Text>
             </View>
             <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>

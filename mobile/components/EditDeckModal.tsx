@@ -178,7 +178,13 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                   <View style={styles.qTop}>
                     <View style={styles.typeRow}>
                       {(
-                        ['multiple_choice', 'identification', 'enumeration', 'true_false'] as QuestionType[]
+                        [
+                          'multiple_choice',
+                          'identification',
+                          'enumeration',
+                          'true_false',
+                          'modified_true_false',
+                        ] as QuestionType[]
                       ).map(
                         (t) => (
                           <Pressable
@@ -189,6 +195,15 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                                 updateQuestion(idx, {
                                   type: t,
                                   answer: q.answer === 'False' ? 'False' : 'True',
+                                  distractor_1: '',
+                                  distractor_2: '',
+                                  distractor_3: '',
+                                  canConvertToMc: false,
+                                });
+                              } else if (t === 'modified_true_false') {
+                                updateQuestion(idx, {
+                                  type: t,
+                                  answer: q.answer || 'True',
                                   distractor_1: '',
                                   distractor_2: '',
                                   distractor_3: '',
@@ -220,7 +235,9 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                                 ? 'ID'
                                 : t === 'enumeration'
                                 ? 'ENUM'
-                                : 'TF'}
+                                : t === 'true_false'
+                                ? 'TF'
+                                : 'MTF'}
                             </Text>
                           </Pressable>
                         )
@@ -306,7 +323,9 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                     />
                   )}
 
-                  {q.type !== 'enumeration' && q.type !== 'true_false' && (
+                  {q.type !== 'enumeration' &&
+                    q.type !== 'true_false' &&
+                    q.type !== 'modified_true_false' && (
                     <View style={{ gap: 6 }}>
                       {(['distractor_1', 'distractor_2', 'distractor_3'] as const).map(
                         (key, dIdx) => (

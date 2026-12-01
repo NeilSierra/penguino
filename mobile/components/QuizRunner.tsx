@@ -11,11 +11,20 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CheckCircle2, Flame, Heart, Lightbulb, X, XCircle } from 'lucide-react-native';
+import {
+  CheckCircle2,
+  Flame,
+  Heart,
+  Lightbulb,
+  SkipForward,
+  X,
+  XCircle,
+} from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import {
   gradeEnumeration,
   gradeIdentification,
+  gradeModifiedTrueFalse,
   gradeMultipleChoice,
 } from '@/lib/shared/grading';
 import { playClick, playComplete, playCorrect, playWrong } from '@/lib/soundEffects';
@@ -29,6 +38,7 @@ import { FONTS } from '@/theme/tokens';
 import { TactileButton } from './TactileButton';
 import { EnumerationCard } from './questions/EnumerationCard';
 import { IdentificationCard } from './questions/IdentificationCard';
+import { ModifiedTrueFalseCard } from './questions/ModifiedTrueFalseCard';
 import { MultipleChoiceCard } from './questions/MultipleChoiceCard';
 import { TrueFalseCard } from './questions/TrueFalseCard';
 
@@ -50,9 +60,12 @@ export function QuizRunner({
   onComplete,
 }: QuizRunnerProps) {
   const { palette, resolvedTheme } = useTheme();
+  const [queue, setQueue] = useState<TransformedQuestion[]>(questions);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mcAnswer, setMcAnswer] = useState('');
   const [idAnswer, setIdAnswer] = useState('');
+  const [mtfChoice, setMtfChoice] = useState<'True' | 'False' | ''>('');
+  const [mtfCorrection, setMtfCorrection] = useState('');
   const [enumAnswers, setEnumAnswers] = useState<string[]>([]);
   const [disabledChoices, setDisabledChoices] = useState<string[]>([]);
   const [revealedChars, setRevealedChars] = useState(0);
@@ -62,15 +75,20 @@ export function QuizRunner({
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [lives, setLives] = useState<number>(config.livesCount);
+  const [skipsRemaining, setSkipsRemaining] = useState<number | 'unlimited'>(
+    config.skipLimit
+  );
   const [feedback, setFeedback] = useState<QuestionResult | null>(null);
   const [gameOver, setGameOver] = useState(false);
 
-  const currentQ = questions[currentIndex];
+  const currentQ = queue[currentIndex];
 
   useEffect(() => {
     if (!currentQ) return;
     setMcAnswer('');
     setIdAnswer('');
+    setMtfChoice('');
+    setMtfCorrection('');
     setEnumAnswers(
       currentQ.effectiveType === 'enumeration'
         ? Array(currentQ.enumerationCount).fill('')
@@ -87,6 +105,8 @@ export function QuizRunner({
   const canSubmit =
     currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
       ? Boolean(mcAnswer)
+      : currentQ.effectiveType === 'modified_true_false'
+      ? mtfChoice === 'True' || (mtfChoice === 'False' && Boolean(mtfCorrection.trim()))
       : currentQ.effectiveType === 'identification'
       ? Boolean(idAnswer.trim())
       : enumAnswers.some((v) => v.trim());
@@ -96,7 +116,12 @@ export function QuizRunner({
 
   const canUseHint = (() => {
     if (feedback) return false;
-    if (currentQ.effectiveType === 'true_false') return false;
+    if (
+      currentQ.effectiveType === 'true_false' ||
+      currentQ.effectiveType === 'modified_true_false'
+    ) {
+      return false;
+    }
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctNorm = currentQ.original.answer.trim().toLowerCase();
       return currentQ.choices.some(
@@ -187,6 +212,10 @@ export function QuizRunner({
     const userInput =
       currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
         ? mcAnswer
+        : currentQ.effectiveType === 'modified_true_false'
+        ? mtfChoice === 'False'
+          ? `False | ${mtfCorrection.trim()}`
+          : mtfChoice
         : currentQ.effectiveType === 'identification'
         ? idAnswer
         : enumAnswers;
@@ -194,6 +223,13 @@ export function QuizRunner({
     const graded: { isCorrect: boolean; score: number; matchedItems?: boolean[] } =
       currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false'
         ? gradeMultipleChoice(mcAnswer, currentQ.original.answer)
+        : currentQ.effectiveType === 'modified_true_false'
+        ? gradeModifiedTrueFalse(
+            mtfChoice,
+            mtfCorrection,
+            currentQ.original.answer,
+            config.strictMode
+          )
         : currentQ.effectiveType === 'identification'
         ? gradeIdentification(idAnswer, currentQ.original.answer, config.strictMode)
         : gradeEnumeration(enumAnswers, currentQ.original.answer, config.strictMode);
@@ -220,7 +256,7 @@ export function QuizRunner({
 
     if (config.checkingMode === 'end') {
       playClick();
-      if (currentIndex + 1 < questions.length) {
+      if (currentIndex + 1 < queue.length) {
         setCurrentIndex((i) => i + 1);
       } else {
         finalize(nextResults, nextMaxStreak, false);
@@ -247,15 +283,35 @@ export function QuizRunner({
   const handleContinue = () => {
     if (!feedback) return;
     playClick();
-    if (currentIndex + 1 < questions.length) {
+    if (currentIndex + 1 < queue.length) {
       setCurrentIndex((i) => i + 1);
     } else {
       finalize(results, maxStreak, false);
     }
   };
 
+  const canSkip =
+    !feedback &&
+    !gameOver &&
+    config.skipLimit !== 0 &&
+    queue.length - currentIndex > 1 &&
+    (skipsRemaining === 'unlimited' || skipsRemaining > 0);
+
+  const handleSkip = () => {
+    if (!canSkip) return;
+    playClick();
+    setQueue((prev) => [
+      ...prev.slice(0, currentIndex),
+      ...prev.slice(currentIndex + 1),
+      prev[currentIndex],
+    ]);
+    if (typeof skipsRemaining === 'number') {
+      setSkipsRemaining((s) => (typeof s === 'number' ? Math.max(0, s - 1) : s));
+    }
+  };
+
   const progressPct = Math.round(
-    ((currentIndex + (feedback ? 1 : 0)) / questions.length) * 100
+    ((currentIndex + (feedback ? 1 : 0)) / queue.length) * 100
   );
 
   const isPartial = Boolean(feedback && !feedback.isCorrect && feedback.score > 0);
@@ -336,6 +392,8 @@ export function QuizRunner({
                   ? 'Multiple Choice'
                   : currentQ.effectiveType === 'true_false'
                   ? 'True / False'
+                  : currentQ.effectiveType === 'modified_true_false'
+                  ? 'Modified True / False'
                   : currentQ.effectiveType === 'identification'
                   ? 'Identification'
                   : 'Enumeration'}
@@ -349,7 +407,7 @@ export function QuizRunner({
                 textTransform: 'uppercase',
               }}
             >
-              {currentIndex + 1} / {questions.length}
+              {currentIndex + 1} / {queue.length}
             </Text>
           </View>
 
@@ -397,6 +455,21 @@ export function QuizRunner({
               selected={mcAnswer}
               onSelect={setMcAnswer}
               disabled={Boolean(feedback)}
+              correctAnswer={currentQ.original.answer}
+              showFeedback={Boolean(feedback)}
+            />
+          )}
+
+          {currentQ.effectiveType === 'modified_true_false' && (
+            <ModifiedTrueFalseCard
+              question={currentQ.original.question}
+              selectedChoice={mtfChoice}
+              correction={mtfCorrection}
+              onSelectChoice={setMtfChoice}
+              onChangeCorrection={setMtfCorrection}
+              onSubmit={handleSubmit}
+              disabled={Boolean(feedback)}
+              strictMode={config.strictMode}
               correctAnswer={currentQ.original.answer}
               showFeedback={Boolean(feedback)}
             />
@@ -550,10 +623,24 @@ export function QuizRunner({
                 hintUsed && canUseHint ? { color: '#946200' } : undefined,
               ]}
             />
+            {config.skipLimit !== 0 && (
+              <TactileButton
+                label={
+                  skipsRemaining === 'unlimited'
+                    ? 'Skip'
+                    : `Skip (${skipsRemaining})`
+                }
+                disabled={!canSkip}
+                onPress={handleSkip}
+                icon={<SkipForward size={15} color={canSkip ? palette.eel : palette.hare} />}
+                style={{ paddingHorizontal: 14, borderRadius: 16, minHeight: 48 }}
+                textStyle={{ fontSize: 13 }}
+              />
+            )}
             <TactileButton
               label={
                 config.checkingMode === 'end'
-                  ? currentIndex + 1 < questions.length
+                  ? currentIndex + 1 < queue.length
                     ? 'Record & Next'
                     : 'Finish Quiz'
                   : 'Check Answer'

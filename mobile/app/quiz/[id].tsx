@@ -11,6 +11,7 @@ import { transformQuestions } from '@/lib/shared/quizTransformer';
 import {
   ensureStarterDeckSeeded,
   getDeckById,
+  getDecks,
   recordStudySession,
   saveAttempt,
 } from '@/lib/storage';
@@ -27,7 +28,14 @@ type Phase = 'lobby' | 'running' | 'results' | 'review';
 const DEFAULT_CONFIG: QuizConfig = {
   checkingMode: 'immediate',
   livesCount: 3,
-  includedTypes: ['multiple_choice', 'identification', 'enumeration'],
+  skipLimit: 3,
+  includedTypes: [
+    'multiple_choice',
+    'identification',
+    'enumeration',
+    'true_false',
+    'modified_true_false',
+  ],
   formatConversion: 'original',
   strictMode: false,
   shuffleQuestions: false,
@@ -35,7 +43,12 @@ const DEFAULT_CONFIG: QuizConfig = {
 };
 
 export default function QuizSessionScreen() {
-  const { id, mode } = useLocalSearchParams<{ id: string; mode?: string }>();
+  const { id, mode, decks: decksParam, title: titleParam } = useLocalSearchParams<{
+    id: string;
+    mode?: string;
+    decks?: string;
+    title?: string;
+  }>();
   const router = useRouter();
   const { palette } = useTheme();
 
@@ -51,7 +64,25 @@ export default function QuizSessionScreen() {
     let active = true;
     (async () => {
       await ensureStarterDeckSeeded();
-      const found = id ? await getDeckById(id) : undefined;
+      let found: QuizDeck | undefined;
+      if (id === 'combined' && decksParam) {
+        const ids = decksParam.split(',').map((s) => s.trim()).filter(Boolean);
+        const allDecks = await getDecks();
+        const matched = ids
+          .map((dId) => allDecks.find((d) => d.id === dId))
+          .filter((d): d is QuizDeck => Boolean(d));
+        if (matched.length > 0) {
+          found = {
+            id: 'combined',
+            title: titleParam?.trim() || `Combined Quiz (${matched.length} decks)`,
+            description: `Combined session from ${matched.length} quizzes.`,
+            questions: matched.flatMap((d) => d.questions),
+            createdAt: new Date().toISOString(),
+          };
+        }
+      } else if (id) {
+        found = await getDeckById(id);
+      }
       if (!active) return;
       if (found) {
         setDeck(found);

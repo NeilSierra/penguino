@@ -18,6 +18,7 @@ const ALL_TYPES: QuestionType[] = [
   'identification',
   'enumeration',
   'true_false',
+  'modified_true_false',
 ];
 
 const ALL_TERMS: PromptTerm[] = ['none', 'prelim', 'midterm', 'finals'];

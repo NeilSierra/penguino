@@ -1,14 +1,28 @@
-import React, { useMemo } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckSquare,
   Flame,
   Heart,
+  Minus,
   Play,
+  Plus,
   ShieldCheck,
   Shuffle,
+  SkipForward,
+  X,
   Zap,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -49,6 +63,14 @@ export function QuizLobby({
   const { palette, resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [showLivesModal, setShowLivesModal] = useState(false);
+  const [draftLives, setDraftLives] = useState(String(config.livesCount));
+  const [showSkipModal, setShowSkipModal] = useState(false);
+  const [draftSkips, setDraftSkips] = useState(
+    typeof config.skipLimit === 'number' && config.skipLimit > 0 ? String(config.skipLimit) : '5'
+  );
+
   const typeCounts = useMemo(() => {
     return deck.questions.reduce(
       (acc, q) => {
@@ -60,6 +82,7 @@ export function QuizLobby({
         identification: 0,
         enumeration: 0,
         true_false: 0,
+        modified_true_false: 0,
       } as Record<QuestionType, number>
     );
   }, [deck.questions]);
@@ -185,7 +208,63 @@ export function QuizLobby({
           </View>
         </View>
 
-        {/* 1. Checking Mode */}
+        {/* Step Indicator */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {(
+            [
+              { num: 1 as const, label: '1. Mode' },
+              { num: 2 as const, label: '2. Types' },
+              { num: 3 as const, label: '3. Options' },
+            ] as const
+          ).map((s) => {
+            const active = step === s.num;
+            const completed = step > s.num;
+            return (
+              <Pressable
+                key={s.num}
+                onPress={() => {
+                  playClick();
+                  setStep(s.num);
+                }}
+                style={{
+                  flex: 1,
+                  borderRadius: 12,
+                  borderWidth: 2,
+                  paddingVertical: 9,
+                  alignItems: 'center',
+                  backgroundColor: active
+                    ? palette.blueTint
+                    : completed
+                    ? palette.greenTint
+                    : palette.snow,
+                  borderColor: active
+                    ? palette.blue
+                    : completed
+                    ? palette.green
+                    : palette.swan,
+                }}
+              >
+                <Text
+                  style={{
+                    color: active
+                      ? palette.blueDark
+                      : completed
+                      ? palette.greenDark
+                      : palette.wolf,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {s.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Step 1. Checking Mode & Lives */}
+        {step === 1 && (
         <View
           style={[
             styles.card,
@@ -267,42 +346,63 @@ export function QuizLobby({
                 </Text>
               </View>
               <View style={styles.livesBtns}>
-                {([3, 5] as const).map((lives) => {
-                  const active = config.livesCount === lives;
-                  return (
-                    <Pressable
-                      key={lives}
-                      onPress={() => {
-                        playClick();
-                        onChangeConfig({ ...config, livesCount: lives });
-                      }}
-                      style={[
-                        styles.livesChip,
-                        {
-                          backgroundColor: active ? palette.red : optionBg,
-                          borderColor: active ? palette.red : palette.swan,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: active ? '#FFFFFF' : palette.eel,
-                          fontFamily: FONTS.bodyExtraBold,
-                          fontSize: 11,
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {lives} Hearts
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                <Pressable
+                  onPress={() => {
+                    playClick();
+                    onChangeConfig({ ...config, livesCount: 3 });
+                  }}
+                  style={[
+                    styles.livesChip,
+                    {
+                      backgroundColor: config.livesCount === 3 ? palette.red : optionBg,
+                      borderColor: config.livesCount === 3 ? palette.red : palette.swan,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: config.livesCount === 3 ? '#FFFFFF' : palette.eel,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    3 Hearts
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    playClick();
+                    setDraftLives(String(config.livesCount));
+                    setShowLivesModal(true);
+                  }}
+                  style={[
+                    styles.livesChip,
+                    {
+                      backgroundColor: config.livesCount !== 3 ? palette.red : optionBg,
+                      borderColor: config.livesCount !== 3 ? palette.red : palette.swan,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: config.livesCount !== 3 ? '#FFFFFF' : palette.eel,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {config.livesCount !== 3 ? `Custom (${config.livesCount})` : 'Custom'}
+                  </Text>
+                </Pressable>
               </View>
             </View>
           )}
         </View>
+        )}
 
-        {/* 2. Question Types & Format Conversion */}
+        {/* Step 2. Question Types */}
+        {step === 2 && (
         <View
           style={[
             styles.card,
@@ -320,6 +420,7 @@ export function QuizLobby({
                   { id: 'identification', label: 'Identification' },
                   { id: 'enumeration', label: 'Enumeration' },
                   { id: 'true_false', label: 'True / False' },
+                  { id: 'modified_true_false', label: 'Modified True / False' },
                 ] as const
               ).map((item) => {
                 const count = typeCounts[item.id];
@@ -387,7 +488,20 @@ export function QuizLobby({
               })}
             </View>
           </View>
+        </View>
+        )}
 
+        {/* Step 3. Format Conversion & Quiz Options */}
+        {step === 3 && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.snow, borderColor: palette.swan },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: palette.eel, fontFamily: FONTS.display }]}>
+            3. Format Conversion & Options
+          </Text>
           <View style={{ gap: 8 }}>
             <Text
               style={{
@@ -440,23 +554,12 @@ export function QuizLobby({
               })}
             </View>
           </View>
-        </View>
 
-        {/* 3. Quiz Options (with custom Duolingo pill switches matching web) */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.snow, borderColor: palette.swan },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: palette.eel, fontFamily: FONTS.display }]}>
-            3. Quiz Options
-          </Text>
           <View style={{ gap: 10 }}>
             {[
               {
                 key: 'strictMode' as const,
-                label: 'Strict Checking (exact case & spelling for ID / Enum)',
+                label: 'Strict Checking (exact case & spelling for ID / Enum / Modified T/F)',
                 icon: ShieldCheck,
               },
               {
@@ -531,27 +634,343 @@ export function QuizLobby({
               );
             })}
           </View>
-        </View>
 
-        {/* Start CTA */}
-        <TactileButton
-          label={`Start Quiz (${activeQuestionCount} Questions)`}
-          variant="accent"
-          disabled={activeQuestionCount === 0}
-          onPress={() => {
-            playClick();
-            onStart();
-          }}
-          icon={<Play size={18} color="#FFFFFF" fill="#FFFFFF" />}
-          style={{ minHeight: 56, borderRadius: 16 }}
-          textStyle={{ fontSize: 15, letterSpacing: 0.8 }}
-        />
+          <View
+            style={{
+              borderWidth: 2,
+              borderColor: palette.swan,
+              backgroundColor: optionBg,
+              borderRadius: 12,
+              padding: 12,
+              gap: 8,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <SkipForward size={15} color={palette.blueDark} />
+              <Text
+                style={{
+                  color: palette.eel,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Question Skips (Moves question to end)
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(
+                [
+                  { id: 0, label: 'No' },
+                  { id: 3, label: '3 Skips' },
+                  { id: 'unlimited', label: 'Unlimited' },
+                ] as const
+              ).map((opt) => {
+                const active = config.skipLimit === opt.id;
+                return (
+                  <Pressable
+                    key={String(opt.id)}
+                    onPress={() => {
+                      playClick();
+                      onChangeConfig({ ...config, skipLimit: opt.id });
+                    }}
+                    style={[
+                      styles.livesChip,
+                      {
+                        backgroundColor: active ? palette.blueTint : palette.snow,
+                        borderColor: active ? palette.blue : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active ? palette.blueDark : palette.eel,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                onPress={() => {
+                  playClick();
+                  setDraftSkips(
+                    typeof config.skipLimit === 'number' && config.skipLimit > 0
+                      ? String(config.skipLimit)
+                      : '5'
+                  );
+                  setShowSkipModal(true);
+                }}
+                style={[
+                  styles.livesChip,
+                  {
+                    backgroundColor:
+                      typeof config.skipLimit === 'number' &&
+                      config.skipLimit !== 0 &&
+                      config.skipLimit !== 3
+                        ? palette.blueTint
+                        : palette.snow,
+                    borderColor:
+                      typeof config.skipLimit === 'number' &&
+                      config.skipLimit !== 0 &&
+                      config.skipLimit !== 3
+                        ? palette.blue
+                        : palette.swan,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    color:
+                      typeof config.skipLimit === 'number' &&
+                      config.skipLimit !== 0 &&
+                      config.skipLimit !== 3
+                        ? palette.blueDark
+                        : palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {typeof config.skipLimit === 'number' &&
+                  config.skipLimit !== 0 &&
+                  config.skipLimit !== 3
+                    ? `Custom (${config.skipLimit})`
+                    : 'Custom'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+        )}
+
+        {/* Wizard Navigation / Start CTA */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {step > 1 && (
+            <TactileButton
+              label="Back"
+              onPress={() => {
+                playClick();
+                setStep((s) => (s === 3 ? 2 : 1));
+              }}
+              icon={<ArrowLeft size={16} color={palette.eel} />}
+              style={{ minHeight: 54, borderRadius: 16, paddingHorizontal: 18 }}
+            />
+          )}
+          {step < 3 ? (
+            <TactileButton
+              label="Next"
+              variant="blue"
+              onPress={() => {
+                playClick();
+                setStep((s) => (s === 1 ? 2 : 3));
+              }}
+              rightIcon={<ArrowRight size={16} color="#FFFFFF" />}
+              style={{
+                flex: 1,
+                minHeight: 54,
+                borderRadius: 16,
+                backgroundColor: isDark ? '#147EB0' : '#1899D6',
+                borderColor: isDark ? '#0E5D85' : '#1177A8',
+              }}
+              textStyle={{ color: '#FFFFFF', fontSize: 15, letterSpacing: 0.6 }}
+            />
+          ) : (
+            <TactileButton
+              label={`Start Quiz (${activeQuestionCount} Qs)`}
+              variant="accent"
+              disabled={activeQuestionCount === 0}
+              onPress={() => {
+                playClick();
+                onStart();
+              }}
+              icon={<Play size={18} color="#FFFFFF" fill="#FFFFFF" />}
+              style={{ flex: 1, minHeight: 54, borderRadius: 16 }}
+              textStyle={{ fontSize: 14, letterSpacing: 0.6 }}
+            />
+          )}
+        </View>
       </ScrollView>
+
+      {/* Custom Lives Modal */}
+      <Modal
+        visible={showLivesModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLivesModal(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowLivesModal(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: palette.snow, borderColor: palette.swan }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 18 }}>
+                Custom Starting Lives
+              </Text>
+              <Pressable onPress={() => setShowLivesModal(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+            <View style={styles.stepperRow}>
+              <TactileButton
+                onPress={() => {
+                  const n = Math.max(1, (parseInt(draftLives, 10) || 3) - 1);
+                  setDraftLives(String(n));
+                }}
+                icon={<Minus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+              <TextInput
+                value={draftLives}
+                onChangeText={setDraftLives}
+                keyboardType="number-pad"
+                style={[
+                  styles.stepperInput,
+                  { backgroundColor: palette.polar, borderColor: palette.swan, color: palette.eel },
+                ]}
+              />
+              <TactileButton
+                onPress={() => {
+                  const n = Math.min(99, (parseInt(draftLives, 10) || 3) + 1);
+                  setDraftLives(String(n));
+                }}
+                icon={<Plus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                onPress={() => setShowLivesModal(false)}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Apply"
+                variant="green"
+                onPress={() => {
+                  const parsed = parseInt(draftLives, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({ ...config, livesCount: Math.min(99, parsed) });
+                    setShowLivesModal(false);
+                  }
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Custom Skips Modal */}
+      <Modal
+        visible={showSkipModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSkipModal(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowSkipModal(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: palette.snow, borderColor: palette.swan }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 18 }}>
+                Custom Skip Limit
+              </Text>
+              <Pressable onPress={() => setShowSkipModal(false)}>
+                <X size={20} color={palette.wolf} />
+              </Pressable>
+            </View>
+            <View style={styles.stepperRow}>
+              <TactileButton
+                onPress={() => {
+                  const n = Math.max(1, (parseInt(draftSkips, 10) || 3) - 1);
+                  setDraftSkips(String(n));
+                }}
+                icon={<Minus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+              <TextInput
+                value={draftSkips}
+                onChangeText={setDraftSkips}
+                keyboardType="number-pad"
+                style={[
+                  styles.stepperInput,
+                  { backgroundColor: palette.polar, borderColor: palette.swan, color: palette.eel },
+                ]}
+              />
+              <TactileButton
+                onPress={() => {
+                  const n = Math.min(99, (parseInt(draftSkips, 10) || 3) + 1);
+                  setDraftSkips(String(n));
+                }}
+                icon={<Plus size={18} color={palette.eel} />}
+                style={{ width: 48, paddingHorizontal: 0 }}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <TactileButton
+                label="Cancel"
+                onPress={() => setShowSkipModal(false)}
+                style={{ flex: 1 }}
+              />
+              <TactileButton
+                label="Apply"
+                variant="green"
+                onPress={() => {
+                  const parsed = parseInt(draftSkips, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({ ...config, skipLimit: Math.min(99, parsed) });
+                    setShowSkipModal(false);
+                  }
+                }}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(4, 44, 96, 0.55)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    borderWidth: 2,
+    borderRadius: 20,
+    padding: 18,
+    gap: 14,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  stepperInput: {
+    flex: 1,
+    height: 48,
+    borderWidth: 2,
+    borderRadius: 12,
+    textAlign: 'center',
+    fontSize: 18,
+    fontFamily: FONTS.display,
+  },
   container: { padding: 16, paddingBottom: 36, gap: 18 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heroCard: {

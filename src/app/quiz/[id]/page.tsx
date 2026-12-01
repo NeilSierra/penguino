@@ -12,6 +12,7 @@ import { transformQuestions } from '@/lib/quizTransformer';
 import {
   ensureStarterDeckSeeded,
   getDeckById,
+  getDecks,
   recordStudySession,
   saveAttempt,
 } from '@/lib/storage';
@@ -27,7 +28,14 @@ type Phase = 'lobby' | 'running' | 'results' | 'review';
 const DEFAULT_CONFIG: QuizConfig = {
   checkingMode: 'immediate',
   livesCount: 3,
-  includedTypes: ['multiple_choice', 'identification', 'enumeration'],
+  skipLimit: 3,
+  includedTypes: [
+    'multiple_choice',
+    'identification',
+    'enumeration',
+    'true_false',
+    'modified_true_false',
+  ],
   formatConversion: 'original',
   strictMode: false,
   shuffleQuestions: false,
@@ -49,7 +57,29 @@ export default function QuizSessionPage() {
 
   useEffect(() => {
     ensureStarterDeckSeeded();
-    const found = getDeckById(deckId);
+    const searchParams = new URLSearchParams(window.location.search);
+    let found: QuizDeck | undefined;
+    if (deckId === 'combined') {
+      const deckIdsParam = searchParams.get('decks') ?? '';
+      const ids = deckIdsParam.split(',').map((s) => s.trim()).filter(Boolean);
+      const allDecks = getDecks();
+      const matched = ids
+        .map((id) => allDecks.find((d) => d.id === id))
+        .filter((d): d is QuizDeck => Boolean(d));
+      if (matched.length > 0) {
+        const customTitle = searchParams.get('title')?.trim();
+        found = {
+          id: 'combined',
+          title: customTitle || `Combined Quiz (${matched.length} decks)`,
+          description: `Combined session from ${matched.length} quizzes.`,
+          questions: matched.flatMap((d) => d.questions),
+          createdAt: new Date().toISOString(),
+        };
+      }
+    } else {
+      found = getDeckById(deckId);
+    }
+
     if (!found) {
       setNotFound(true);
       return;
@@ -57,7 +87,7 @@ export default function QuizSessionPage() {
     setDeck(found);
     const availableTypes = Array.from(new Set(found.questions.map((q) => q.type)));
     setConfig((prev) => ({ ...prev, includedTypes: availableTypes }));
-    const mode = new URLSearchParams(window.location.search).get('mode');
+    const mode = searchParams.get('mode');
     if (mode === 'review') {
       setPhase('review');
     }

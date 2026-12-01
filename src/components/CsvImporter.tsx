@@ -96,16 +96,17 @@ export function CsvImporter({
   }, [rawInput]);
 
   const typeCounts = useMemo(() => {
-    if (!parseResult) return { mc: 0, id: 0, en: 0, tf: 0 };
+    if (!parseResult) return { mc: 0, id: 0, en: 0, tf: 0, mtf: 0 };
     return parseResult.validQuestions.reduce(
       (acc, q) => {
         if (q.type === 'multiple_choice') acc.mc++;
         else if (q.type === 'identification') acc.id++;
         else if (q.type === 'enumeration') acc.en++;
         else if (q.type === 'true_false') acc.tf++;
+        else if (q.type === 'modified_true_false') acc.mtf++;
         return acc;
       },
-      { mc: 0, id: 0, en: 0, tf: 0 }
+      { mc: 0, id: 0, en: 0, tf: 0, mtf: 0 }
     );
   }, [parseResult]);
 
@@ -399,6 +400,9 @@ export function CsvImporter({
                 </span>
                 <span className="rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]">
                   {typeCounts.tf} T/F
+                </span>
+                <span className="rounded-full bg-[#FFDFE0] px-2.5 py-0.5 text-[#EA2B2B] dark:bg-[#3B191B] dark:text-[#FF7A7A]">
+                  {typeCounts.mtf} Mod T/F
                 </span>
               </div>
             </div>

@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckSquare,
   Flame,
   Heart,
+  Minus,
   Play,
+  Plus,
   ShieldCheck,
   Shuffle,
+  SkipForward,
+  X,
   Zap,
 } from 'lucide-react';
 import type {
@@ -71,6 +76,14 @@ export function QuizLobby({
   onChangeConfig,
   onStart,
 }: QuizLobbyProps) {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [showLivesModal, setShowLivesModal] = useState(false);
+  const [draftLives, setDraftLives] = useState(String(config.livesCount));
+  const [showSkipModal, setShowSkipModal] = useState(false);
+  const [draftSkips, setDraftSkips] = useState(
+    typeof config.skipLimit === 'number' && config.skipLimit > 0 ? String(config.skipLimit) : '5'
+  );
+
   const typeCounts = useMemo(() => {
     return deck.questions.reduce(
       (acc, q) => {
@@ -82,6 +95,7 @@ export function QuizLobby({
         identification: 0,
         enumeration: 0,
         true_false: 0,
+        modified_true_false: 0,
       } as Record<QuestionType, number>
     );
   }, [deck.questions]);
@@ -131,8 +145,40 @@ export function QuizLobby({
         </div>
       </div>
 
+      {/* Step Indicator */}
+      <div className="mb-5 flex items-center gap-2">
+        {[
+          { num: 1 as const, label: '1. Mode' },
+          { num: 2 as const, label: '2. Types' },
+          { num: 3 as const, label: '3. Options' },
+        ].map((s) => {
+          const active = step === s.num;
+          const completed = step > s.num;
+          return (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => {
+                playClick();
+                setStep(s.num);
+              }}
+              className={`flex-1 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                active
+                  ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                  : completed
+                  ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                  : 'border-[#E5E5E5] bg-white text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
+              }`}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="space-y-6">
-        {/* 1. Checking Mode */}
+        {/* Step 1. Checking Mode & Lives */}
+        {step === 1 && (
         <section className="tactile-card p-4 sm:p-5">
           <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
             1. Checking Mode
@@ -174,29 +220,43 @@ export function QuizLobby({
                 <span>Starting Lives</span>
               </div>
               <div className="flex gap-2">
-                {([3, 5] as const).map((lives) => (
-                  <button
-                    key={lives}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      onChangeConfig({ ...config, livesCount: lives });
-                    }}
-                    className={`rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase ${
-                      config.livesCount === lives
-                        ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white dark:border-[#BD3535] dark:bg-[#BD3535]'
-                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                    }`}
-                  >
-                    {lives} Hearts
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    onChangeConfig({ ...config, livesCount: 3 });
+                  }}
+                  className={`rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase ${
+                    config.livesCount === 3
+                      ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white dark:border-[#BD3535] dark:bg-[#BD3535]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                  }`}
+                >
+                  3 Hearts
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setDraftLives(String(config.livesCount));
+                    setShowLivesModal(true);
+                  }}
+                  className={`rounded-lg border-2 px-3 py-1 text-xs font-extrabold uppercase ${
+                    config.livesCount !== 3
+                      ? 'border-[#FF4B4B] bg-[#FF4B4B] text-white dark:border-[#BD3535] dark:bg-[#BD3535]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                  }`}
+                >
+                  {config.livesCount !== 3 ? `Custom (${config.livesCount})` : 'Custom'}
+                </button>
               </div>
             </div>
           )}
         </section>
+        )}
 
-        {/* 2. Question Types & Format Conversion */}
+        {/* Step 2. Question Types */}
+        {step === 2 && (
         <section className="tactile-card space-y-5 p-4 sm:p-5">
           <div>
             <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
@@ -209,6 +269,7 @@ export function QuizLobby({
                   { id: 'identification', label: 'Identification' },
                   { id: 'enumeration', label: 'Enumeration' },
                   { id: 'true_false', label: 'True / False' },
+                  { id: 'modified_true_false', label: 'Modified True / False' },
                 ] as const
               ).map((item) => {
                 const count = typeCounts[item.id];
@@ -237,7 +298,16 @@ export function QuizLobby({
             </div>
           </div>
 
+        </section>
+        )}
+
+        {/* Step 3. Format Conversion & Quiz Options */}
+        {step === 3 && (
+        <section className="tactile-card space-y-5 p-4 sm:p-5">
           <div>
+            <h2 className="mb-2 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+              3. Format Conversion & Options
+            </h2>
             <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
               Format Conversion (MC ↔ Identification)
             </h3>
@@ -264,18 +334,12 @@ export function QuizLobby({
               })}
             </div>
           </div>
-        </section>
 
-        {/* 3. Additional Toggles */}
-        <section className="tactile-card p-4 sm:p-5">
-          <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-            3. Quiz Options
-          </h2>
           <div className="space-y-2.5">
             {[
               {
                 key: 'strictMode' as const,
-                label: 'Strict Checking (exact case & spelling for ID / Enum)',
+                label: 'Strict Checking (exact case & spelling for ID / Enum / Modified T/F)',
                 icon: ShieldCheck,
               },
               {
@@ -330,22 +394,270 @@ export function QuizLobby({
               );
             })}
           </div>
-        </section>
 
-        {/* Start CTA */}
-        <button
-          type="button"
-          disabled={activeQuestionCount === 0}
-          onClick={() => {
-            playClick();
-            onStart();
-          }}
-          className="tactile-btn flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-4 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
-        >
-          <Play className="h-5 w-5 fill-white" />
-          <span>Start Quiz ({activeQuestionCount} Questions)</span>
-        </button>
+          {/* Skip Allowance */}
+          <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+            <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+              <SkipForward className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
+              <span>Question Skips (Moves question to end)</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 0, label: 'No' },
+                  { id: 3, label: '3 Skips' },
+                  { id: 'unlimited', label: 'Unlimited' },
+                ] as const
+              ).map((opt) => {
+                const active = config.skipLimit === opt.id;
+                return (
+                  <button
+                    key={String(opt.id)}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      onChangeConfig({ ...config, skipLimit: opt.id });
+                    }}
+                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                      active
+                        ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setDraftSkips(
+                    typeof config.skipLimit === 'number' && config.skipLimit > 0
+                      ? String(config.skipLimit)
+                      : '5'
+                  );
+                  setShowSkipModal(true);
+                }}
+                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                  typeof config.skipLimit === 'number' &&
+                  config.skipLimit !== 0 &&
+                  config.skipLimit !== 3
+                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                }`}
+              >
+                {typeof config.skipLimit === 'number' &&
+                config.skipLimit !== 0 &&
+                config.skipLimit !== 3
+                  ? `Custom (${config.skipLimit})`
+                  : 'Custom'}
+              </button>
+            </div>
+          </div>
+        </section>
+        )}
+
+        {/* Wizard Navigation / Start CTA */}
+        <div className="flex items-center gap-3">
+          {step > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setStep((s) => (s === 3 ? 2 : 1));
+              }}
+              className="tactile-btn flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49]"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
+              <span>Back</span>
+            </button>
+          )}
+
+          {step < 3 ? (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setStep((s) => (s === 1 ? 2 : 3));
+              }}
+              className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#1177A8] bg-[#1899D6] py-3.5 text-base font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#1177A8] hover:bg-[#1589C0] dark:border-[#0E5D85] dark:bg-[#147EB0] dark:shadow-[0_4px_0_#0E5D85]"
+            >
+              <span>Next</span>
+              <ArrowRight className="h-5 w-5" strokeWidth={2.5} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={activeQuestionCount === 0}
+              onClick={() => {
+                playClick();
+                onStart();
+              }}
+              className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-3.5 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+            >
+              <Play className="h-5 w-5 fill-white" />
+              <span>Start Quiz ({activeQuestionCount} Qs)</span>
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Custom Lives Modal */}
+      {showLivesModal && (
+        <div
+          onClick={() => setShowLivesModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop w-full max-w-sm rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                Custom Starting Lives
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowLivesModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#777777] hover:bg-[#F7F7F7] dark:text-[#9BB0BC]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mb-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.max(1, (parseInt(draftLives, 10) || 3) - 1);
+                  setDraftLives(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={draftLives}
+                onChange={(e) => setDraftLives(e.target.value)}
+                className="h-11 flex-1 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] text-center font-display text-lg font-bold outline-none focus:border-[#1CB0F6] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.min(99, (parseInt(draftLives, 10) || 3) + 1);
+                  setDraftLives(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowLivesModal(false)}
+                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const parsed = parseInt(draftLives, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({ ...config, livesCount: Math.min(99, parsed) });
+                    setShowLivesModal(false);
+                  }
+                }}
+                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Skips Modal */}
+      {showSkipModal && (
+        <div
+          onClick={() => setShowSkipModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#042C60]/55 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-pop w-full max-w-sm rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49]"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                Custom Skip Limit
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowSkipModal(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-[#777777] hover:bg-[#F7F7F7] dark:text-[#9BB0BC]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mb-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.max(1, (parseInt(draftSkips, 10) || 3) - 1);
+                  setDraftSkips(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Minus className="h-4 w-4" />
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={draftSkips}
+                onChange={(e) => setDraftSkips(e.target.value)}
+                className="h-11 flex-1 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] text-center font-display text-lg font-bold outline-none focus:border-[#1CB0F6] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const n = Math.min(99, (parseInt(draftSkips, 10) || 3) + 1);
+                  setDraftSkips(String(n));
+                }}
+                className="tactile-btn flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33]"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSkipModal(false)}
+                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const parsed = parseInt(draftSkips, 10);
+                  if (!Number.isNaN(parsed) && parsed >= 1) {
+                    onChangeConfig({ ...config, skipLimit: Math.min(99, parsed) });
+                    setShowSkipModal(false);
+                  }
+                }}
+                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

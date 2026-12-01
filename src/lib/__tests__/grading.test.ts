@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   gradeEnumeration,
   gradeIdentification,
+  gradeModifiedTrueFalse,
   gradeMultipleChoice,
   levenshteinDistance,
 } from '../grading';
@@ -70,5 +71,26 @@ describe('gradeMultipleChoice', () => {
   it('matches primary answer cleanly', () => {
     expect(gradeMultipleChoice('Stack', 'Stack').isCorrect).toBe(true);
     expect(gradeMultipleChoice('Queue', 'Stack').isCorrect).toBe(false);
+  });
+});
+
+describe('gradeModifiedTrueFalse', () => {
+  it('grades True answers and False + replacement answers accurately', () => {
+    expect(gradeModifiedTrueFalse('True', '', 'True', false)).toEqual({
+      isCorrect: true,
+      score: 1,
+    });
+    expect(gradeModifiedTrueFalse('False', 'RAM', 'False | RAM', false)).toEqual({
+      isCorrect: true,
+      score: 1,
+    });
+    expect(gradeModifiedTrueFalse('False', 'ROM', 'False | RAM', false)).toEqual({
+      isCorrect: false,
+      score: 0,
+    });
+    expect(gradeModifiedTrueFalse('True', '', 'False | RAM', false)).toEqual({
+      isCorrect: false,
+      score: 0,
+    });
   });
 });

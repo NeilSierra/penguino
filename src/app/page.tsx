@@ -45,7 +45,7 @@ export default function HomePage() {
     return () => window.removeEventListener('penguino:decks-updated', handleSync);
   }, []);
 
-  const featuredDecks = decks.slice(0, 4);
+  const featuredDecks = decks.slice(0, 3);
 
   return (
     <AppShell

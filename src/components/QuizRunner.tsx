@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Flame, Heart, Lightbulb, X, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Flame,
+  Heart,
+  Lightbulb,
+  SkipForward,
+  X,
+  XCircle,
+} from 'lucide-react';
 import type {
   QuestionResult,
   QuizAttempt,
@@ -11,6 +19,7 @@ import type {
 import {
   gradeEnumeration,
   gradeIdentification,
+  gradeModifiedTrueFalse,
   gradeMultipleChoice,
 } from '@/lib/grading';
 import {
@@ -24,6 +33,10 @@ import { MultipleChoiceCard } from './questions/MultipleChoiceCard';
 import { IdentificationCard } from './questions/IdentificationCard';
 import { EnumerationCard } from './questions/EnumerationCard';
 import { TrueFalseCard } from './questions/TrueFalseCard';
+import {
+  ModifiedTrueFalseCard,
+  renderUnderlinedPrompt,
+} from './questions/ModifiedTrueFalseCard';
 
 interface QuizRunnerProps {
   deckId: string;
@@ -42,9 +55,12 @@ export function QuizRunner({
   onExit,
   onComplete,
 }: QuizRunnerProps) {
+  const [queue, setQueue] = useState<TransformedQuestion[]>(questions);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mcSelection, setMcSelection] = useState('');
   const [idInput, setIdInput] = useState('');
+  const [mtfChoice, setMtfChoice] = useState<'True' | 'False' | ''>('');
+  const [mtfCorrection, setMtfCorrection] = useState('');
   const [enumInputs, setEnumInputs] = useState<string[]>(() =>
     questions[0]?.effectiveType === 'enumeration'
       ? Array(questions[0].enumerationCount).fill('')
@@ -55,6 +71,9 @@ export function QuizRunner({
   const [streak, setStreak] = useState(0);
   const [maxStreak, setMaxStreak] = useState(0);
   const [lives, setLives] = useState<number>(config.livesCount);
+  const [skipsRemaining, setSkipsRemaining] = useState<number | 'unlimited'>(
+    config.skipLimit
+  );
   const [gameOver, setGameOver] = useState(false);
   const [eliminatedChoices, setEliminatedChoices] = useState<string[]>([]);
   const [revealedLetters, setRevealedLetters] = useState(0);
@@ -67,7 +86,7 @@ export function QuizRunner({
     matchedItems?: boolean[];
   } | null>(null);
 
-  const currentQ = questions[currentIndex];
+  const currentQ = queue[currentIndex];
   const isEndMode = config.checkingMode === 'end';
   const isGamified = config.checkingMode === 'gamified';
 
@@ -75,6 +94,8 @@ export function QuizRunner({
     if (!currentQ) return;
     setMcSelection('');
     setIdInput('');
+    setMtfChoice('');
+    setMtfCorrection('');
     setEnumInputs(
       currentQ.effectiveType === 'enumeration'
         ? Array(currentQ.enumerationCount).fill('')
@@ -90,6 +111,11 @@ export function QuizRunner({
     if (currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false') {
       return Boolean(mcSelection);
     }
+    if (currentQ.effectiveType === 'modified_true_false') {
+      if (mtfChoice === 'True') return true;
+      if (mtfChoice === 'False') return Boolean(mtfCorrection.trim());
+      return false;
+    }
     if (currentQ.effectiveType === 'identification') return Boolean(idInput.trim());
     if (currentQ.effectiveType === 'enumeration') {
       return enumInputs.some((val) => val.trim().length > 0);
@@ -101,7 +127,7 @@ export function QuizRunner({
     finalResults: QuestionResult[],
     finalMaxStreak: number
   ) => {
-    const totalPoints = questions.length;
+    const totalPoints = queue.length;
     const earnedPoints = Number(
       finalResults.reduce((sum, r) => sum + r.score, 0).toFixed(2)
     );
@@ -134,6 +160,17 @@ export function QuizRunner({
     if (currentQ.effectiveType === 'multiple_choice' || currentQ.effectiveType === 'true_false') {
       userAnswer = mcSelection;
       const graded = gradeMultipleChoice(mcSelection, currentQ.original.answer);
+      isCorrect = graded.isCorrect;
+      score = graded.score;
+    } else if (currentQ.effectiveType === 'modified_true_false') {
+      userAnswer =
+        mtfChoice === 'False' ? `False | ${mtfCorrection.trim()}` : mtfChoice;
+      const graded = gradeModifiedTrueFalse(
+        mtfChoice,
+        mtfCorrection,
+        currentQ.original.answer,
+        config.strictMode
+      );
       isCorrect = graded.isCorrect;
       score = graded.score;
     } else if (currentQ.effectiveType === 'identification') {
@@ -224,10 +261,30 @@ export function QuizRunner({
 
   const handleContinue = () => {
     playClick();
-    if (currentIndex + 1 < questions.length) {
+    if (currentIndex + 1 < queue.length) {
       setCurrentIndex(currentIndex + 1);
     } else {
       finalizeAttempt(results, maxStreak);
+    }
+  };
+
+  const canSkip =
+    !feedback &&
+    !gameOver &&
+    config.skipLimit !== 0 &&
+    queue.length - currentIndex > 1 &&
+    (skipsRemaining === 'unlimited' || skipsRemaining > 0);
+
+  const handleSkip = () => {
+    if (!canSkip) return;
+    playClick();
+    setQueue((prev) => [
+      ...prev.slice(0, currentIndex),
+      ...prev.slice(currentIndex + 1),
+      prev[currentIndex],
+    ]);
+    if (typeof skipsRemaining === 'number') {
+      setSkipsRemaining((s) => (typeof s === 'number' ? Math.max(0, s - 1) : s));
     }
   };
 
@@ -295,7 +352,12 @@ export function QuizRunner({
 
   const canUseHint = (() => {
     if (!currentQ || feedback || gameOver) return false;
-    if (currentQ.effectiveType === 'true_false') return false;
+    if (
+      currentQ.effectiveType === 'true_false' ||
+      currentQ.effectiveType === 'modified_true_false'
+    ) {
+      return false;
+    }
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctChoice = getAnswerItems(currentQ)[0] ?? '';
       return currentQ.choices.some(
@@ -339,6 +401,7 @@ export function QuizRunner({
     if (
       q.effectiveType === 'multiple_choice' ||
       q.effectiveType === 'true_false' ||
+      q.effectiveType === 'modified_true_false' ||
       revealedLetters === 0
     ) {
       return null;
@@ -368,6 +431,8 @@ export function QuizRunner({
       ? 'Multiple Choice'
       : currentQ.effectiveType === 'true_false'
       ? 'True / False'
+      : currentQ.effectiveType === 'modified_true_false'
+      ? 'Modified True / False'
       : currentQ.effectiveType === 'identification'
       ? 'Identification'
       : `Enumeration (${currentQ.enumerationCount} items)`;
@@ -422,7 +487,7 @@ export function QuizRunner({
 
         <div className="mt-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#AFAFAF] dark:text-[#637985]">
           <span className="truncate">
-            Question {currentIndex + 1} of {questions.length}
+            Question {currentIndex + 1} of {queue.length}
           </span>
           <span className="shrink-0">{typeLabel}</span>
         </div>
@@ -439,7 +504,9 @@ export function QuizRunner({
             {typeLabel}
           </span>
           <h2 className="mt-3 break-words font-display text-2xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-[28px]">
-            {currentQ.original.question}
+            {currentQ.effectiveType === 'modified_true_false'
+              ? renderUnderlinedPrompt(currentQ.original.question)
+              : currentQ.original.question}
           </h2>
           {hintBannerText && !feedback && (
             <div className="animate-pop mt-3 flex items-start gap-2 rounded-xl border-2 border-[#FFC800] bg-[#FFF5CC]/70 px-3.5 py-2.5 font-mono text-xs font-extrabold tracking-wider text-[#B88200] dark:border-[#A67C00] dark:bg-[#332A10]/70 dark:text-[#FFC800] sm:text-sm">
@@ -479,6 +546,28 @@ export function QuizRunner({
           />
         )}
 
+        {currentQ.effectiveType === 'modified_true_false' && (
+          <ModifiedTrueFalseCard
+            selectedChoice={mtfChoice}
+            correction={mtfCorrection}
+            onSelectChoice={(choice) => {
+              playClick();
+              setMtfChoice(choice);
+            }}
+            onChangeCorrection={setMtfCorrection}
+            onSubmit={handleSubmit}
+            strictMode={config.strictMode}
+            revealedCorrectChoice={
+              feedback
+                ? currentQ.original.answer.split('|')[0]?.trim().toLowerCase() === 'false'
+                  ? 'False'
+                  : 'True'
+                : null
+            }
+            disabled={Boolean(feedback) || gameOver}
+          />
+        )}
+
         {currentQ.effectiveType === 'identification' && (
           <IdentificationCard
             value={idInput}
@@ -512,19 +601,37 @@ export function QuizRunner({
       {!feedback ? (
         <div className="border-t-2 border-[#E5E5E5] bg-white px-4 py-5 dark:border-[#2B3F49] dark:bg-[#131F24]">
           <div className="mx-auto flex max-w-[680px] flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <button
-              type="button"
-              disabled={!canUseHint}
-              onClick={handleHintClick}
-              className={`tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] sm:w-auto ${
-                eliminatedChoices.length > 0 || revealedLetters > 0
-                  ? 'border-[#FFC800] bg-[#FFF5CC] text-[#B88200] shadow-[0_4px_0_#E5A400] dark:border-[#A67C00] dark:bg-[#332A10] dark:text-[#FFC800] dark:shadow-[0_4px_0_#6B5000]'
-                  : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]'
-              }`}
-            >
-              <Lightbulb className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              <span>Hint</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!canUseHint}
+                onClick={handleHintClick}
+                className={`tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] sm:flex-initial ${
+                  eliminatedChoices.length > 0 || revealedLetters > 0
+                    ? 'border-[#FFC800] bg-[#FFF5CC] text-[#B88200] shadow-[0_4px_0_#E5A400] dark:border-[#A67C00] dark:bg-[#332A10] dark:text-[#FFC800] dark:shadow-[0_4px_0_#6B5000]'
+                    : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740]'
+                }`}
+              >
+                <Lightbulb className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>Hint</span>
+              </button>
+
+              {config.skipLimit !== 0 && (
+                <button
+                  type="button"
+                  disabled={!canSkip}
+                  onClick={handleSkip}
+                  className="tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#777777] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] disabled:opacity-45 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740] sm:flex-initial"
+                >
+                  <SkipForward className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                  <span>
+                    {skipsRemaining === 'unlimited'
+                      ? 'Skip'
+                      : `Skip (${skipsRemaining})`}
+                  </span>
+                </button>
+              )}
+            </div>
 
             <button
               type="button"
@@ -533,7 +640,7 @@ export function QuizRunner({
               className="tactile-btn w-full rounded-2xl border-2 border-[#58A700] bg-[#58CC02] px-8 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12] sm:w-auto"
             >
               {isEndMode
-                ? currentIndex + 1 === questions.length
+                ? currentIndex + 1 === queue.length
                   ? 'Finish Quiz'
                   : 'Record & Next'
                 : 'Check Answer'}

@@ -2,7 +2,8 @@ export type QuestionType =
   | 'multiple_choice'
   | 'identification'
   | 'enumeration'
-  | 'true_false';
+  | 'true_false'
+  | 'modified_true_false';
 
 export type CheckingMode = 'immediate' | 'end' | 'gamified';
 
@@ -42,7 +43,8 @@ export interface QuizDeck {
 
 export interface QuizConfig {
   checkingMode: CheckingMode;
-  livesCount: 3 | 5;
+  livesCount: number;
+  skipLimit: number | 'unlimited';
   includedTypes: QuestionType[];
   formatConversion: FormatConversion;
   strictMode: boolean;

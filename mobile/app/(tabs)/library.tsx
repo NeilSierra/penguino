@@ -14,10 +14,13 @@ import {
   Check,
   CheckSquare,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Folder,
   FolderPlus,
   LayoutGrid,
   List,
+  Play,
   Plus,
   Search,
   SlidersHorizontal,
@@ -44,6 +47,8 @@ import { FONTS } from '@/theme/tokens';
 
 type TypeFilter = 'all' | QuestionType;
 type StatusFilter = 'all' | 'custom' | 'played' | 'unplayed';
+type SortOrder = 'default' | 'name_asc' | 'name_desc';
+const PAGE_SIZE = 10;
 
 export default function LibraryScreen() {
   const router = useRouter();
@@ -60,6 +65,8 @@ export default function LibraryScreen() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
 
@@ -91,11 +98,18 @@ export default function LibraryScreen() {
   }, [refresh]);
 
   const activeFilterCount =
-    (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0);
+    (typeFilter !== 'all' ? 1 : 0) +
+    (statusFilter !== 'all' ? 1 : 0) +
+    (sortOrder !== 'default' ? 1 : 0);
 
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === activeFolderId) ?? null,
     [folders, activeFolderId]
+  );
+
+  const activeFolderDecks = useMemo(
+    () => (activeFolderId ? decks.filter((d) => d.folderId === activeFolderId) : []),
+    [activeFolderId, decks]
   );
 
   const decksOutsideActiveFolder = useMemo(
@@ -106,7 +120,7 @@ export default function LibraryScreen() {
 
   const filteredDecks = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return decks.filter((d) => {
+    const list = decks.filter((d) => {
       if (activeFolderId && d.folderId !== activeFolderId) return false;
       if (q) {
         const hay = `${d.title} ${d.description ?? ''}`.toLowerCase();
@@ -120,7 +134,26 @@ export default function LibraryScreen() {
       if (statusFilter === 'unplayed' && d.bestScore !== undefined) return false;
       return true;
     });
-  }, [activeFolderId, decks, query, statusFilter, typeFilter]);
+
+    if (sortOrder === 'name_asc') {
+      return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    if (sortOrder === 'name_desc') {
+      return [...list].sort((a, b) => b.title.localeCompare(a.title));
+    }
+    return list;
+  }, [activeFolderId, decks, query, sortOrder, statusFilter, typeFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeFolderId, query, sortOrder, statusFilter, typeFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredDecks.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedDecks = useMemo(
+    () => filteredDecks.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredDecks, safePage]
+  );
 
   const handleCreateFolder = async () => {
     const trimmed = newFolderName.trim();
@@ -346,19 +379,36 @@ export default function LibraryScreen() {
               </Text>
             </View>
           </View>
-          <TactileButton
-            label="Add Quiz"
-            variant="green"
-            disabled={decksOutsideActiveFolder.length === 0}
-            onPress={() => {
-              playClick();
-              setPickerSelectedIds([]);
-              setShowAddToFolderModal(true);
-            }}
-            icon={<Plus size={14} color="#FFFFFF" strokeWidth={2.5} />}
-            style={{ minHeight: 38, paddingHorizontal: 12, paddingVertical: 6 }}
-            textStyle={{ fontSize: 11 }}
-          />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {activeFolderDecks.length > 0 && (
+              <TactileButton
+                label={`Quiz All (${activeFolderDecks.length})`}
+                variant="accent"
+                onPress={() => {
+                  playClick();
+                  const ids = activeFolderDecks.map((d) => d.id).join(',');
+                  const title = encodeURIComponent(`${activeFolder.name} (All)`);
+                  router.push(`/quiz/combined?decks=${encodeURIComponent(ids)}&title=${title}`);
+                }}
+                icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+                style={{ minHeight: 38, paddingHorizontal: 10, paddingVertical: 6 }}
+                textStyle={{ fontSize: 11 }}
+              />
+            )}
+            <TactileButton
+              label="Add Quiz"
+              variant="green"
+              disabled={decksOutsideActiveFolder.length === 0}
+              onPress={() => {
+                playClick();
+                setPickerSelectedIds([]);
+                setShowAddToFolderModal(true);
+              }}
+              icon={<Plus size={14} color="#FFFFFF" strokeWidth={2.5} />}
+              style={{ minHeight: 38, paddingHorizontal: 12, paddingVertical: 6 }}
+              textStyle={{ fontSize: 11 }}
+            />
+          </View>
         </View>
       )}
 
@@ -484,7 +534,7 @@ export default function LibraryScreen() {
           ]}
         >
           <View style={styles.selectTop}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
               <Text
                 style={{
                   color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
@@ -494,13 +544,7 @@ export default function LibraryScreen() {
               >
                 {selectedIds.length} SELECTED
               </Text>
-              <TactileButton
-                label={
-                  filteredDecks.length > 0 &&
-                  filteredDecks.every((d) => selectedIds.includes(d.id))
-                    ? 'Deselect All'
-                    : 'Select All'
-                }
+              <Pressable
                 onPress={() => {
                   playClick();
                   const visibleIds = filteredDecks.map((d) => d.id);
@@ -509,15 +553,57 @@ export default function LibraryScreen() {
                     visibleIds.every((id) => selectedIds.includes(id));
                   setSelectedIds(all ? [] : visibleIds);
                 }}
-                icon={<CheckSquare size={14} color={palette.brandPrimary} />}
                 style={{
-                  minHeight: 36,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: neutralBtnBg,
+                  borderColor: palette.swan,
+                  borderWidth: 2,
+                  borderRadius: 10,
                   paddingHorizontal: 10,
                   paddingVertical: 6,
-                  backgroundColor: neutralBtnBg,
                 }}
-                textStyle={{ fontSize: 11, color: palette.brandPrimary }}
-              />
+              >
+                <View
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 4,
+                    borderWidth: 1.5,
+                    borderColor:
+                      filteredDecks.length > 0 &&
+                      filteredDecks.every((d) => selectedIds.includes(d.id))
+                        ? '#1899D6'
+                        : palette.hare,
+                    backgroundColor:
+                      filteredDecks.length > 0 &&
+                      filteredDecks.every((d) => selectedIds.includes(d.id))
+                        ? '#1CB0F6'
+                        : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {filteredDecks.length > 0 &&
+                    filteredDecks.every((d) => selectedIds.includes(d.id)) && (
+                      <Check size={11} color="#FFFFFF" strokeWidth={3} />
+                    )}
+                </View>
+                <Text
+                  style={{
+                    color: palette.brandPrimary,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {filteredDecks.length > 0 &&
+                  filteredDecks.every((d) => selectedIds.includes(d.id))
+                    ? `Deselect All (${filteredDecks.length})`
+                    : `Select All (${filteredDecks.length})`}
+                </Text>
+              </Pressable>
             </View>
             <Pressable
               onPress={() => {
@@ -530,23 +616,33 @@ export default function LibraryScreen() {
             </Pressable>
           </View>
 
-          <View style={styles.selectActions}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <TactileButton
+              label="Quiz Selected"
+              variant="accent"
+              disabled={selectedIds.length === 0}
+              onPress={() => {
+                playClick();
+                const ids = selectedIds.join(',');
+                const title = encodeURIComponent(`Selected Quizzes (${selectedIds.length})`);
+                router.push(`/quiz/combined?decks=${encodeURIComponent(ids)}&title=${title}`);
+              }}
+              icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+              style={{ flexGrow: 1, minHeight: 38 }}
+              textStyle={{ fontSize: 11 }}
+            />
             {folders.length > 0 && (
               <TactileButton
-                label="Move to Folder"
                 disabled={selectedIds.length === 0}
                 onPress={() => {
                   playClick();
                   setShowMoveModal(true);
                 }}
-                icon={<Folder size={14} color={palette.brandPrimary} />}
-                rightIcon={<ChevronDown size={14} color={palette.brandPrimary} />}
-                style={{ flex: 1, backgroundColor: neutralBtnBg }}
-                textStyle={{ fontSize: 11, color: palette.brandPrimary }}
+                icon={<Folder size={16} color={palette.brandPrimary} />}
+                style={{ width: 44, minHeight: 38, paddingHorizontal: 0, backgroundColor: neutralBtnBg }}
               />
             )}
             <TactileButton
-              label={`Delete (${selectedIds.length})`}
               variant="danger"
               disabled={selectedIds.length === 0}
               onPress={() => {
@@ -556,9 +652,8 @@ export default function LibraryScreen() {
                   title: `${selectedIds.length} deck(s)`,
                 });
               }}
-              icon={<Trash2 size={14} color="#FFFFFF" />}
-              style={{ flex: 1 }}
-              textStyle={{ fontSize: 11 }}
+              icon={<Trash2 size={16} color="#FFFFFF" />}
+              style={{ width: 44, minHeight: 38, paddingHorizontal: 0 }}
             />
           </View>
         </View>
@@ -616,30 +711,82 @@ export default function LibraryScreen() {
                 setQuery('');
                 setTypeFilter('all');
                 setStatusFilter('all');
+                setSortOrder('default');
               }}
               style={{ marginTop: 6 }}
             />
           ) : null}
         </View>
       ) : (
-        <View style={{ gap: layout === 'list' ? 10 : 12 }}>
-          {filteredDecks.map((deck) => (
-            <DeckCard
-              key={deck.id}
-              deck={deck}
-              layout={layout}
-              folders={folders}
-              selectable={selectMode}
-              selected={selectedIds.includes(deck.id)}
-              onToggleSelect={toggleSelect}
-              onMoveToFolder={async (deckId, folderId) => {
-                await moveDecksToFolder([deckId], folderId);
-                void refresh();
+        <View style={{ gap: 14 }}>
+          <View style={{ gap: layout === 'list' ? 10 : 12 }}>
+            {paginatedDecks.map((deck) => (
+              <DeckCard
+                key={deck.id}
+                deck={deck}
+                layout={layout}
+                folders={folders}
+                selectable={selectMode}
+                selected={selectedIds.includes(deck.id)}
+                onToggleSelect={toggleSelect}
+                onMoveToFolder={async (deckId, folderId) => {
+                  await moveDecksToFolder([deckId], folderId);
+                  void refresh();
+                }}
+                onDelete={(id, title) => setPendingDelete({ ids: [id], title })}
+                onUpdated={() => void refresh()}
+              />
+            ))}
+          </View>
+
+          {totalPages > 1 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderWidth: 2,
+                borderColor: palette.swan,
+                backgroundColor: palette.snow,
+                borderRadius: 14,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
               }}
-              onDelete={(id, title) => setPendingDelete({ ids: [id], title })}
-              onUpdated={() => void refresh()}
-            />
-          ))}
+            >
+              <TactileButton
+                label="Prev"
+                disabled={safePage <= 1}
+                onPress={() => {
+                  playClick();
+                  setPage((p) => Math.max(1, p - 1));
+                }}
+                icon={<ChevronLeft size={14} color={palette.eel} />}
+                style={{ minHeight: 36, paddingHorizontal: 12 }}
+                textStyle={{ fontSize: 11 }}
+              />
+              <Text
+                style={{
+                  color: palette.wolf,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Page {safePage} of {totalPages}
+              </Text>
+              <TactileButton
+                label="Next"
+                disabled={safePage >= totalPages}
+                onPress={() => {
+                  playClick();
+                  setPage((p) => Math.min(totalPages, p + 1));
+                }}
+                rightIcon={<ChevronRight size={14} color={palette.eel} />}
+                style={{ minHeight: 36, paddingHorizontal: 12 }}
+                textStyle={{ fontSize: 11 }}
+              />
+            </View>
+          )}
         </View>
       )}
 
@@ -682,6 +829,7 @@ export default function LibraryScreen() {
                   { value: 'identification', label: 'ID' },
                   { value: 'enumeration', label: 'Enum' },
                   { value: 'true_false', label: 'T/F' },
+                  { value: 'modified_true_false', label: 'Mod T/F' },
                 ] as { value: TypeFilter; label: string }[]
               ).map((opt) => {
                 const active = typeFilter === opt.value;
@@ -758,6 +906,49 @@ export default function LibraryScreen() {
               })}
             </View>
 
+            <Text style={[styles.filterLabel, { color: palette.wolf }]}>Sort by Name</Text>
+            <View style={styles.filterWrap}>
+              {(
+                [
+                  { value: 'default', label: 'Default' },
+                  { value: 'name_asc', label: 'Name (A–Z)' },
+                  { value: 'name_desc', label: 'Name (Z–A)' },
+                ] as { value: SortOrder; label: string }[]
+              ).map((opt) => {
+                const active = sortOrder === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => {
+                      playClick();
+                      setSortOrder(opt.value);
+                    }}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: active ? palette.blueTint : palette.polar,
+                        borderColor: active ? palette.blue : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: active
+                          ? resolvedTheme === 'dark'
+                            ? '#84D8FF'
+                            : '#1899D6'
+                          : palette.wolf,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                      }}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
             <View style={styles.selectActions}>
               <TactileButton
                 label="Reset"
@@ -765,6 +956,7 @@ export default function LibraryScreen() {
                   playClick();
                   setTypeFilter('all');
                   setStatusFilter('all');
+                  setSortOrder('default');
                 }}
                 style={{ flex: 1, backgroundColor: neutralBtnBg }}
               />
@@ -989,8 +1181,8 @@ export default function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 14 },
-  headerBlock: { gap: 12 },
+  container: { padding: 16, paddingBottom: 36, gap: 18 },
+  headerBlock: { gap: 14, paddingBottom: 6 },
   headerBtns: { flexDirection: 'row', gap: 10 },
   newFolderCard: {
     borderWidth: 2,
