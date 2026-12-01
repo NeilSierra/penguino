@@ -44,19 +44,17 @@ export const metadata: Metadata = {
     siteName: 'Penguino',
     images: [
       {
-        url: '/images/thumbnail.png',
-        width: 1200,
-        height: 630,
+        url: '/images/penguino-logo.png',
         alt: 'Penguino - Review, Quiz & Learn',
       },
     ],
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'Penguino - Review, Quiz & Learn',
     description:
       'Turn AI-generated JSON or CSV quizzes into playful, gamified study sessions with flashcards, hints, streaks, and cloud sync.',
-    images: ['/images/thumbnail.png'],
+    images: ['/images/penguino-logo.png'],
   },
 };
 
