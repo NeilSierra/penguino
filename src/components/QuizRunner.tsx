@@ -298,9 +298,37 @@ export function QuizRunner({
         return;
       }
 
+      const target = e.target as HTMLElement | null;
+      const isTextInput = Boolean(
+        target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+      );
+
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTextInput) {
+        const lowerKey = e.key.toLowerCase();
+        if (lowerKey === 'h') {
+          if (canUseHint) {
+            e.preventDefault();
+            handleHintClick();
+          }
+          return;
+        }
+        if (lowerKey === 's') {
+          if (canSkip) {
+            e.preventDefault();
+            handleSkip();
+          }
+          return;
+        }
+      }
+
       if (e.key === 'Enter' && !e.shiftKey) {
-        const target = e.target as HTMLElement | null;
-        if (target?.tagName === 'BUTTON' || target?.tagName === 'A') {
+        const isSelectedChoiceButton =
+          target?.tagName === 'BUTTON' && target.dataset.choiceSelected === 'true';
+        if ((target?.tagName === 'BUTTON' && !isSelectedChoiceButton) || target?.tagName === 'A') {
           return;
         }
         if (feedback && !gameOver) {
@@ -312,7 +340,10 @@ export function QuizRunner({
           !feedback &&
           !gameOver &&
           canSubmit &&
-          currentQ?.effectiveType === 'multiple_choice'
+          !isTextInput &&
+          (currentQ?.effectiveType === 'multiple_choice' ||
+            currentQ?.effectiveType === 'true_false' ||
+            currentQ?.effectiveType === 'modified_true_false')
         ) {
           e.preventDefault();
           handleSubmit();
@@ -606,6 +637,7 @@ export function QuizRunner({
                 type="button"
                 disabled={!canUseHint}
                 onClick={handleHintClick}
+                title="Hint (H)"
                 className={`tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] sm:flex-initial ${
                   eliminatedChoices.length > 0 || revealedLetters > 0
                     ? 'border-[#FFC800] bg-[#FFF5CC] text-[#B88200] shadow-[0_4px_0_#E5A400] dark:border-[#A67C00] dark:bg-[#332A10] dark:text-[#FFC800] dark:shadow-[0_4px_0_#6B5000]'
@@ -614,6 +646,9 @@ export function QuizRunner({
               >
                 <Lightbulb className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                 <span>Hint</span>
+                <kbd className="hidden rounded-md border border-current/25 px-1.5 py-0.5 text-[10px] font-extrabold leading-none opacity-75 sm:inline-block">
+                  H
+                </kbd>
               </button>
 
               {config.skipLimit !== 0 && (
@@ -621,6 +656,7 @@ export function QuizRunner({
                   type="button"
                   disabled={!canSkip}
                   onClick={handleSkip}
+                  title="Skip (S)"
                   className="tactile-btn flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#777777] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] disabled:opacity-45 dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740] sm:flex-initial"
                 >
                   <SkipForward className="h-4 w-4 shrink-0" strokeWidth={2.5} />
@@ -629,6 +665,9 @@ export function QuizRunner({
                       ? 'Skip'
                       : `Skip (${skipsRemaining})`}
                   </span>
+                  <kbd className="hidden rounded-md border border-current/25 px-1.5 py-0.5 text-[10px] font-extrabold leading-none opacity-75 sm:inline-block">
+                    S
+                  </kbd>
                 </button>
               )}
             </div>

@@ -77,6 +77,7 @@ export function MultipleChoiceCard({
             key={`${idx}-${choice}`}
             type="button"
             disabled={disabled || isEliminated}
+            data-choice-selected={isSelected ? 'true' : 'false'}
             onClick={() => onSelect(choice)}
             className={`tactile-btn flex w-full items-center gap-4 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-semibold transition-colors ${cardStyle} ${
               isEliminated && revealedCorrectChoice === null ? 'opacity-50 line-through' : ''

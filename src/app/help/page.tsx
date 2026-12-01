@@ -17,6 +17,9 @@ const SHORTCUTS = [
   { key: 'M', desc: 'Mute or unmute sound effects' },
   { key: '/', desc: 'Focus the search bar in Library' },
   { key: '1 – 4', desc: 'Select multiple-choice option during a quiz' },
+  { key: 'T / F', desc: 'Select True or False during a quiz' },
+  { key: 'H', desc: 'Use a hint on the current question' },
+  { key: 'S', desc: 'Skip the current question' },
   { key: 'Enter', desc: 'Check Answer or Continue to the next question' },
   { key: 'Esc', desc: 'Exit the current quiz' },
 ];

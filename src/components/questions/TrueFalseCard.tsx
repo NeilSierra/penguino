@@ -81,6 +81,7 @@ export function TrueFalseCard({
             key={value}
             type="button"
             disabled={disabled}
+            data-choice-selected={isSelected ? 'true' : 'false'}
             onClick={() => onSelect(value)}
             className={`tactile-btn flex w-full items-center gap-3.5 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-bold transition-colors ${cardStyle}`}
           >
