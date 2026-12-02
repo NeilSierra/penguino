@@ -10,6 +10,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.3.3',
+    date: '2026-12-02',
+    summary:
+      'Cloud Auto-Save default update, True/False Hint support, mobile Library rows fix, and Pre-Quiz Lobby icons.',
+    changed: [
+      'Changed Cloud Auto-Save default mode from New Quiz Added to All Changes.',
+      'Added consistent icons to "Use Modified True/False as True/False" and "Questions to Quiz" in the Pre-Quiz Lobby.',
+    ],
+    fixed: [
+      'Fixed Hint support for True / False questions by eliminating the incorrect option.',
+      'Fixed the mobile Library rows layout so quiz titles stay visible and action buttons no longer overflow the card.',
+    ],
+  },
+  {
     version: 'v1.3.2',
     date: '2026-12-02',
     summary:
