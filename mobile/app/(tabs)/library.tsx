@@ -391,7 +391,7 @@ export default function LibraryScreen() {
                   router.push(`/quiz/combined?decks=${encodeURIComponent(ids)}&title=${title}`);
                 }}
                 icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
-                style={{ minHeight: 38, paddingHorizontal: 10, paddingVertical: 6 }}
+                style={{ flex: 1, minHeight: 38, paddingHorizontal: 10, paddingVertical: 6 }}
                 textStyle={{ fontSize: 11 }}
               />
             )}
@@ -405,7 +405,7 @@ export default function LibraryScreen() {
                 setShowAddToFolderModal(true);
               }}
               icon={<Plus size={14} color="#FFFFFF" strokeWidth={2.5} />}
-              style={{ minHeight: 38, paddingHorizontal: 12, paddingVertical: 6 }}
+              style={{ flex: 1, minHeight: 38, paddingHorizontal: 12, paddingVertical: 6 }}
               textStyle={{ fontSize: 11 }}
             />
           </View>
@@ -1236,9 +1236,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   activeFolderBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     gap: 10,
     borderWidth: 2,
     borderBottomWidth: 4,
@@ -1246,7 +1243,6 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   activeFolderLeft: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

@@ -45,9 +45,10 @@ export function MultipleChoiceCard({
         {choices.map((choice, idx) => {
           const isHintDisabled = disabledChoices.includes(choice);
           const isSelected = selected === choice;
+          const primaryCorrect = correctAnswer?.split('|')[0].trim().toLowerCase();
           const isCorrect =
             showFeedback &&
-            correctAnswer?.trim().toLowerCase() === choice.trim().toLowerCase();
+            primaryCorrect === choice.trim().toLowerCase();
           const isWrongSelection = showFeedback && isSelected && !isCorrect;
 
           let bg = isDark ? '#1C2C33' : '#FFFFFF';

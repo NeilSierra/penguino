@@ -399,7 +399,7 @@ export function QuizRunner({
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         {/* Top Progress Header */}
         <View style={styles.topBar}>
@@ -454,7 +454,7 @@ export function QuizRunner({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.body}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
           <View style={styles.questionMetaRow}>
             <View style={[styles.typePill, { backgroundColor: palette.brandPrimaryTint }]}>
               <Text
@@ -521,7 +521,7 @@ export function QuizRunner({
               selected={mcAnswer}
               onSelect={setMcAnswer}
               disabled={Boolean(feedback)}
-              correctAnswer={currentQ.original.answer}
+              correctAnswer={currentQ.original.answer.split('|')[0].trim()}
               showFeedback={Boolean(feedback)}
               disabledChoices={disabledChoices}
             />
@@ -721,7 +721,7 @@ export function QuizRunner({
                   ? currentIndex + 1 < queue.length
                     ? 'Record & Next'
                     : 'Finish Quiz'
-                  : 'Check Answer'
+                  : 'Check'
               }
               variant="green"
               disabled={!canSubmit}
@@ -857,6 +857,7 @@ const styles = StyleSheet.create({
   },
   actionDock: {
     flexDirection: 'row',
+    flexShrink: 0,
     gap: 10,
     borderTopWidth: 2,
     padding: 14,

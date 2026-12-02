@@ -10,6 +10,22 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.4.0',
+    date: '2026-12-02',
+    summary:
+      'Mobile splash screen fix, Library row & folder banner layout fixes, Multiple Choice alias highlight fix, Flashcard True/False label fix, and pinned Quiz Runner action bar.',
+    changed: [
+      'Stacked the Library folder header above the Quiz All / Add Quiz buttons so folder names are no longer truncated.',
+      'Pinned the Quiz Runner Hint, Skip, and Check action bar to the bottom of the screen and shortened "Check Answer" to "Check".',
+    ],
+    fixed: [
+      'Configured expo-splash-screen with a dark navy (#131F24) background and Penguino logo to replace the default Android launch placeholder.',
+      'Fixed the mobile Library list/row layout by moving question count and best score badges below the title so action buttons never overflow.',
+      'Fixed Multiple Choice feedback highlighting the selected option red when the answer field contained pipe (|) aliases.',
+      'Fixed Flashcard Review labeling True / False and Modified True / False cards as Enumeration.',
+    ],
+  },
+  {
     version: 'v1.3.3',
     date: '2026-12-02',
     summary:

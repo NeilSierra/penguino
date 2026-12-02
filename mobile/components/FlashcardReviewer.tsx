@@ -48,6 +48,10 @@ export function FlashcardReviewer({
   const typeLabel =
     current?.type === 'multiple_choice'
       ? 'Multiple Choice'
+      : current?.type === 'true_false'
+      ? 'True / False'
+      : current?.type === 'modified_true_false'
+      ? 'Modified True / False'
       : current?.type === 'identification'
       ? 'Identification'
       : 'Enumeration';

@@ -169,7 +169,7 @@ export function DeckCard({
     >
       <View style={styles.listLeft}>
         {selectCheckbox}
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={styles.listTitleRow}>
             <Text
               style={[
@@ -203,44 +203,17 @@ export function DeckCard({
               {deck.description}
             </Text>
           ) : null}
+          {badges}
         </View>
       </View>
 
-      <View style={styles.listRight}>
-        <View style={[styles.pill, { backgroundColor: palette.polar }]}>
-          <Text
-            style={{
-              color: resolvedTheme === 'dark' ? '#CBD5E1' : '#4B4B4B',
-              fontFamily: FONTS.bodyExtraBold,
-              fontSize: 11,
-              textTransform: 'uppercase',
-            }}
-          >
-            {deck.questions.length} Qs
-          </Text>
+      {!selectable && (
+        <View style={styles.listRight}>
+          {settingsButton}
+          {reviewButton}
+          {playButton}
         </View>
-        {deck.bestScore !== undefined && (
-          <View style={[styles.pill, { backgroundColor: palette.greenTint }]}>
-            <Text
-              style={{
-                color: palette.greenDark,
-                fontFamily: FONTS.bodyExtraBold,
-                fontSize: 11,
-                textTransform: 'uppercase',
-              }}
-            >
-              Best: {deck.bestScore}%
-            </Text>
-          </View>
-        )}
-        {!selectable && (
-          <>
-            {settingsButton}
-            {reviewButton}
-            {playButton}
-          </>
-        )}
-      </View>
+      )}
     </View>
   ) : (
     <View
@@ -489,6 +462,7 @@ const styles = StyleSheet.create({
   },
   listLeft: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -505,6 +479,7 @@ const styles = StyleSheet.create({
   listRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 6,
   },
   topRow: {
