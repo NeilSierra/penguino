@@ -3,9 +3,9 @@ import { NextResponse } from 'next/server';
 export const runtime = 'edge';
 
 const APK_API_URL =
-  'https://api.expo.dev/v2/artifacts/eas/zmxELUkB6RduGucpi1xR8nfIuc-dLpYbzk83kVcMHSE';
+  'https://api.expo.dev/v2/artifacts/eas/caDm9caBnom9d8QDRv5teF75P9-gcwRyDOyu38KlMwg';
 const APK_ARCHIVE_URL =
-  'https://expo.dev/artifacts/eas/zmxELUkB6RduGucpi1xR8nfIuc-dLpYbzk83kVcMHSE.apk';
+  'https://expo.dev/artifacts/eas/caDm9caBnom9d8QDRv5teF75P9-gcwRyDOyu38KlMwg.apk';
 
 export async function GET() {
   try {
