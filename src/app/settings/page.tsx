@@ -40,8 +40,8 @@ const UI_SIZE_OPTIONS: { value: UiSize; label: string; desc: string }[] = [
 
 const AUTO_SAVE_OPTIONS: { value: AutoSaveMode; label: string; desc: string }[] = [
   { value: 'off', label: 'Off', desc: 'Manual Save only' },
-  { value: 'on_new_quiz', label: 'New Quiz Added', desc: 'Default · Save on import' },
-  { value: 'always', label: 'All Changes', desc: 'Edits, folders & scores' },
+  { value: 'on_new_quiz', label: 'New Quiz Added', desc: 'Save on import' },
+  { value: 'always', label: 'All Changes', desc: 'Default · Edits, folders & scores' },
 ];
 
 export default function SettingsPage() {
@@ -50,7 +50,7 @@ export default function SettingsPage() {
   const { muted, toggleMute } = useSound();
   const { user, username, syncing } = useAuth();
 
-  const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('on_new_quiz');
+  const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('always');
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
     bestStreak: 0,

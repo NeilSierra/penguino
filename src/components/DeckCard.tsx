@@ -55,16 +55,12 @@ export function DeckCard({
   const isList = layout === 'list';
 
   const badges = (
-    <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold uppercase">
+    <div className="flex min-w-0 flex-wrap gap-1.5 text-[11px] font-extrabold uppercase">
       <span className="rounded-full bg-[#F7F7F7] px-2.5 py-0.5 text-[#4B4B4B] dark:bg-[#1C2C33] dark:text-[#CBD5E1]">
         {deck.questions.length} Qs
       </span>
       {deck.bestScore !== undefined && (
-        <span
-          className={`rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219] ${
-            isList ? 'hidden sm:inline-flex' : ''
-          }`}
-        >
+        <span className="rounded-full bg-[#D7FFB8] px-2.5 py-0.5 text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]">
           Best: {deck.bestScore}%
         </span>
       )}
@@ -227,13 +223,13 @@ export function DeckCard({
       {isList ? (
         <div
           {...cardSelectionProps}
-          className={`tactile-card flex min-w-0 flex-row items-center justify-between gap-2 px-3 py-2.5 transition-colors sm:gap-3 sm:px-4 sm:py-3 ${selectionRing}`}
+          className={`tactile-card flex w-full min-w-0 flex-col gap-2.5 px-3.5 py-3 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 ${selectionRing}`}
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {selectCheckbox}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="truncate font-display text-base font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
+                <h3 className="line-clamp-2 break-words font-display text-base font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF] sm:truncate">
                   {deck.title}
                 </h3>
                 {deck.isStarter && (
@@ -250,14 +246,14 @@ export function DeckCard({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 sm:justify-end">
             {badges}
             {!selectable && (
-              <>
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {settingsButton}
                 {reviewButton}
                 {playButton}
-              </>
+              </div>
             )}
           </div>
         </div>

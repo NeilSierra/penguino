@@ -30,12 +30,12 @@ const KEYS = {
 export type AutoSaveMode = 'off' | 'on_new_quiz' | 'always';
 
 export function getAutoSaveMode(): AutoSaveMode {
-  if (!isBrowser()) return 'on_new_quiz';
+  if (!isBrowser()) return 'always';
   const raw = window.localStorage.getItem(KEYS.AUTO_SAVE);
   if (raw === 'off' || raw === 'on_new_quiz' || raw === 'always') {
     return raw;
   }
-  return 'on_new_quiz';
+  return 'always';
 }
 
 export function setAutoSaveMode(mode: AutoSaveMode): void {

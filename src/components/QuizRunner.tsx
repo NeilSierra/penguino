@@ -383,11 +383,13 @@ export function QuizRunner({
 
   const canUseHint = (() => {
     if (!currentQ || feedback || gameOver) return false;
-    if (
-      currentQ.effectiveType === 'true_false' ||
-      currentQ.effectiveType === 'modified_true_false'
-    ) {
+    if (currentQ.effectiveType === 'modified_true_false') {
       return false;
+    }
+    if (currentQ.effectiveType === 'true_false') {
+      const rawChoice = (currentQ.original.answer.split('|')[0] ?? '').trim().toLowerCase();
+      const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
+      return !eliminatedChoices.includes(wrongChoice);
     }
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctChoice = getAnswerItems(currentQ)[0] ?? '';
@@ -409,6 +411,18 @@ export function QuizRunner({
   const handleHintClick = () => {
     if (!currentQ || !canUseHint) return;
     playClick();
+
+    if (currentQ.effectiveType === 'true_false') {
+      const rawChoice = (currentQ.original.answer.split('|')[0] ?? '').trim().toLowerCase();
+      const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
+      setEliminatedChoices((prev) =>
+        prev.includes(wrongChoice) ? prev : [...prev, wrongChoice]
+      );
+      if (mcSelection.toLowerCase() === wrongChoice.toLowerCase()) {
+        setMcSelection('');
+      }
+      return;
+    }
 
     if (currentQ.effectiveType === 'multiple_choice') {
       const correctChoice = getAnswerItems(currentQ)[0] ?? '';
@@ -575,6 +589,7 @@ export function QuizRunner({
             revealedCorrectChoice={
               feedback ? currentQ.original.answer.split('|')[0].trim() : null
             }
+            eliminatedChoices={eliminatedChoices}
             disabled={Boolean(feedback) || gameOver}
           />
         )}

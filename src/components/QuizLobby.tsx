@@ -4,10 +4,12 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   CheckSquare,
   Flame,
   Heart,
+  ListChecks,
   Minus,
   Play,
   Plus,
@@ -480,9 +482,15 @@ export function QuizLobby({
             }}
             className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
           >
-            <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Use Modified True/False as True/False
-            </span>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <ArrowLeftRight
+                className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
+                strokeWidth={2.3}
+              />
+              <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                Use Modified True/False as True/False
+              </span>
+            </div>
             <span
               aria-hidden="true"
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
@@ -502,6 +510,7 @@ export function QuizLobby({
           {/* Question Amount (All vs Custom) */}
           <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
             <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+              <ListChecks className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
               <span>Questions to Quiz</span>
             </div>
             <div className="flex flex-wrap gap-2">

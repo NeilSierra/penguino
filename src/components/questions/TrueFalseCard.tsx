@@ -8,6 +8,7 @@ interface TrueFalseCardProps {
   onSelect: (choice: 'True' | 'False') => void;
   /** Non-null when feedback is shown (immediate mode) */
   revealedCorrectChoice?: string | null;
+  eliminatedChoices?: string[];
   disabled?: boolean;
 }
 
@@ -20,6 +21,7 @@ export function TrueFalseCard({
   selectedChoice,
   onSelect,
   revealedCorrectChoice = null,
+  eliminatedChoices = [],
   disabled = false,
 }: TrueFalseCardProps) {
   useEffect(() => {
@@ -31,19 +33,28 @@ export function TrueFalseCard({
       ) {
         return;
       }
-      if (e.key === '1') {
+      if (
+        e.key === '1' &&
+        !eliminatedChoices.some((c) => c.toLowerCase() === 'true')
+      ) {
         onSelect('True');
-      } else if (e.key === '2') {
+      } else if (
+        e.key === '2' &&
+        !eliminatedChoices.some((c) => c.toLowerCase() === 'false')
+      ) {
         onSelect('False');
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [disabled, onSelect]);
+  }, [disabled, eliminatedChoices, onSelect]);
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {OPTIONS.map(({ value, shortcut }) => {
+        const isEliminated = eliminatedChoices.some(
+          (c) => c.toLowerCase() === value.toLowerCase()
+        );
         const isSelected = selectedChoice.toLowerCase() === value.toLowerCase();
         const isCorrectOption =
           revealedCorrectChoice !== null &&
@@ -79,10 +90,14 @@ export function TrueFalseCard({
           <button
             key={value}
             type="button"
-            disabled={disabled}
+            disabled={disabled || isEliminated}
             data-choice-selected={isSelected ? 'true' : 'false'}
             onClick={() => onSelect(value)}
-            className={`tactile-btn flex w-full items-center gap-3.5 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-bold transition-colors ${cardStyle}`}
+            className={`tactile-btn flex w-full items-center gap-3.5 rounded-2xl border-2 px-5 py-4 text-left text-[17px] font-bold transition-colors ${cardStyle} ${
+              isEliminated && revealedCorrectChoice === null
+                ? 'opacity-50 line-through'
+                : ''
+            }`}
           >
             <span
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 text-xs font-extrabold ${badgeStyle}`}
