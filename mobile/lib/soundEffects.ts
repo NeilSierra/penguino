@@ -1,12 +1,23 @@
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 
 let muted = false;
+let audioModeConfigured = false;
 
 const players: Partial<Record<'click' | 'correct' | 'wrong' | 'complete', AudioPlayer>> = {};
 
+function ensureAudioMode(): void {
+  if (audioModeConfigured) return;
+  audioModeConfigured = true;
+  void setAudioModeAsync({
+    playsInSilentMode: true,
+    interruptionMode: 'mixWithOthers',
+  }).catch(() => {});
+}
+
 function getPlayer(name: 'click' | 'correct' | 'wrong' | 'complete'): AudioPlayer | null {
   try {
+    ensureAudioMode();
     if (!players[name]) {
       const source =
         name === 'click'
@@ -16,7 +27,9 @@ function getPlayer(name: 'click' | 'correct' | 'wrong' | 'complete'): AudioPlaye
           : name === 'wrong'
           ? require('../assets/sounds/wrong.wav')
           : require('../assets/sounds/complete.wav');
-      players[name] = createAudioPlayer(source);
+      const player = createAudioPlayer(source);
+      player.volume = 1.0;
+      players[name] = player;
     }
     return players[name] ?? null;
   } catch {
@@ -42,7 +55,7 @@ export function setSoundMuted(nextMuted: boolean): void {
 }
 
 export function playClick(): void {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
   playSound('click');
 }
 

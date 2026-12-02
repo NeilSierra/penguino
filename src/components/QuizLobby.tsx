@@ -129,7 +129,7 @@ export function QuizLobby({
   };
 
   return (
-    <div className="mx-auto max-w-[680px] px-4 py-6 sm:py-10">
+    <div className="mx-auto max-w-[680px] px-4 py-6 pb-28 sm:py-10 sm:pb-32">
       {/* Back link */}
       <Link
         href="/"
@@ -351,6 +351,9 @@ export function QuizLobby({
           </div>
 
           <div className="space-y-2.5">
+            <p className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+              Quiz Options
+            </p>
             {[
               {
                 key: 'strictMode' as const,
@@ -367,9 +370,14 @@ export function QuizLobby({
                 label: 'Shuffle Multiple Choice Options',
                 icon: Flame,
               },
+              {
+                key: 'convertMtfToTf' as const,
+                label: 'Use Modified True/False as True/False',
+                icon: ArrowLeftRight,
+              },
             ].map((toggle) => {
               const Icon = toggle.icon;
-              const enabled = config[toggle.key];
+              const enabled = Boolean(config[toggle.key]);
               return (
                 <button
                   key={toggle.key}
@@ -410,152 +418,124 @@ export function QuizLobby({
             })}
           </div>
 
-          {/* Skip Allowance */}
-          <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
-            <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
-              <SkipForward className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
-              <span>Question Skips (Moves question to end)</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 0, label: 'No' },
-                  { id: 3, label: '3 Skips' },
-                  { id: 'unlimited', label: 'Unlimited' },
-                ] as const
-              ).map((opt) => {
-                const active = config.skipLimit === opt.id;
-                return (
-                  <button
-                    key={String(opt.id)}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      onChangeConfig({ ...config, skipLimit: opt.id });
-                    }}
-                    className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
-                      active
-                        ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  setDraftSkips(
-                    typeof config.skipLimit === 'number' && config.skipLimit > 0
-                      ? String(config.skipLimit)
-                      : '5'
+          <div className="space-y-2.5">
+            <p className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+              Skips & Question Limit
+            </p>
+            {/* Skip Allowance */}
+            <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+              <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+                <SkipForward className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
+                <span>Question Skips (Moves question to end)</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: 0, label: 'No' },
+                    { id: 3, label: '3 Skips' },
+                    { id: 'unlimited', label: 'Unlimited' },
+                  ] as const
+                ).map((opt) => {
+                  const active = config.skipLimit === opt.id;
+                  return (
+                    <button
+                      key={String(opt.id)}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        onChangeConfig({ ...config, skipLimit: opt.id });
+                      }}
+                      className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                        active
+                          ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                          : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
                   );
-                  setShowSkipModal(true);
-                }}
-                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
-                  typeof config.skipLimit === 'number' &&
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setDraftSkips(
+                      typeof config.skipLimit === 'number' && config.skipLimit > 0
+                        ? String(config.skipLimit)
+                        : '5'
+                    );
+                    setShowSkipModal(true);
+                  }}
+                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                    typeof config.skipLimit === 'number' &&
+                    config.skipLimit !== 0 &&
+                    config.skipLimit !== 3
+                      ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                  }`}
+                >
+                  {typeof config.skipLimit === 'number' &&
                   config.skipLimit !== 0 &&
                   config.skipLimit !== 3
-                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                }`}
-              >
-                {typeof config.skipLimit === 'number' &&
-                config.skipLimit !== 0 &&
-                config.skipLimit !== 3
-                  ? `Custom (${config.skipLimit})`
-                  : 'Custom'}
-              </button>
+                    ? `Custom (${config.skipLimit})`
+                    : 'Custom'}
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Convert Modified T/F -> T/F */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(config.convertMtfToTf)}
-            onClick={() => {
-              playClick();
-              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
-            }}
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <ArrowLeftRight
-                className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
-                strokeWidth={2.3}
-              />
-              <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                Use Modified True/False as True/False
-              </span>
-            </div>
-            <span
-              aria-hidden="true"
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
-                config.convertMtfToTf
-                  ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
-                  : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
-                  config.convertMtfToTf ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-              />
-            </span>
-          </button>
-
-          {/* Question Amount (All vs Custom) */}
-          <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
-            <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
-              <ListChecks className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
-              <span>Questions to Quiz</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  onChangeConfig({ ...config, questionLimit: 'all' });
-                }}
-                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
-                  !config.questionLimit || config.questionLimit === 'all'
-                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                }`}
-              >
-                All ({activeQuestionCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  setDraftLimit(
-                    typeof config.questionLimit === 'number' && config.questionLimit > 0
-                      ? String(config.questionLimit)
-                      : String(Math.min(10, Math.max(1, activeQuestionCount)))
-                  );
-                  setShowLimitModal(true);
-                }}
-                className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
-                  typeof config.questionLimit === 'number'
-                    ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                    : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
-                }`}
-              >
-                {typeof config.questionLimit === 'number'
-                  ? `Custom (${Math.min(activeQuestionCount, config.questionLimit)})`
-                  : 'Custom'}
-              </button>
+            {/* Question Amount (All vs Custom) */}
+            <div className="rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+              <div className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+                <ListChecks className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" />
+                <span>Questions to Quiz</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    onChangeConfig({ ...config, questionLimit: 'all' });
+                  }}
+                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                    !config.questionLimit || config.questionLimit === 'all'
+                      ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                  }`}
+                >
+                  All ({activeQuestionCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setDraftLimit(
+                      typeof config.questionLimit === 'number' && config.questionLimit > 0
+                        ? String(config.questionLimit)
+                        : String(Math.min(10, Math.max(1, activeQuestionCount)))
+                    );
+                    setShowLimitModal(true);
+                  }}
+                  className={`rounded-lg border-2 px-3 py-1.5 text-xs font-extrabold uppercase ${
+                    typeof config.questionLimit === 'number'
+                      ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                      : 'border-[#E5E5E5] bg-white text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9]'
+                  }`}
+                >
+                  {typeof config.questionLimit === 'number'
+                    ? `Custom (${Math.min(activeQuestionCount, config.questionLimit)})`
+                    : 'Custom'}
+                </button>
+              </div>
             </div>
           </div>
         </section>
         )}
 
-        {/* Wizard Navigation / Start CTA */}
-        <div className="flex items-center gap-3">
+      </div>
+
+      {/* Fixed Bottom Wizard Navigation / Start CTA */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E5E5E5] bg-white/95 px-4 py-3.5 backdrop-blur-sm dark:border-[#2B3F49] dark:bg-[#131F24]/95">
+        <div className="mx-auto flex max-w-[680px] items-center gap-3">
           {step > 1 && (
             <button
               type="button"

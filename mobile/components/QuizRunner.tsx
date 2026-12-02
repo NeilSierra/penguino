@@ -186,7 +186,9 @@ export function QuizRunner({
     isGameOver = false
   ) => {
     const totalPoints = finalResults.length;
-    const earnedPoints = finalResults.reduce((sum, r) => sum + r.score, 0);
+    const earnedPoints = Number(
+      finalResults.reduce((sum, r) => sum + r.score, 0).toFixed(2)
+    );
     const scorePercent =
       totalPoints > 0 ? Math.round((earnedPoints / totalPoints) * 100) : 0;
 
@@ -591,7 +593,14 @@ export function QuizRunner({
               style={[
                 styles.feedbackCard,
                 {
-                  backgroundColor: feedbackSuccess ? palette.greenTint : palette.redTint,
+                  backgroundColor:
+                    resolvedTheme === 'dark'
+                      ? feedbackSuccess
+                        ? '#1E3B16'
+                        : '#3F1C1F'
+                      : feedbackSuccess
+                      ? '#D7FFB8'
+                      : '#FFDFE0',
                   borderColor: feedbackSuccess ? '#58CC02' : '#FF4B4B',
                 },
               ]}
@@ -609,13 +618,26 @@ export function QuizRunner({
                   resizeMode="contain"
                 />
                 {feedbackSuccess ? (
-                  <CheckCircle2 size={22} color={palette.greenDark} />
+                  <CheckCircle2
+                    size={22}
+                    color={resolvedTheme === 'dark' ? '#89E219' : '#3C7600'}
+                  />
                 ) : (
-                  <XCircle size={22} color={palette.redDark} />
+                  <XCircle
+                    size={22}
+                    color={resolvedTheme === 'dark' ? '#FF7A7A' : '#D92626'}
+                  />
                 )}
                 <Text
                   style={{
-                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    color:
+                      resolvedTheme === 'dark'
+                        ? feedbackSuccess
+                          ? '#89E219'
+                          : '#FF7A7A'
+                        : feedbackSuccess
+                        ? '#3C7600'
+                        : '#D92626',
                     fontFamily: FONTS.display,
                     fontSize: 18,
                     flex: 1,
@@ -634,7 +656,14 @@ export function QuizRunner({
               {!feedback.isCorrect && (
                 <Text
                   style={{
-                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    color:
+                      resolvedTheme === 'dark'
+                        ? feedbackSuccess
+                          ? '#A7F3D0'
+                          : '#FF9E9E'
+                        : feedbackSuccess
+                        ? '#2E5B00'
+                        : '#B91C1C',
                     fontFamily: FONTS.bodyExtraBold,
                     fontSize: 13,
                   }}
@@ -646,9 +675,10 @@ export function QuizRunner({
               {feedback.explanation ? (
                 <Text
                   style={{
-                    color: feedbackSuccess ? palette.greenDark : palette.redDark,
+                    color: resolvedTheme === 'dark' ? '#E2E8F0' : '#334155',
                     fontFamily: FONTS.bodyMedium,
                     fontSize: 12,
+                    lineHeight: 17,
                   }}
                 >
                   {feedback.explanation}

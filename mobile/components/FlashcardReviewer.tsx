@@ -56,13 +56,47 @@ export function FlashcardReviewer({
       ? 'Identification'
       : 'Enumeration';
 
-  const enumItems =
-    current?.type === 'enumeration'
-      ? current.answer
-          .split('|')
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [];
+  const answerItems = current
+    ? current.answer
+        .split('|')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+
+  const enumItems = current?.type === 'enumeration' ? answerItems : [];
+
+  const renderQuestionFront = (text: string) => {
+    if (current?.type !== 'modified_true_false') return text;
+    return text.split(/(__[^_]+__)/g).map((part, idx) =>
+      part.startsWith('__') && part.endsWith('__') ? (
+        <Text
+          key={idx}
+          style={{
+            textDecorationLine: 'underline',
+            color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+          }}
+        >
+          {part.slice(2, -2)}
+        </Text>
+      ) : (
+        part
+      )
+    );
+  };
+
+  const formatBackAnswer = () => {
+    if (!current) return '';
+    if (current.type === 'true_false') {
+      return answerItems[0]?.toLowerCase() === 'false' ? 'False' : 'True';
+    }
+    if (current.type === 'modified_true_false') {
+      const isFalse = answerItems[0]?.toLowerCase() === 'false';
+      const replacement = answerItems[1];
+      if (!isFalse) return 'True';
+      return replacement ? `False — Correction: ${replacement}` : 'False';
+    }
+    return answerItems.join(' / ');
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
@@ -232,14 +266,24 @@ export function FlashcardReviewer({
               ) : (
                 <Text
                   style={{
-                    color: palette.eel,
+                    color: flipped
+                      ? current.type === 'true_false' || current.type === 'modified_true_false'
+                        ? answerItems[0]?.toLowerCase() === 'false'
+                          ? resolvedTheme === 'dark'
+                            ? '#FF7A7A'
+                            : '#D92626'
+                          : resolvedTheme === 'dark'
+                          ? '#89E219'
+                          : '#3C7600'
+                        : palette.eel
+                      : palette.eel,
                     fontFamily: FONTS.display,
                     fontSize: 22,
                     textAlign: 'center',
                     lineHeight: 30,
                   }}
                 >
-                  {flipped ? current.answer : current.question}
+                  {flipped ? formatBackAnswer() : renderQuestionFront(current.question)}
                 </Text>
               )}
 

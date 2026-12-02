@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Tabs, useRouter } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookOpen,
@@ -33,9 +33,12 @@ function MobileHeader({
   onOpenAccount: () => void;
   onOpenPatchNotes: () => void;
 }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { palette, resolvedTheme, toggleTheme } = useTheme();
   const { muted, toggleMute } = useSound();
-  const { user } = useAuth();
+  const { user, username } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const actionBg = resolvedTheme === 'dark' ? palette.polar : palette.snow;
 
@@ -92,51 +95,181 @@ function MobileHeader({
           <Pressable
             onPress={() => {
               playClick();
-              onOpenAccount();
+              setMenuOpen((prev) => !prev);
             }}
+            accessibilityLabel="Quick settings"
             style={[
               styles.headerBtn,
-              { backgroundColor: actionBg, borderColor: palette.swan },
+              {
+                backgroundColor: menuOpen ? palette.blueTint : actionBg,
+                borderColor: menuOpen ? palette.blue : palette.swan,
+              },
             ]}
           >
-            <User size={18} color={palette.brandPrimary} />
+            <Settings
+              size={18}
+              color={
+                menuOpen
+                  ? resolvedTheme === 'dark'
+                    ? '#84D8FF'
+                    : '#1899D6'
+                  : palette.brandPrimary
+              }
+              strokeWidth={2.5}
+            />
             {user && (
               <View style={[styles.onlineDot, { backgroundColor: '#58CC02' }]} />
             )}
           </Pressable>
-
-          <Pressable
-            onPress={() => {
-              playClick();
-              toggleTheme();
-            }}
-            style={[
-              styles.headerBtn,
-              { backgroundColor: actionBg, borderColor: palette.swan },
-            ]}
-          >
-            {resolvedTheme === 'dark' ? (
-              <Sun size={18} color={palette.yellow} />
-            ) : (
-              <Moon size={18} color={palette.brandPrimary} />
-            )}
-          </Pressable>
-
-          <Pressable
-            onPress={toggleMute}
-            style={[
-              styles.headerBtn,
-              { backgroundColor: actionBg, borderColor: palette.swan },
-            ]}
-          >
-            {muted ? (
-              <VolumeX size={18} color={palette.hare} />
-            ) : (
-              <Volume2 size={18} color={palette.blue} />
-            )}
-          </Pressable>
         </View>
       </View>
+
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <Pressable
+          style={[styles.menuBackdrop, { paddingTop: insets.top + 58 }]}
+          onPress={() => setMenuOpen(false)}
+        >
+          <Pressable
+            style={[
+              styles.menuCard,
+              { backgroundColor: palette.snow, borderColor: palette.swan },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Pressable
+              onPress={() => {
+                playClick();
+                setMenuOpen(false);
+                onOpenAccount();
+              }}
+              style={styles.menuRow}
+            >
+              <View style={styles.menuLeft}>
+                <User size={16} color={palette.brandPrimary} strokeWidth={2.5} />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                    flexShrink: 1,
+                  }}
+                >
+                  {username ?? user?.email ?? 'Account'}
+                </Text>
+              </View>
+              {user && (
+                <View style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: '#58CC02' }} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                playClick();
+                toggleTheme();
+              }}
+              style={styles.menuRow}
+            >
+              <View style={styles.menuLeft}>
+                {resolvedTheme === 'dark' ? (
+                  <Moon size={16} color="#84D8FF" strokeWidth={2.5} />
+                ) : (
+                  <Sun size={16} color={palette.yellowDark} strokeWidth={2.5} />
+                )}
+                <Text
+                  style={{
+                    color: palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Theme
+                </Text>
+              </View>
+              <View style={[styles.menuPill, { backgroundColor: palette.polar }]}>
+                <Text
+                  style={{
+                    color: palette.wolf,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 10,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                </Text>
+              </View>
+            </Pressable>
+
+            <Pressable onPress={toggleMute} style={styles.menuRow}>
+              <View style={styles.menuLeft}>
+                {muted ? (
+                  <VolumeX size={16} color={palette.hare} strokeWidth={2.5} />
+                ) : (
+                  <Volume2 size={16} color={palette.greenDark} strokeWidth={2.5} />
+                )}
+                <Text
+                  style={{
+                    color: palette.eel,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  Sound
+                </Text>
+              </View>
+              <View style={[styles.menuPill, { backgroundColor: palette.polar }]}>
+                <Text
+                  style={{
+                    color: palette.wolf,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 10,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {muted ? 'Muted' : 'On'}
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.menuDivider, { backgroundColor: palette.swan }]} />
+
+            <Pressable
+              onPress={() => {
+                playClick();
+                setMenuOpen(false);
+                router.push('/(tabs)/settings');
+              }}
+              style={styles.menuRow}
+            >
+              <View style={styles.menuLeft}>
+                <Settings
+                  size={16}
+                  color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={{
+                    color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  All Settings
+                </Text>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -342,5 +475,45 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,
+  },
+  menuBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(4, 44, 96, 0.25)',
+    alignItems: 'flex-end',
+    paddingRight: 14,
+  },
+  menuCard: {
+    width: 224,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderRadius: 16,
+    padding: 6,
+    gap: 2,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  menuLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  menuPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  menuDivider: {
+    height: 1,
+    marginVertical: 4,
+    marginHorizontal: 6,
   },
 });

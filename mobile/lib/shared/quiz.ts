@@ -36,6 +36,7 @@ export interface QuizDeck {
   folderId?: string;
   questions: Question[];
   createdAt: string;
+  updatedAt?: string;
   lastPlayedAt?: string;
   bestScore?: number;
   isStarter?: boolean;

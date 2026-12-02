@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { CheckCircle2, Heart, MessageSquare, X } from 'lucide-react-native';
+import { Bug, CheckCircle2, FileText, Heart, Lightbulb, Mail, MessageSquare, Send, X } from 'lucide-react-native';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
@@ -217,24 +217,38 @@ export function LoveAndFeedbackSection() {
             onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.modalHeader}>
-              <View>
-                <Text
-                  style={[
-                    styles.modalTitle,
-                    { color: palette.brandPrimary, fontFamily: FONTS.display },
-                  ]}
-                >
-                  Send Feedback
-                </Text>
-                <Text
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View
                   style={{
-                    color: palette.wolf,
-                    fontFamily: FONTS.bodyBold,
-                    fontSize: 12,
+                    width: 38,
+                    height: 38,
+                    borderRadius: 12,
+                    backgroundColor: palette.orangeTint,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  Help make Penguino better
-                </Text>
+                  <MessageSquare size={20} color={palette.orangeDark} strokeWidth={2.5} />
+                </View>
+                <View>
+                  <Text
+                    style={[
+                      styles.modalTitle,
+                      { color: palette.brandPrimary, fontFamily: FONTS.display },
+                    ]}
+                  >
+                    Send Feedback
+                  </Text>
+                  <Text
+                    style={{
+                      color: palette.wolf,
+                      fontFamily: FONTS.bodyBold,
+                      fontSize: 12,
+                    }}
+                  >
+                    Help make Penguino better
+                  </Text>
+                </View>
               </View>
               <Pressable onPress={() => setShowFeedback(false)}>
                 <X size={20} color={palette.wolf} />
@@ -270,48 +284,65 @@ export function LoveAndFeedbackSection() {
             ) : (
               <View style={{ gap: 12 }}>
                 <View style={styles.catRow}>
-                  {(['general', 'feature', 'bug'] as const).map((cat) => (
-                    <Pressable
-                      key={cat}
-                      onPress={() => {
-                        playClick();
-                        setCategory(cat);
-                      }}
-                      style={[
-                        styles.catBtn,
-                        {
-                          backgroundColor:
-                            category === cat ? palette.blueTint : palette.polar,
-                          borderColor: category === cat ? palette.blue : palette.swan,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={{
-                          color: category === cat ? palette.blueDark : palette.wolf,
-                          fontFamily: FONTS.bodyExtraBold,
-                          fontSize: 12,
-                          textTransform: 'uppercase',
+                  {(
+                    [
+                      { value: 'general', label: 'General', icon: MessageSquare },
+                      { value: 'feature', label: 'Idea', icon: Lightbulb },
+                      { value: 'bug', label: 'Bug', icon: Bug },
+                    ] as const
+                  ).map((cat) => {
+                    const Icon = cat.icon;
+                    const active = category === cat.value;
+                    return (
+                      <Pressable
+                        key={cat.value}
+                        onPress={() => {
+                          playClick();
+                          setCategory(cat.value);
                         }}
+                        style={[
+                          styles.catBtn,
+                          {
+                            backgroundColor: active ? palette.blueTint : palette.polar,
+                            borderColor: active ? palette.blue : palette.swan,
+                          },
+                        ]}
                       >
-                        {cat === 'feature' ? 'Idea' : cat}
-                      </Text>
-                    </Pressable>
-                  ))}
+                        <Icon
+                          size={14}
+                          color={active ? palette.blueDark : palette.wolf}
+                          strokeWidth={2.4}
+                        />
+                        <Text
+                          style={{
+                            color: active ? palette.blueDark : palette.wolf,
+                            fontFamily: FONTS.bodyExtraBold,
+                            fontSize: 12,
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {cat.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </View>
 
                 <View style={{ gap: 4 }}>
-                  <Text
-                    style={{
-                      color: palette.eel,
-                      fontFamily: FONTS.bodyExtraBold,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    Email (Optional)
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <Mail size={13} color={palette.wolf} strokeWidth={2.4} />
+                    <Text
+                      style={{
+                        color: palette.eel,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      Email (Optional)
+                    </Text>
+                  </View>
                   <TextInput
                     value={email}
                     onChangeText={setEmail}
@@ -332,17 +363,20 @@ export function LoveAndFeedbackSection() {
                 </View>
 
                 <View style={{ gap: 4 }}>
-                  <Text
-                    style={{
-                      color: palette.eel,
-                      fontFamily: FONTS.bodyExtraBold,
-                      fontSize: 11,
-                      textTransform: 'uppercase',
-                      letterSpacing: 0.4,
-                    }}
-                  >
-                    Message
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <FileText size={13} color={palette.wolf} strokeWidth={2.4} />
+                    <Text
+                      style={{
+                        color: palette.eel,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 11,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      Message
+                    </Text>
+                  </View>
                   <TextInput
                     value={message}
                     onChangeText={setMessage}
@@ -385,6 +419,7 @@ export function LoveAndFeedbackSection() {
                   variant="accent"
                   loading={sending}
                   disabled={!message.trim() || sending}
+                  icon={<Send size={16} color="#FFFFFF" strokeWidth={2.5} />}
                   onPress={() => void handleSendFeedback()}
                 />
               </View>
@@ -445,6 +480,8 @@ const styles = StyleSheet.create({
     minHeight: 38,
     borderWidth: 2,
     borderRadius: 10,
+    flexDirection: 'row',
+    gap: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },

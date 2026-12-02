@@ -47,7 +47,7 @@ import type {
 
 type TypeFilter = 'all' | QuestionType;
 type StatusFilter = 'all' | 'custom' | 'played' | 'unplayed';
-type SortOrder = 'default' | 'name_asc' | 'name_desc';
+type SortOrder = 'updated_desc' | 'created_desc' | 'name_asc' | 'name_desc';
 const PAGE_SIZE = 10;
 
 export default function LibraryPage() {
@@ -71,7 +71,7 @@ export default function LibraryPage() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('updated_desc');
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [showFilters, setShowFilters] = useState(false);
@@ -290,7 +290,16 @@ export default function LibraryPage() {
     if (sortOrder === 'name_desc') {
       return [...list].sort((a, b) => b.title.localeCompare(a.title));
     }
-    return list;
+    if (sortOrder === 'created_desc') {
+      return [...list].sort(
+        (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+      );
+    }
+    return [...list].sort(
+      (a, b) =>
+        (Date.parse(b.updatedAt ?? b.createdAt) || 0) -
+        (Date.parse(a.updatedAt ?? a.createdAt) || 0)
+    );
   }, [activeFolderId, decks, query, sortOrder, statusFilter, typeFilter]);
 
   useEffect(() => {
@@ -313,7 +322,7 @@ export default function LibraryPage() {
     query.trim() !== '' ||
     typeFilter !== 'all' ||
     statusFilter !== 'all' ||
-    sortOrder !== 'default';
+    sortOrder !== 'updated_desc';
 
   return (
     <AppShell stats={stats} recentAttempts={attempts}>
@@ -633,12 +642,13 @@ export default function LibraryPage() {
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-                    Sort by Name
+                    Sort Options
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {(
                       [
-                        { value: 'default', label: 'Default' },
+                        { value: 'updated_desc', label: 'Date Updated' },
+                        { value: 'created_desc', label: 'Date Created' },
                         { value: 'name_asc', label: 'Name (A–Z)' },
                         { value: 'name_desc', label: 'Name (Z–A)' },
                       ] as const
@@ -924,7 +934,7 @@ export default function LibraryPage() {
                   setQuery('');
                   setTypeFilter('all');
                   setStatusFilter('all');
-                  setSortOrder('default');
+                  setSortOrder('updated_desc');
                 }}
                 className="mt-4 min-h-[40px] rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#3F5783] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF]"
               >

@@ -18,33 +18,41 @@ export function isNewerVersion(remote: string, current: string): boolean {
   return false;
 }
 
+const GITHUB_LATEST_RELEASE_API =
+  'https://api.github.com/repos/NeilSierra/penguino/releases/latest';
+const GITHUB_FALLBACK_APK_URL =
+  'https://github.com/NeilSierra/penguino/releases/latest/download/penguino.apk';
+
+interface GitHubReleaseAsset {
+  name?: string;
+  browser_download_url?: string;
+}
+
+interface GitHubReleaseResponse {
+  tag_name?: string;
+  assets?: GitHubReleaseAsset[];
+}
+
 export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   try {
-    const res = await fetch(
-      `https://raw.githubusercontent.com/NeilSierra/penguino/main/mobile/package.json?t=${Date.now()}`
-    );
+    const res = await fetch(`${GITHUB_LATEST_RELEASE_API}?t=${Date.now()}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+      },
+    });
     if (!res.ok) return { status: 'error' };
-    const data = (await res.json()) as { version?: string };
-    const remoteVer = data.version;
+    const data = (await res.json()) as GitHubReleaseResponse;
+    const remoteVer = data.tag_name?.replace(/^v/i, '').trim();
     if (!remoteVer) return { status: 'error' };
 
     if (!isNewerVersion(remoteVer, RAW_VERSION)) {
       return { status: 'up_to_date', latestVersion: remoteVer };
     }
 
-    let apkUrl = 'https://github.com/NeilSierra/penguino/releases';
-    try {
-      const routeRes = await fetch(
-        `https://raw.githubusercontent.com/NeilSierra/penguino/main/src/app/api/download-app/route.ts?t=${Date.now()}`
-      );
-      if (routeRes.ok) {
-        const routeText = await routeRes.text();
-        const match = routeText.match(/https:\/\/expo\.dev\/artifacts\/eas\/[^\s'"]+\.apk/);
-        if (match?.[0]) apkUrl = match[0];
-      }
-    } catch {
-      // Fallback to GitHub releases
-    }
+    const apkAsset = data.assets?.find((a) =>
+      a.name?.toLowerCase().endsWith('.apk')
+    );
+    const apkUrl = apkAsset?.browser_download_url || GITHUB_FALLBACK_APK_URL;
 
     return {
       status: 'available',

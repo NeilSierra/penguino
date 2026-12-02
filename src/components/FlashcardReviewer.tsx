@@ -103,9 +103,92 @@ export function FlashcardReviewer({
   const typeLabel =
     current.type === 'multiple_choice'
       ? 'Multiple Choice'
+      : current.type === 'true_false'
+      ? 'True / False'
+      : current.type === 'modified_true_false'
+      ? 'Modified True / False'
       : current.type === 'identification'
       ? 'Identification'
       : 'Enumeration';
+
+  const renderQuestionFront = (text: string) => {
+    if (current.type !== 'modified_true_false') return text;
+    return text.split(/(__[^_]+__)/g).map((part, idx) =>
+      part.startsWith('__') && part.endsWith('__') ? (
+        <span
+          key={idx}
+          className="underline decoration-[#1CB0F6] decoration-2 underline-offset-4"
+        >
+          {part.slice(2, -2)}
+        </span>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      )
+    );
+  };
+
+  const renderBackAnswer = () => {
+    if (current.type === 'true_false') {
+      const val = answerItems[0] ?? current.answer;
+      const isFalse = val.toLowerCase() === 'false';
+      return (
+        <p
+          className={`break-words font-display text-xl font-bold leading-snug sm:text-2xl ${
+            isFalse
+              ? 'text-[#D92626] dark:text-[#FF7A7A]'
+              : 'text-[#58A700] dark:text-[#89E219]'
+          }`}
+        >
+          {isFalse ? 'False' : 'True'}
+        </p>
+      );
+    }
+
+    if (current.type === 'modified_true_false') {
+      const isFalse = answerItems[0]?.toLowerCase() === 'false';
+      const replacement = answerItems[1];
+      return (
+        <div className="space-y-1.5">
+          <p
+            className={`break-words font-display text-xl font-bold leading-snug sm:text-2xl ${
+              isFalse
+                ? 'text-[#D92626] dark:text-[#FF7A7A]'
+                : 'text-[#58A700] dark:text-[#89E219]'
+            }`}
+          >
+            {isFalse ? 'False' : 'True'}
+          </p>
+          {isFalse && replacement && (
+            <p className="break-words text-base font-extrabold text-[#58A700] dark:text-[#89E219] sm:text-lg">
+              Correction: {replacement}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (current.type === 'enumeration' && answerItems.length > 1) {
+      return (
+        <ul className="space-y-1.5">
+          {answerItems.map((item, i) => (
+            <li
+              key={i}
+              className="flex items-start gap-2 font-display text-lg font-bold text-[#58A700] dark:text-[#89E219] sm:text-xl"
+            >
+              <span className="text-sm opacity-70">{i + 1}.</span>
+              <span className="break-words">{item}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    }
+
+    return (
+      <p className="break-words font-display text-xl font-bold leading-snug text-[#58A700] dark:text-[#89E219] sm:text-2xl">
+        {answerItems.join(' / ')}
+      </p>
+    );
+  };
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[var(--duo-snow)]">
@@ -188,27 +271,11 @@ export function FlashcardReviewer({
           <div className="my-auto py-4">
             {!flipped ? (
               <h2 className="break-words font-display text-xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-2xl">
-                {current.question}
+                {renderQuestionFront(current.question)}
               </h2>
             ) : (
               <div className="space-y-4">
-                {current.type === 'enumeration' && answerItems.length > 1 ? (
-                  <ul className="space-y-1.5">
-                    {answerItems.map((item, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-2 font-display text-lg font-bold text-[#58A700] dark:text-[#89E219] sm:text-xl"
-                      >
-                        <span className="text-sm opacity-70">{i + 1}.</span>
-                        <span className="break-words">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="break-words font-display text-xl font-bold leading-snug text-[#58A700] dark:text-[#89E219] sm:text-2xl">
-                    {answerItems.join(' / ')}
-                  </p>
-                )}
+                {renderBackAnswer()}
 
                 {current.explanation && (
                   <p className="break-words border-t-2 border-[#E5E5E5] pt-3 text-sm font-semibold text-[#4B4B4B] dark:border-[#2B3F49] dark:text-[#CBD5E1]">

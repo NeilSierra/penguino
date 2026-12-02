@@ -13,16 +13,29 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: 'v1.4.0',
     date: '2026-12-02',
     summary:
-      'Mobile splash screen fix, Library row & folder banner layout fixes, Multiple Choice alias highlight fix, Flashcard True/False label fix, and pinned Quiz Runner action bar.',
+      'Web & Mobile UI alignment, unified Deck Cards, fixed Pre-Quiz Lobby & Quiz Runner bottom bars, louder immersive audio, GitHub Releases APK distribution, and Flashcard & Library polish.',
+    added: [
+      'Added True / False and Modified True / False sample questions to the Starter Deck and Example JSON.',
+      'Added icons across the Send Feedback modal (header, category pills, email/message labels, and send button) on Web and Mobile.',
+      'Added "Date Updated" and "Date Created" under Library Sort Options (with Date Updated as the new default).',
+    ],
     changed: [
+      'Aligned Web and Mobile Deck Cards to group the Starter badge, title, and description together with a unified Settings, Review, and Play action bar.',
+      'Pinned the Pre-Quiz Lobby Back, Next, and Start Quiz buttons and Quiz Runner Hint, Skip, and Check buttons to the bottom of the screen on both Web and Mobile (and shortened "Check Answer" to "Check").',
+      'Grouped Step 3 of the Pre-Quiz Lobby under Format Conversion, Quiz Options, and Skips & Question Limit labels, and moved "Use Modified True/False as True/False" below Shuffle Multiple Choice.',
+      'Consolidated the mobile header Account, Theme, and Sound buttons into a single Settings dropdown menu on both Web and Mobile.',
+      'Shortened "Save & Play Quiz" to "Save & Play" in the Importer on Web and Mobile.',
       'Stacked the Library folder header above the Quiz All / Add Quiz buttons so folder names are no longer truncated.',
-      'Pinned the Quiz Runner Hint, Skip, and Check action bar to the bottom of the screen and shortened "Check Answer" to "Check".',
+      'Upgraded Web and Mobile sound effects for louder, richer, and more immersive feedback.',
+      'Switched APK downloads and Mobile update checks from Expo EAS to permanent GitHub Releases.',
     ],
     fixed: [
       'Configured expo-splash-screen with a dark navy (#131F24) background and Penguino logo to replace the default Android launch placeholder.',
-      'Fixed the mobile Library list/row layout by moving question count and best score badges below the title so action buttons never overflow.',
+      'Fixed dark-mode Quiz Runner feedback contrast on Mobile and Web so answer feedback and explanations are crisp and readable.',
+      'Fixed the "Use Modified True/False as True/False" switch border, color, and icon on Mobile, and removed browser number-input spinner arrows in Web custom modals.',
+      'Fixed Flashcard Review on Web and Mobile to label True / False and Modified True / False properly, underline __term__ targets, and format False corrections cleanly.',
+      'Rounded partial-credit earned points (e.g. enumeration) to up to 2 decimal places in Quiz Results and Home recent attempts.',
       'Fixed Multiple Choice feedback highlighting the selected option red when the answer field contained pipe (|) aliases.',
-      'Fixed Flashcard Review labeling True / False and Modified True / False cards as Enumeration.',
     ],
   },
   {

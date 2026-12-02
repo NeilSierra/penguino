@@ -225,53 +225,51 @@ export function DeckCard({
         },
       ]}
     >
-      <View>
-        <View style={styles.topRow}>
-          <View style={{ flex: 1 }}>
-            {deck.isStarter && (
-              <View style={[styles.starterPill, { backgroundColor: palette.yellowTint }]}>
-                <Text
-                  style={{
-                    color: '#E5A400',
-                    fontFamily: FONTS.bodyExtraBold,
-                    fontSize: 11,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Starter Deck
-                </Text>
-              </View>
-            )}
-            <Text
-              style={[
-                styles.title,
-                { color: palette.brandPrimary, fontFamily: FONTS.display },
-              ]}
-              numberOfLines={2}
-            >
-              {deck.title}
-            </Text>
-          </View>
-          {selectable ? selectCheckbox : settingsButton}
-        </View>
-
-        {deck.description ? (
+      <View style={styles.topRow}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          {deck.isStarter && (
+            <View style={[styles.starterPill, { backgroundColor: palette.yellowTint }]}>
+              <Text
+                style={{
+                  color: '#E5A400',
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Starter Deck
+              </Text>
+            </View>
+          )}
           <Text
             style={[
-              styles.desc,
-              { color: palette.wolf, fontFamily: FONTS.bodyMedium },
+              styles.title,
+              { color: palette.brandPrimary, fontFamily: FONTS.display },
             ]}
             numberOfLines={2}
           >
-            {deck.description}
+            {deck.title}
           </Text>
-        ) : null}
+          {deck.description ? (
+            <Text
+              style={[
+                styles.desc,
+                { color: palette.wolf, fontFamily: FONTS.bodyMedium },
+              ]}
+              numberOfLines={2}
+            >
+              {deck.description}
+            </Text>
+          ) : null}
+        </View>
+        {selectable ? selectCheckbox : null}
       </View>
 
-      <View style={styles.bottomRow}>
+      <View style={[styles.bottomRow, { borderTopColor: palette.swan }]}>
         <View style={{ flex: 1 }}>{badges}</View>
         {!selectable && (
           <View style={styles.actions}>
+            {settingsButton}
             {reviewButton}
             {playButton}
           </View>
@@ -493,7 +491,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 2,
-    marginBottom: 6,
+    marginBottom: 2,
   },
   starterPillSmall: {
     borderRadius: 999,
@@ -501,12 +499,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   title: { fontSize: 18, lineHeight: 22 },
-  desc: { fontSize: 12, marginTop: 6, lineHeight: 17 },
+  desc: { fontSize: 12, lineHeight: 17 },
   bottomRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    borderTopWidth: 1,
+    paddingTop: 12,
   },
   checkbox: {
     width: 24,

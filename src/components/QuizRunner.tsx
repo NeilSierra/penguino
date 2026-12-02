@@ -541,7 +541,7 @@ export function QuizRunner({
       {/* Main Question Canvas */}
       <main
         className={`mx-auto my-auto w-full max-w-[680px] px-4 py-8 ${
-          feedback ? 'pb-48 sm:pb-36' : ''
+          feedback ? 'pb-48 sm:pb-36' : 'pb-36 sm:pb-28'
         }`}
       >
         <div className="mb-6">
@@ -647,7 +647,7 @@ export function QuizRunner({
 
       {/* Bottom Action / Feedback Banner */}
       {!feedback ? (
-        <div className="border-t-2 border-[#E5E5E5] bg-white px-4 py-5 dark:border-[#2B3F49] dark:bg-[#131F24]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E5E5E5] bg-white/95 px-4 py-4 backdrop-blur-sm dark:border-[#2B3F49] dark:bg-[#131F24]/95">
           <div className="mx-auto flex max-w-[680px] flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -699,7 +699,7 @@ export function QuizRunner({
                 ? currentIndex + 1 === queue.length
                   ? 'Finish Quiz'
                   : 'Record & Next'
-                : 'Check Answer'}
+                : 'Check'}
             </button>
           </div>
         </div>
@@ -708,8 +708,8 @@ export function QuizRunner({
           <div
             className={`animate-pop pointer-events-auto mx-auto max-w-[680px] rounded-[20px] border-2 p-4 sm:p-5 ${
               feedback.isCorrect || feedback.score > 0
-                ? 'border-[#58CC02] bg-[#D7FFB8] shadow-[0_6px_0_#58A700] dark:border-[#36821B] dark:bg-[#1A2F12] dark:shadow-[0_6px_0_#255C12]'
-                : 'border-[#FF4B4B] bg-[#FFDFE0] shadow-[0_6px_0_#EA2B2B] dark:border-[#9E2A2B] dark:bg-[#331618] dark:shadow-[0_6px_0_#691B1C]'
+                ? 'border-[#58CC02] bg-[#D7FFB8] shadow-[0_6px_0_#58A700] dark:border-[#58CC02] dark:bg-[#1E3B16] dark:shadow-[0_6px_0_#255C12]'
+                : 'border-[#FF4B4B] bg-[#FFDFE0] shadow-[0_6px_0_#EA2B2B] dark:border-[#FF4B4B] dark:bg-[#3F1C1F] dark:shadow-[0_6px_0_#691B1C]'
             }`}
           >
             <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -728,15 +728,15 @@ export function QuizRunner({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   {feedback.isCorrect || feedback.score > 0 ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#58A700]" strokeWidth={2.5} />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#3C7600] dark:text-[#89E219]" strokeWidth={2.5} />
                   ) : (
-                    <XCircle className="h-5 w-5 shrink-0 text-[#EA2B2B]" strokeWidth={2.5} />
+                    <XCircle className="h-5 w-5 shrink-0 text-[#D92626] dark:text-[#FF7A7A]" strokeWidth={2.5} />
                   )}
                   <h3
                     className={`break-words font-display text-lg font-bold ${
                       feedback.isCorrect || feedback.score > 0
-                        ? 'text-[#58A700] dark:text-[#89E219]'
-                        : 'text-[#EA2B2B] dark:text-[#FF7A7A]'
+                        ? 'text-[#3C7600] dark:text-[#89E219]'
+                        : 'text-[#D92626] dark:text-[#FF7A7A]'
                     }`}
                   >
                     {feedback.isCorrect

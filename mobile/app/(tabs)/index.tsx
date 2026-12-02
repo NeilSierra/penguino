@@ -273,7 +273,7 @@ export default function HomeScreen() {
                     <Text
                       style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 11 }}
                     >
-                      {attempt.earnedPoints}/{attempt.totalPoints} · {attempt.mode}
+                      {Number(attempt.earnedPoints.toFixed(2))}/{attempt.totalPoints} · {attempt.mode}
                     </Text>
                   </View>
                   <View

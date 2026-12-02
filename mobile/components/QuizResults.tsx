@@ -127,7 +127,7 @@ export function QuizResults({
             >
               <CheckCircle2 size={16} color="#1CB0F6" strokeWidth={2.5} />
               <Text style={{ color: palette.eel, fontFamily: FONTS.display, fontSize: 22 }}>
-                {attempt.earnedPoints}/{attempt.totalPoints}
+                {Number(attempt.earnedPoints.toFixed(2))}/{attempt.totalPoints}
               </Text>
               <Text style={styles.statLabel}>CORRECT</Text>
             </View>

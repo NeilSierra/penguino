@@ -97,7 +97,7 @@ export function QuizResults({
               <span className="truncate">Correct</span>
             </div>
             <div className="mt-1 font-display text-xl font-bold text-[#1899D6] dark:text-[#84D8FF] sm:text-2xl">
-              {attempt.earnedPoints}/{attempt.totalPoints}
+              {Number(attempt.earnedPoints.toFixed(2))}/{attempt.totalPoints}
             </div>
           </div>
 

@@ -227,7 +227,7 @@ export function DeckCard({
         >
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {selectCheckbox}
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-1">
               <div className="flex items-center gap-2">
                 <h3 className="line-clamp-2 break-words font-display text-base font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF] sm:truncate">
                   {deck.title}
@@ -243,51 +243,47 @@ export function DeckCard({
                   {deck.description}
                 </p>
               )}
+              <div className="pt-0.5">{badges}</div>
             </div>
           </div>
 
-          <div className="flex min-w-0 shrink-0 items-center justify-between gap-2 sm:justify-end">
-            {badges}
-            {!selectable && (
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                {settingsButton}
-                {reviewButton}
-                {playButton}
-              </div>
-            )}
-          </div>
+          {!selectable && (
+            <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+              {settingsButton}
+              {reviewButton}
+              {playButton}
+            </div>
+          )}
         </div>
       ) : (
         <div
           {...cardSelectionProps}
-          className={`tactile-card flex min-w-0 flex-col justify-between gap-4 p-5 transition-colors ${selectionRing}`}
+          className={`tactile-card flex min-w-0 flex-col justify-between gap-3.5 p-5 transition-colors ${selectionRing}`}
         >
-          <div className="min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                {deck.isStarter && (
-                  <span className="mb-1.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
-                    Starter Deck
-                  </span>
-                )}
-                <h3 className="break-words font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
-                  {deck.title}
-                </h3>
-              </div>
-              {selectable ? selectCheckbox : settingsButton}
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              {deck.isStarter && (
+                <span className="mb-0.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
+                  Starter Deck
+                </span>
+              )}
+              <h3 className="break-words font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
+                {deck.title}
+              </h3>
+              {deck.description && (
+                <p className="line-clamp-2 break-words text-xs font-medium leading-relaxed text-[#777777] dark:text-[#9BB0BC]">
+                  {deck.description}
+                </p>
+              )}
             </div>
-
-            {deck.description && (
-              <p className="mt-1.5 line-clamp-2 break-words text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
-                {deck.description}
-              </p>
-            )}
+            {selectable ? selectCheckbox : null}
           </div>
 
-          <div className="flex items-end justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] pt-3 dark:border-[#2B3F49]">
             {badges}
             {!selectable && (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
+                {settingsButton}
                 {reviewButton}
                 {playButton}
               </div>

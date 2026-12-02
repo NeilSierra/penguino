@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -10,9 +10,13 @@ import {
   ChevronRight,
   HelpCircle,
   Home,
+  Moon,
   Settings,
+  Sun,
   Upload,
   User,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
 import { APP_VERSION } from '@/lib/version';
@@ -48,12 +52,32 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { toggleTheme } = useTheme();
-  const { toggleMute } = useSound();
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const { muted, toggleMute } = useSound();
   const { leftCollapsed, toggleLeft } = useSidebar();
   const { user, username } = useAuth();
   const [showPatchNotes, setShowPatchNotes] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -161,24 +185,102 @@ export function AppShell({
             {APP_VERSION}
           </button>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div ref={mobileMenuRef} className="relative shrink-0">
           <button
             type="button"
             onClick={() => {
               playClick();
-              setShowAccountModal(true);
+              setMobileMenuOpen((prev) => !prev);
             }}
-            aria-label="Account"
-            title={username ?? user?.email ?? 'Account'}
-            className="tactile-btn relative flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#3F5783] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740] sm:h-10 sm:w-10"
+            aria-label="Quick settings"
+            aria-expanded={mobileMenuOpen}
+            title="Quick settings"
+            className={`tactile-btn relative flex h-11 w-11 items-center justify-center rounded-xl border-2 shadow-[0_3px_0_#E5E5E5] transition-colors dark:shadow-[0_3px_0_#2B3F49] sm:h-10 sm:w-10 ${
+              mobileMenuOpen
+                ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                : 'border-[#E5E5E5] bg-white text-[#3F5783] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:hover:bg-[#243740]'
+            }`}
           >
-            <User className="h-5 w-5" strokeWidth={2.5} />
+            <Settings className="h-5 w-5" strokeWidth={2.5} />
             {user && (
               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#58CC02]" />
             )}
           </button>
-          <ThemeToggle compact className="w-11 px-0 sm:w-10" />
-          <SoundToggle compact className="w-11 px-0 sm:w-10" />
+
+          {mobileMenuOpen && (
+            <div className="animate-pop absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-2xl border-2 border-[#E5E5E5] bg-white p-1.5 shadow-[0_4px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_4px_0_#2B3F49]">
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setMobileMenuOpen(false);
+                  setShowAccountModal(true);
+                }}
+                className="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] transition-colors hover:bg-[#F7F7F7] dark:text-[#F1F5F9] dark:hover:bg-[#1C2C33]"
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <User className="h-4 w-4 shrink-0 text-[#3F5783] dark:text-[#84D8FF]" strokeWidth={2.5} />
+                  <span className="truncate">{username ?? user?.email ?? 'Account'}</span>
+                </span>
+                {user && <span className="h-2 w-2 shrink-0 rounded-full bg-[#58CC02]" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  toggleTheme();
+                }}
+                className="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] transition-colors hover:bg-[#F7F7F7] dark:text-[#F1F5F9] dark:hover:bg-[#1C2C33]"
+              >
+                <span className="flex items-center gap-2.5">
+                  {resolvedTheme === 'dark' ? (
+                    <Moon className="h-4 w-4 shrink-0 text-[#84D8FF]" strokeWidth={2.5} />
+                  ) : (
+                    <Sun className="h-4 w-4 shrink-0 text-[#E5A400]" strokeWidth={2.5} />
+                  )}
+                  <span>Theme</span>
+                </span>
+                <span className="rounded-full bg-[#F7F7F7] px-2 py-0.5 text-[10px] font-extrabold text-[#777777] dark:bg-[#1C2C33] dark:text-[#9BB0BC]">
+                  {resolvedTheme === 'dark' ? 'Dark' : 'Light'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  toggleMute();
+                }}
+                className="flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] transition-colors hover:bg-[#F7F7F7] dark:text-[#F1F5F9] dark:hover:bg-[#1C2C33]"
+              >
+                <span className="flex items-center gap-2.5">
+                  {muted ? (
+                    <VolumeX className="h-4 w-4 shrink-0 text-[#AFAFAF] dark:text-[#637985]" strokeWidth={2.5} />
+                  ) : (
+                    <Volume2 className="h-4 w-4 shrink-0 text-[#58A700] dark:text-[#89E219]" strokeWidth={2.5} />
+                  )}
+                  <span>Sound</span>
+                </span>
+                <span className="rounded-full bg-[#F7F7F7] px-2 py-0.5 text-[10px] font-extrabold text-[#777777] dark:bg-[#1C2C33] dark:text-[#9BB0BC]">
+                  {muted ? 'Muted' : 'On'}
+                </span>
+              </button>
+
+              <div className="my-1 border-t border-[#E5E5E5] dark:border-[#2B3F49]" />
+
+              <Link
+                href="/settings"
+                onClick={() => {
+                  playClick();
+                  setMobileMenuOpen(false);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] transition-colors hover:bg-[#DDF4FF] dark:text-[#84D8FF] dark:hover:bg-[#163447]"
+              >
+                <Settings className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                <span>All Settings</span>
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 

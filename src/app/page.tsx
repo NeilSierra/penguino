@@ -159,7 +159,7 @@ export default function HomePage() {
                         {attempt.deckTitle}
                       </p>
                       <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-                        {attempt.earnedPoints}/{attempt.totalPoints} · {attempt.mode}
+                        {Number(attempt.earnedPoints.toFixed(2))}/{attempt.totalPoints} · {attempt.mode}
                       </p>
                     </div>
                     <span

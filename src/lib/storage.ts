@@ -84,15 +84,16 @@ export function saveDeck(deck: QuizDeck): void {
   const decks = getDecks();
   const idx = decks.findIndex((d) => d.id === deck.id);
   const isNew = idx < 0;
+  const stamped: QuizDeck = { ...deck, updatedAt: new Date().toISOString() };
   if (idx >= 0) {
-    decks[idx] = deck;
+    decks[idx] = stamped;
   } else {
-    decks.unshift(deck);
+    decks.unshift(stamped);
   }
   window.localStorage.setItem(KEYS.DECKS, JSON.stringify(decks));
   const mode = getAutoSaveMode();
   if (mode === 'always' || (mode === 'on_new_quiz' && isNew)) {
-    void pushDeckToCloud(deck).catch(() => {});
+    void pushDeckToCloud(stamped).catch(() => {});
   }
 }
 

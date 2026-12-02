@@ -152,13 +152,14 @@ export async function saveDeck(deck: QuizDeck): Promise<void> {
   const decks = await getDecks();
   const idx = decks.findIndex((d) => d.id === deck.id);
   const isNew = idx < 0;
+  const stamped: QuizDeck = { ...deck, updatedAt: new Date().toISOString() };
   if (idx >= 0) {
-    decks[idx] = deck;
+    decks[idx] = stamped;
   } else {
-    decks.unshift(deck);
+    decks.unshift(stamped);
   }
   await AsyncStorage.setItem(STORAGE_KEYS.DECKS, JSON.stringify(decks));
-  await enqueueSyncOp({ type: 'upsert_deck', id: deck.id }, isNew);
+  await enqueueSyncOp({ type: 'upsert_deck', id: stamped.id }, isNew);
   notifyStorageListeners();
 }
 

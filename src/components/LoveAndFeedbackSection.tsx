@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Heart, Loader2, MessageSquare, X } from 'lucide-react';
+import { Bug, CheckCircle2, FileText, Heart, Lightbulb, Loader2, Mail, MessageSquare, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import { getOrCreateVoterKey } from '@/lib/storage';
@@ -162,16 +162,21 @@ export function LoveAndFeedbackSection() {
             className="animate-pop w-full max-w-md rounded-[20px] border-2 border-[#E5E5E5] bg-white p-5 shadow-[0_6px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_6px_0_#2B3F49] sm:p-6"
           >
             <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="feedback-modal-title"
-                  className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]"
-                >
-                  Send Feedback
-                </h2>
-                <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-                  Help make Penguino better
-                </p>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFE8CC] text-[#E07B00] dark:bg-[#2A2218] dark:text-[#FF9428]">
+                  <MessageSquare className="h-5 w-5" strokeWidth={2.5} />
+                </div>
+                <div>
+                  <h2
+                    id="feedback-modal-title"
+                    className="font-display text-xl font-bold text-[#3F5783] dark:text-[#84D8FF]"
+                  >
+                    Send Feedback
+                  </h2>
+                  <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
+                    Help make Penguino better
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -205,35 +210,40 @@ export function LoveAndFeedbackSection() {
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
-                      { value: 'general', label: 'General' },
-                      { value: 'feature', label: 'Idea' },
-                      { value: 'bug', label: 'Bug' },
+                      { value: 'general', label: 'General', icon: MessageSquare },
+                      { value: 'feature', label: 'Idea', icon: Lightbulb },
+                      { value: 'bug', label: 'Bug', icon: Bug },
                     ] as const
-                  ).map((cat) => (
-                    <button
-                      key={cat.value}
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        setFeedbackCategory(cat.value);
-                      }}
-                      className={`min-h-[40px] rounded-xl border-2 px-2 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                        feedbackCategory === cat.value
-                          ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                          : 'border-[#E5E5E5] bg-white text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
+                  ).map((cat) => {
+                    const Icon = cat.icon;
+                    return (
+                      <button
+                        key={cat.value}
+                        type="button"
+                        onClick={() => {
+                          playClick();
+                          setFeedbackCategory(cat.value);
+                        }}
+                        className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                          feedbackCategory === cat.value
+                            ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                            : 'border-[#E5E5E5] bg-white text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div>
                   <label
                     htmlFor="feedback-email"
-                    className="mb-1 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+                    className="mb-1 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
                   >
-                    Email (Optional)
+                    <Mail className="h-3.5 w-3.5 text-[#777777] dark:text-[#9BB0BC]" strokeWidth={2.4} />
+                    <span>Email (Optional)</span>
                   </label>
                   <input
                     id="feedback-email"
@@ -248,9 +258,10 @@ export function LoveAndFeedbackSection() {
                 <div>
                   <label
                     htmlFor="feedback-message"
-                    className="mb-1 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+                    className="mb-1 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
                   >
-                    Message
+                    <FileText className="h-3.5 w-3.5 text-[#777777] dark:text-[#9BB0BC]" strokeWidth={2.4} />
+                    <span>Message</span>
                   </label>
                   <textarea
                     id="feedback-message"
@@ -274,8 +285,10 @@ export function LoveAndFeedbackSection() {
                   disabled={!feedbackMessage.trim() || feedbackLoading.isLoading()}
                   className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
                 >
-                  {feedbackLoading.showSpinner('send') && (
+                  {feedbackLoading.showSpinner('send') ? (
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+                  ) : (
+                    <Send className="h-4 w-4" strokeWidth={2.5} />
                   )}
                   <span>Send Feedback</span>
                 </button>

@@ -47,7 +47,7 @@ import { FONTS } from '@/theme/tokens';
 
 type TypeFilter = 'all' | QuestionType;
 type StatusFilter = 'all' | 'custom' | 'played' | 'unplayed';
-type SortOrder = 'default' | 'name_asc' | 'name_desc';
+type SortOrder = 'updated_desc' | 'created_desc' | 'name_asc' | 'name_desc';
 const PAGE_SIZE = 10;
 
 export default function LibraryScreen() {
@@ -65,7 +65,7 @@ export default function LibraryScreen() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('default');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('updated_desc');
   const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
@@ -100,7 +100,7 @@ export default function LibraryScreen() {
   const activeFilterCount =
     (typeFilter !== 'all' ? 1 : 0) +
     (statusFilter !== 'all' ? 1 : 0) +
-    (sortOrder !== 'default' ? 1 : 0);
+    (sortOrder !== 'updated_desc' ? 1 : 0);
 
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === activeFolderId) ?? null,
@@ -141,7 +141,16 @@ export default function LibraryScreen() {
     if (sortOrder === 'name_desc') {
       return [...list].sort((a, b) => b.title.localeCompare(a.title));
     }
-    return list;
+    if (sortOrder === 'created_desc') {
+      return [...list].sort(
+        (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)
+      );
+    }
+    return [...list].sort(
+      (a, b) =>
+        (Date.parse(b.updatedAt ?? b.createdAt) || 0) -
+        (Date.parse(a.updatedAt ?? a.createdAt) || 0)
+    );
   }, [activeFolderId, decks, query, sortOrder, statusFilter, typeFilter]);
 
   useEffect(() => {
@@ -711,7 +720,7 @@ export default function LibraryScreen() {
                 setQuery('');
                 setTypeFilter('all');
                 setStatusFilter('all');
-                setSortOrder('default');
+                setSortOrder('updated_desc');
               }}
               style={{ marginTop: 6 }}
             />
@@ -906,11 +915,12 @@ export default function LibraryScreen() {
               })}
             </View>
 
-            <Text style={[styles.filterLabel, { color: palette.wolf }]}>Sort by Name</Text>
+            <Text style={[styles.filterLabel, { color: palette.wolf }]}>Sort Options</Text>
             <View style={styles.filterWrap}>
               {(
                 [
-                  { value: 'default', label: 'Default' },
+                  { value: 'updated_desc', label: 'Date Updated' },
+                  { value: 'created_desc', label: 'Date Created' },
                   { value: 'name_asc', label: 'Name (A–Z)' },
                   { value: 'name_desc', label: 'Name (Z–A)' },
                 ] as { value: SortOrder; label: string }[]
@@ -956,7 +966,7 @@ export default function LibraryScreen() {
                   playClick();
                   setTypeFilter('all');
                   setStatusFilter('all');
-                  setSortOrder('default');
+                  setSortOrder('updated_desc');
                 }}
                 style={{ flex: 1, backgroundColor: neutralBtnBg }}
               />

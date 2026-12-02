@@ -27,7 +27,8 @@ interface CsvImporterProps {
 const EXAMPLE_JSON = JSON.stringify(
   {
     title: 'Sample Imported Quiz',
-    description: 'Covers cell organelles, photosynthesis, and RGB color basics.',
+    description:
+      'Covers cell organelles, photosynthesis, RGB colors, and science facts across all 5 question types.',
     questions: [
       {
         type: 'multiple_choice',
@@ -57,6 +58,25 @@ const EXAMPLE_JSON = JSON.stringify(
         distractor_2: '',
         distractor_3: '',
         explanation: 'RGB stands for Red, Green, and Blue.',
+      },
+      {
+        type: 'true_false',
+        question: 'DNA stands for Deoxyribonucleic Acid.',
+        answer: 'True',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'DNA is the molecule that carries genetic instructions in living organisms.',
+      },
+      {
+        type: 'modified_true_false',
+        question:
+          'The __nucleus__ is the plant cell organelle that converts sunlight into glucose during photosynthesis.',
+        answer: 'False | Chloroplast',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+        explanation: 'Chloroplasts contain chlorophyll and carry out photosynthesis in plant cells.',
       },
     ],
   },
@@ -461,7 +481,7 @@ export function CsvImporter({
             {saveLoading.showSpinner('play') && (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
             )}
-            <span>Save & Play Quiz</span>
+            <span>Save & Play</span>
           </button>
         </div>
       </div>
