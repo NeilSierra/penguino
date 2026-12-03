@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Bug, CheckCircle2, FileText, Heart, Lightbulb, Loader2, Mail, MessageSquare, Send, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
-import { getOrCreateVoterKey } from '@/lib/storage';
+import { getOrCreateVoterKey, setEngagementPromptPrefs } from '@/lib/storage';
 import { fetchAppLikes, submitFeedback, toggleAppLike } from '@/lib/supabaseSync';
 import { useDelayedLoading } from '@/lib/useDelayedLoading';
 
@@ -75,6 +75,7 @@ export function LoveAndFeedbackSection() {
         message: feedbackMessage,
         email: feedbackEmail,
       });
+      setEngagementPromptPrefs({ feedbackSubmitted: true });
       playCorrect();
       setFeedbackSent(true);
       setFeedbackMessage('');

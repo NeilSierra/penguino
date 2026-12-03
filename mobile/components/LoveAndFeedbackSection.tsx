@@ -4,7 +4,7 @@ import { Bug, CheckCircle2, FileText, Heart, Lightbulb, Mail, MessageSquare, Sen
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
-import { getOrCreateVoterKey } from '@/lib/storage';
+import { getOrCreateVoterKey, setEngagementPromptPrefs } from '@/lib/storage';
 import { fetchAppLikes, submitFeedback, toggleAppLike } from '@/lib/syncEngine';
 import { FONTS } from '@/theme/tokens';
 import { TactileButton } from './TactileButton';
@@ -79,6 +79,7 @@ export function LoveAndFeedbackSection() {
         email,
         userId: user?.id,
       });
+      await setEngagementPromptPrefs({ feedbackSubmitted: true });
       playCorrect();
       setSent(true);
       setMessage('');
