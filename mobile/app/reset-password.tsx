@@ -46,7 +46,7 @@ export default function ResetPasswordScreen() {
     const client = getSupabaseClient();
     if (!client) return;
 
-    const handleUrl = async (url: string | null) => {
+    const handleUrl = async (url: string | null | undefined) => {
       if (!url) return;
       const params = extractParamsFromUrl(url);
       if (params.access_token && params.refresh_token) {

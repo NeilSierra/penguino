@@ -220,7 +220,7 @@ export default function LibraryScreen() {
             textStyle={{ color: palette.brandPrimary, fontSize: 12 }}
           />
           <TactileButton
-            label="Import Quiz"
+            label="Import"
             variant="accent"
             onPress={() => {
               playClick();

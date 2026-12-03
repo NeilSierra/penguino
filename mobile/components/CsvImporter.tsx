@@ -478,7 +478,7 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
 
       <View style={styles.footer}>
         <TactileButton
-          label="Save to Library"
+          label="Save"
           icon={
             <BookmarkPlus
               size={15}

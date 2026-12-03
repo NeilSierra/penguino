@@ -350,7 +350,7 @@ export function FlashcardReviewer({
           />
           {index >= cards.length - 1 ? (
             <TactileButton
-              label="Start Quiz"
+              label="Quiz"
               variant="accent"
               onPress={() => {
                 playClick();

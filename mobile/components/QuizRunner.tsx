@@ -160,22 +160,6 @@ export function QuizRunner({
       }
       return false;
     }
-    if (currentQ.effectiveType === 'modified_true_false') {
-      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
-      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
-      const wrongChoice = isFalseAnswer ? 'True' : 'False';
-      if (!disabledChoices.includes(wrongChoice)) {
-        setDisabledChoices((prev) => [...prev, wrongChoice]);
-        if (mtfChoice.toLowerCase() === wrongChoice.toLowerCase()) {
-          setMtfChoice('');
-        }
-        return;
-      }
-      if (isFalseAnswer && (parts[1] ?? '')) {
-        setRevealedChars((c) => c + 1);
-      }
-      return;
-    }
 
     if (currentQ.effectiveType === 'true_false') {
       const rawChoice = (getAnswerItems(currentQ)[0] ?? '').toLowerCase();

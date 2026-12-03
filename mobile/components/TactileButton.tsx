@@ -104,6 +104,8 @@ export function TactileButton({
           {label ? (
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
               style={[
                 styles.label,
                 { color: colors.text, fontFamily: FONTS.bodyExtraBold },
@@ -140,5 +142,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
+    flexShrink: 1,
   },
 });

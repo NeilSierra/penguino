@@ -10,6 +10,31 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.5.0',
+    date: '2026-12-04',
+    summary:
+      'Quiz Maker, Web Question Editor, MC/ID Mix Slider, Modified T/F Hint, Forgot/Change Password, Volume Slider, Duolingo-style Audio, and Surface Hierarchy Design System.',
+    added: [
+      'Added Quiz Maker and converted Import into the Create page (Quiz Maker, Import, and AI Prompt tabs) on Web and Mobile.',
+      'Added full question customization (add, edit, remove across all 5 types) to Web EditDeckModal, with numbered jump pills and Prev/Next navigation on Web and Mobile.',
+      'Added MC / Identification percentage Mix Slider in Format Conversion, moved into Step 2 (Types) alongside Use Modified True/False as True/False.',
+      'Added two-stage Hint support for Modified True / False (eliminates wrong T/F choice, then reveals replacement letters when False).',
+      'Added Forgot Password, /reset-password screens, and signed-in Change Password in AccountModal on Web and Mobile.',
+      'Added periodic Love & Feedback prompt modals for signed-in users with "Don\'t Ask Again" persistence.',
+      'Added a 0–100% Sound Volume slider in Settings and a 3-tier Surface & SectionHeader Design System across all pages.',
+    ],
+    changed: [
+      'Updated Home hero buttons to Import and Create, and renamed Best Streak to Streak on Web Home.',
+      'Changed default Question Skips from 3 Skips to No Skips.',
+      'Converted Quiz Runner feedback into a flush bottom-anchored sheet and upgraded Question Breakdown to a uniform 5-column grid.',
+      'Upgraded Web and Mobile sound effects to bouncy Duolingo-style marimba/bell chimes and added consistent action button icons.',
+      'Updated Help with an explicit notice that Penguino cannot directly convert PDFs/slides/notes and users should upload them to an outside AI chatbot.',
+    ],
+    removed: [
+      'Removed the Starter Deck / Starter badge from DeckCard on Web and Mobile.',
+    ],
+  },
+  {
     version: 'v1.4.1',
     date: '2026-12-03',
     summary:

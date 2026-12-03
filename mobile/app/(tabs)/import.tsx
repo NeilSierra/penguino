@@ -12,7 +12,7 @@ import { FONTS } from '@/theme/tokens';
 type CreateTab = 'maker' | 'import' | 'prompt';
 
 export default function CreateScreen() {
-  const { palette } = useTheme();
+  const { palette, resolvedTheme } = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<CreateTab>('maker');
 
@@ -24,7 +24,7 @@ export default function CreateScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: palette.polar }}
+      style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}
       contentContainerStyle={styles.container}
     >
       <View>

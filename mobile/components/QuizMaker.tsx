@@ -161,7 +161,7 @@ export function QuizMaker({ onSaved }: QuizMakerProps) {
 
       <View style={styles.footer}>
         <TactileButton
-          label="Save to Library"
+          label="Save"
           icon={
             <BookmarkPlus
               size={15}
