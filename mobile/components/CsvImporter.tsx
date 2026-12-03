@@ -3,7 +3,15 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import * as DocumentPicker from 'expo-document-picker';
 import { File as ExpoFile } from 'expo-file-system';
 import { useRouter } from 'expo-router';
-import { AlertTriangle, CheckCircle2, ClipboardPaste, Upload } from 'lucide-react-native';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  CheckCircle2,
+  ClipboardPaste,
+  FileJson,
+  Play,
+  Upload,
+} from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { parseQuizInput } from '@/lib/shared/csvParser';
 import { playClick, playCorrect } from '@/lib/soundEffects';
@@ -312,7 +320,9 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
                 setRawInput(EXAMPLE_JSON);
                 applyMetadata(EXAMPLE_JSON);
               }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
             >
+              <FileJson size={13} color={palette.blue} strokeWidth={2.5} />
               <Text
                 style={{
                   color: palette.blue,
@@ -469,6 +479,13 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
       <View style={styles.footer}>
         <TactileButton
           label="Save to Library"
+          icon={
+            <BookmarkPlus
+              size={15}
+              color={canSave ? palette.eel : palette.hare}
+              strokeWidth={2.5}
+            />
+          }
           disabled={!canSave}
           loading={saving}
           onPress={() => void handleSave(false)}
@@ -477,6 +494,14 @@ export function CsvImporter({ onSaved }: { onSaved?: (deck: QuizDeck) => void })
         <TactileButton
           label="Save & Play"
           variant="accent"
+          icon={
+            <Play
+              size={15}
+              color={canSave ? '#FFFFFF' : palette.hare}
+              fill={canSave ? '#FFFFFF' : 'transparent'}
+              strokeWidth={2.5}
+            />
+          }
           disabled={!canSave}
           loading={saving}
           onPress={() => void handleSave(true)}

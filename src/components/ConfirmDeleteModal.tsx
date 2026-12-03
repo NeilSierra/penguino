@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { playClick } from '@/lib/soundEffects';
 
 interface ConfirmDeleteModalProps {
@@ -72,9 +72,10 @@ export function ConfirmDeleteModal({
               playClick();
               onCancel();
             }}
-            className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
+            className="tactile-btn inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] bg-white py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
           >
-            Cancel
+            <X className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+            <span>Cancel</span>
           </button>
           <button
             type="button"
@@ -82,9 +83,10 @@ export function ConfirmDeleteModal({
               playClick();
               onConfirm();
             }}
-            className="tactile-btn rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_3px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_3px_0_#8F2424]"
+            className="tactile-btn inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-[#EA2B2B] bg-[#FF4B4B] py-2.5 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_3px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_3px_0_#8F2424]"
           >
-            Delete
+            <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+            <span>Delete</span>
           </button>
         </div>
       </div>
