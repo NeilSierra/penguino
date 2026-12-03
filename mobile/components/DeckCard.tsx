@@ -180,20 +180,6 @@ export function DeckCard({
             >
               {deck.title}
             </Text>
-            {deck.isStarter && (
-              <View style={[styles.starterPillSmall, { backgroundColor: palette.yellowTint }]}>
-                <Text
-                  style={{
-                    color: '#E5A400',
-                    fontFamily: FONTS.bodyExtraBold,
-                    fontSize: 10,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  Starter
-                </Text>
-              </View>
-            )}
           </View>
           {deck.description ? (
             <Text
@@ -227,20 +213,6 @@ export function DeckCard({
     >
       <View style={styles.topRow}>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          {deck.isStarter && (
-            <View style={[styles.starterPill, { backgroundColor: palette.yellowTint }]}>
-              <Text
-                style={{
-                  color: '#E5A400',
-                  fontFamily: FONTS.bodyExtraBold,
-                  fontSize: 11,
-                  textTransform: 'uppercase',
-                }}
-              >
-                Starter Deck
-              </Text>
-            </View>
-          )}
           <Text
             style={[
               styles.title,

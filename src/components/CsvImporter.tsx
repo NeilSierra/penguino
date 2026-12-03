@@ -4,10 +4,13 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
+  BookmarkPlus,
   CheckCircle2,
   ClipboardPaste,
+  FileJson,
   FileSpreadsheet,
   Loader2,
+  Play,
   Upload,
   X,
 } from 'lucide-react';
@@ -365,9 +368,10 @@ export function CsvImporter({
                   setRawInput(EXAMPLE_JSON);
                   applyParsedMetadata(EXAMPLE_JSON);
                 }}
-                className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#1CB0F6] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.04em] text-[#1CB0F6] hover:underline"
               >
-                Load Example JSON
+                <FileJson className="h-3.5 w-3.5 shrink-0" strokeWidth={2.5} />
+                <span>Load Example JSON</span>
               </button>
             </div>
             <textarea
@@ -466,8 +470,10 @@ export function CsvImporter({
             onClick={() => handleSave(false)}
             className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#3F5783] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_4px_0_#2B3F49] dark:hover:bg-[#243740] sm:w-auto"
           >
-            {saveLoading.showSpinner('library') && (
+            {saveLoading.showSpinner('library') ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+            ) : (
+              <BookmarkPlus className="h-4 w-4 shrink-0" strokeWidth={2.5} />
             )}
             <span>Save to Library</span>
           </button>
@@ -478,8 +484,10 @@ export function CsvImporter({
             onClick={() => handleSave(true)}
             className="tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-6 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A] sm:w-auto"
           >
-            {saveLoading.showSpinner('play') && (
+            {saveLoading.showSpinner('play') ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.5} />
+            ) : (
+              <Play className="h-4 w-4 shrink-0 fill-white" strokeWidth={2.5} />
             )}
             <span>Save & Play</span>
           </button>

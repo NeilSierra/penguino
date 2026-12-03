@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, Folder, Layers, Pencil, Play, Settings, Trash2 } from 'lucide-react';
 import { playClick } from '@/lib/soundEffects';
-import type { QuizDeck, QuizFolder } from '@/types/quiz';
+import type { Question, QuizDeck, QuizFolder } from '@/types/quiz';
 import { EditDeckModal } from './EditDeckModal';
 
 interface DeckCardProps {
@@ -16,7 +16,8 @@ interface DeckCardProps {
   onMoveToFolder?: (deckId: string, folderId?: string) => void;
   onToggleSelect?: (id: string) => void;
   onDelete?: (id: string, title: string) => void;
-  onUpdate?: (id: string, title: string, description: string) => void;
+  onUpdate?: (id: string, title: string, description: string, questions?: Question[]) => void;
+  onUpdated?: (deck: QuizDeck) => void;
 }
 
 export function DeckCard({
@@ -29,6 +30,7 @@ export function DeckCard({
   onToggleSelect,
   onDelete,
   onUpdate,
+  onUpdated,
 }: DeckCardProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -91,7 +93,7 @@ export function DeckCard({
     </Link>
   );
 
-  const hasSettings = Boolean(onDelete || onUpdate);
+  const hasSettings = Boolean(onDelete || onUpdate || onUpdated);
 
   const settingsButton = hasSettings ? (
     <div ref={menuRef} className="relative shrink-0">
@@ -115,7 +117,7 @@ export function DeckCard({
 
       {menuOpen && (
         <div className="animate-pop absolute right-0 top-full z-20 mt-1.5 w-48 overflow-hidden rounded-xl border-2 border-[#E5E5E5] bg-white p-1.5 shadow-[0_4px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_4px_0_#2B3F49]">
-          {onUpdate && (
+          {(onUpdate || onUpdated) && (
             <button
               type="button"
               onClick={() => {
@@ -232,11 +234,6 @@ export function DeckCard({
                 <h3 className="line-clamp-2 break-words font-display text-base font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF] sm:truncate">
                   {deck.title}
                 </h3>
-                {deck.isStarter && (
-                  <span className="shrink-0 rounded-full bg-[#FFF5CC] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
-                    Starter
-                  </span>
-                )}
               </div>
               {deck.description && (
                 <p className="truncate text-xs font-medium text-[#777777] dark:text-[#9BB0BC]">
@@ -262,11 +259,6 @@ export function DeckCard({
         >
           <div className="flex min-w-0 items-start justify-between gap-2">
             <div className="min-w-0 flex-1 space-y-1">
-              {deck.isStarter && (
-                <span className="mb-0.5 inline-block rounded-full bg-[#FFF5CC] px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E5A400] dark:bg-[#2A2218]">
-                  Starter Deck
-                </span>
-              )}
               <h3 className="break-words font-display text-lg font-bold leading-snug text-[#3F5783] dark:text-[#84D8FF]">
                 {deck.title}
               </h3>
@@ -292,13 +284,20 @@ export function DeckCard({
         </div>
       )}
 
-      {editing && onUpdate && (
+      {editing && (onUpdate || onUpdated) && (
         <EditDeckModal
-          initialTitle={deck.title}
-          initialDescription={deck.description}
+          deck={deck}
           onCancel={() => setEditing(false)}
-          onSave={(title, description) => {
-            onUpdate(deck.id, title, description);
+          onSaved={(updatedDeck) => {
+            onUpdated?.(updatedDeck);
+            if (!onUpdated && onUpdate) {
+              onUpdate(
+                updatedDeck.id,
+                updatedDeck.title,
+                updatedDeck.description ?? '',
+                updatedDeck.questions
+              );
+            }
             setEditing(false);
           }}
         />

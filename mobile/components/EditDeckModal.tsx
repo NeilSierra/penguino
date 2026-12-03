@@ -8,7 +8,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Plus, Trash2, X } from 'lucide-react-native';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick, playCorrect } from '@/lib/soundEffects';
 import { saveDeck } from '@/lib/storage';
@@ -16,24 +23,51 @@ import type { Question, QuestionType, QuizDeck } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
 import { TactileButton } from './TactileButton';
 
-interface EditDeckModalProps {
-  deck: QuizDeck;
-  onClose: () => void;
-  onSaved: () => void;
+export function createBlankQuestion(): Question {
+  return {
+    id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type: 'multiple_choice',
+    question: '',
+    answer: '',
+    distractor_1: '',
+    distractor_2: '',
+    distractor_3: '',
+    explanation: '',
+    canConvertToMc: false,
+  };
 }
 
-export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
-  const { palette } = useTheme();
-  const [title, setTitle] = useState(deck.title);
-  const [description, setDescription] = useState(deck.description ?? '');
-  const [questions, setQuestions] = useState<Question[]>(() =>
-    deck.questions.map((q) => ({ ...q }))
-  );
-  const [saving, setSaving] = useState(false);
+export function isQuestionValid(q: Question): boolean {
+  return Boolean(q.question.trim() && q.answer.trim());
+}
+
+const QUESTION_TYPES: { value: QuestionType; short: string }[] = [
+  { value: 'multiple_choice', short: 'MC' },
+  { value: 'identification', short: 'ID' },
+  { value: 'enumeration', short: 'ENUM' },
+  { value: 'true_false', short: 'TF' },
+  { value: 'modified_true_false', short: 'MTF' },
+];
+
+interface MobileQuestionListEditorProps {
+  questions: Question[];
+  onChange: (questions: Question[]) => void;
+}
+
+export function MobileQuestionListEditor({
+  questions,
+  onChange,
+}: MobileQuestionListEditorProps) {
+  const { palette, resolvedTheme } = useTheme();
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const safeIndex = Math.min(activeIndex, Math.max(0, questions.length - 1));
+  const activeQuestion = questions[safeIndex];
+  const validCount = questions.filter(isQuestionValid).length;
 
   const updateQuestion = (index: number, patch: Partial<Question>) => {
-    setQuestions((prev) =>
-      prev.map((q, i) => {
+    onChange(
+      questions.map((q, i) => {
         if (i !== index) return q;
         const next = { ...q, ...patch };
         next.canConvertToMc = Boolean(
@@ -46,24 +80,403 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
 
   const handleAddQuestion = () => {
     playClick();
-    setQuestions((prev) => [
-      ...prev,
-      {
-        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        type: 'multiple_choice',
-        question: '',
-        answer: '',
+    const next = [...questions, createBlankQuestion()];
+    onChange(next);
+    setActiveIndex(next.length - 1);
+  };
+
+  const handleDeleteQuestion = (index: number) => {
+    if (questions.length <= 1) return;
+    playClick();
+    const next = questions.filter((_, i) => i !== index);
+    onChange(next);
+    setActiveIndex((prev) => Math.max(0, Math.min(prev, next.length - 1)));
+  };
+
+  const handleTypeChange = (type: QuestionType) => {
+    if (!activeQuestion) return;
+    playClick();
+    if (type === 'true_false') {
+      updateQuestion(safeIndex, {
+        type,
+        answer: activeQuestion.answer === 'False' ? 'False' : 'True',
         distractor_1: '',
         distractor_2: '',
         distractor_3: '',
-        explanation: '',
-        canConvertToMc: false,
-      },
-    ]);
+      });
+    } else if (type === 'modified_true_false') {
+      updateQuestion(safeIndex, {
+        type,
+        answer: activeQuestion.answer || 'True',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+      });
+    } else {
+      updateQuestion(safeIndex, { type });
+    }
   };
 
+  if (!activeQuestion) return null;
+
+  const answerPlaceholder =
+    activeQuestion.type === 'enumeration'
+      ? 'Items separated by | (e.g. Red | Green | Blue)'
+      : activeQuestion.type === 'modified_true_false'
+      ? 'True or False | Replacement (e.g. False | Mitochondria)'
+      : activeQuestion.type === 'identification'
+      ? 'Correct answer (use | for aliases)'
+      : 'Correct answer';
+
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={styles.qHeader}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={[styles.label, { color: palette.eel }]}>
+            Questions ({questions.length})
+          </Text>
+          <View
+            style={[
+              styles.readyBadge,
+              {
+                backgroundColor:
+                  validCount === questions.length ? palette.greenTint : palette.yellowTint,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color:
+                  validCount === questions.length ? palette.greenDark : palette.yellowDark,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 10,
+              }}
+            >
+              {validCount}/{questions.length} READY
+            </Text>
+          </View>
+        </View>
+        <Pressable onPress={handleAddQuestion} style={styles.addBtn}>
+          <Plus size={14} color={palette.blueDark} strokeWidth={2.5} />
+          <Text
+            style={{
+              color: palette.blueDark,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 11,
+            }}
+          >
+            ADD QUESTION
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Numbered Jump Pills */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.pillStrip}
+      >
+        {questions.map((q, idx) => {
+          const isActive = idx === safeIndex;
+          const valid = isQuestionValid(q);
+          return (
+            <Pressable
+              key={q.id}
+              onPress={() => {
+                playClick();
+                setActiveIndex(idx);
+              }}
+              style={[
+                styles.jumpPill,
+                {
+                  backgroundColor: isActive
+                    ? palette.blue
+                    : valid
+                    ? palette.greenTint
+                    : palette.yellowTint,
+                  borderColor: isActive
+                    ? palette.blueDark
+                    : valid
+                    ? palette.green
+                    : palette.yellow,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: isActive
+                    ? '#FFFFFF'
+                    : valid
+                    ? palette.greenDark
+                    : palette.yellowDark,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 12,
+                }}
+              >
+                {idx + 1}
+              </Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          onPress={handleAddQuestion}
+          style={[
+            styles.jumpPill,
+            {
+              backgroundColor: palette.blueTint,
+              borderColor: palette.blue,
+              borderStyle: 'dashed',
+            },
+          ]}
+        >
+          <Plus size={14} color={palette.blueDark} strokeWidth={2.5} />
+        </Pressable>
+      </ScrollView>
+
+      {/* Active Question Card */}
+      <View
+        style={[
+          styles.qBox,
+          { backgroundColor: palette.polar, borderColor: palette.swan },
+        ]}
+      >
+        <View style={styles.qTop}>
+          <View style={styles.typeRow}>
+            {QUESTION_TYPES.map((t) => {
+              const selected = activeQuestion.type === t.value;
+              return (
+                <Pressable
+                  key={t.value}
+                  onPress={() => handleTypeChange(t.value)}
+                  style={[
+                    styles.typePill,
+                    {
+                      backgroundColor: selected ? palette.blueTint : palette.snow,
+                      borderColor: selected ? palette.blue : palette.swan,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: selected ? palette.blueDark : palette.wolf,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 10,
+                    }}
+                  >
+                    {t.short}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {questions.length > 1 && (
+            <Pressable
+              onPress={() => handleDeleteQuestion(safeIndex)}
+              hitSlop={8}
+            >
+              <Trash2 size={16} color={palette.redDark} />
+            </Pressable>
+          )}
+        </View>
+
+        <TextInput
+          value={activeQuestion.question}
+          onChangeText={(val) => updateQuestion(safeIndex, { question: val })}
+          placeholder={`Question ${safeIndex + 1}`}
+          placeholderTextColor={palette.hare}
+          multiline
+          style={[
+            styles.smallInput,
+            {
+              backgroundColor: palette.snow,
+              borderColor: palette.swan,
+              color: palette.eel,
+            },
+          ]}
+        />
+
+        {activeQuestion.type === 'modified_true_false' && (
+          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyMedium, fontSize: 11 }}>
+            Tip: Wrap the underlined phrase in __double underscores__.
+          </Text>
+        )}
+
+        {activeQuestion.type === 'true_false' ? (
+          <View style={styles.typeRow}>
+            {(['True', 'False'] as const).map((tf) => {
+              const selected = activeQuestion.answer === tf;
+              return (
+                <Pressable
+                  key={tf}
+                  onPress={() => {
+                    playClick();
+                    updateQuestion(safeIndex, { answer: tf });
+                  }}
+                  style={[
+                    styles.typePill,
+                    {
+                      flex: 1,
+                      alignItems: 'center',
+                      paddingVertical: 8,
+                      backgroundColor: selected ? palette.greenTint : palette.snow,
+                      borderColor: selected ? palette.green : palette.swan,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: selected ? palette.greenDark : palette.wolf,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 12,
+                    }}
+                  >
+                    {tf}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <TextInput
+            value={activeQuestion.answer}
+            onChangeText={(val) => updateQuestion(safeIndex, { answer: val })}
+            placeholder={answerPlaceholder}
+            placeholderTextColor={palette.hare}
+            style={[
+              styles.smallInput,
+              {
+                backgroundColor: palette.snow,
+                borderColor: palette.swan,
+                color: palette.eel,
+              },
+            ]}
+          />
+        )}
+
+        {(activeQuestion.type === 'multiple_choice' ||
+          activeQuestion.type === 'identification') && (
+          <View style={{ gap: 6 }}>
+            {(['distractor_1', 'distractor_2', 'distractor_3'] as const).map(
+              (key, dIdx) => (
+                <TextInput
+                  key={key}
+                  value={activeQuestion[key]}
+                  onChangeText={(val) => updateQuestion(safeIndex, { [key]: val })}
+                  placeholder={`Wrong choice ${dIdx + 1}`}
+                  placeholderTextColor={palette.hare}
+                  style={[
+                    styles.smallInput,
+                    {
+                      backgroundColor: palette.snow,
+                      borderColor: palette.swan,
+                      color: palette.eel,
+                    },
+                  ]}
+                />
+              )
+            )}
+          </View>
+        )}
+
+        <TextInput
+          value={activeQuestion.explanation}
+          onChangeText={(val) => updateQuestion(safeIndex, { explanation: val })}
+          placeholder="Explanation (optional)"
+          placeholderTextColor={palette.hare}
+          style={[
+            styles.smallInput,
+            {
+              backgroundColor: palette.snow,
+              borderColor: palette.swan,
+              color: palette.eel,
+            },
+          ]}
+        />
+      </View>
+
+      {/* Prev / Next Navigation */}
+      <View style={styles.navRow}>
+        <Pressable
+          disabled={safeIndex === 0}
+          onPress={() => {
+            playClick();
+            setActiveIndex((i) => Math.max(0, i - 1));
+          }}
+          style={[
+            styles.navBtn,
+            {
+              backgroundColor: palette.snow,
+              borderColor: palette.swan,
+              opacity: safeIndex === 0 ? 0.4 : 1,
+            },
+          ]}
+        >
+          <ChevronLeft size={16} color={palette.eel} strokeWidth={2.5} />
+          <Text
+            style={{
+              color: resolvedTheme === 'dark' ? '#F1F5F9' : palette.eel,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 12,
+            }}
+          >
+            PREV
+          </Text>
+        </Pressable>
+
+        <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+          {safeIndex + 1} / {questions.length}
+        </Text>
+
+        <Pressable
+          disabled={safeIndex >= questions.length - 1}
+          onPress={() => {
+            playClick();
+            setActiveIndex((i) => Math.min(questions.length - 1, i + 1));
+          }}
+          style={[
+            styles.navBtn,
+            {
+              backgroundColor: palette.snow,
+              borderColor: palette.swan,
+              opacity: safeIndex >= questions.length - 1 ? 0.4 : 1,
+            },
+          ]}
+        >
+          <Text
+            style={{
+              color: resolvedTheme === 'dark' ? '#F1F5F9' : palette.eel,
+              fontFamily: FONTS.bodyExtraBold,
+              fontSize: 12,
+            }}
+          >
+            NEXT
+          </Text>
+          <ChevronRight size={16} color={palette.eel} strokeWidth={2.5} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+interface EditDeckModalProps {
+  deck: QuizDeck;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
+  const { palette } = useTheme();
+  const [title, setTitle] = useState(deck.title);
+  const [description, setDescription] = useState(deck.description ?? '');
+  const [questions, setQuestions] = useState<Question[]>(() =>
+    deck.questions.length > 0 ? deck.questions.map((q) => ({ ...q })) : [createBlankQuestion()]
+  );
+  const [saving, setSaving] = useState(false);
+
+  const valid = questions.filter(isQuestionValid);
+  const canSave = Boolean(title.trim() && valid.length > 0 && !saving);
+
   const handleSave = async () => {
-    const valid = questions.filter((q) => q.question.trim() && q.answer.trim());
     if (!title.trim() || valid.length === 0 || saving) return;
     setSaving(true);
     try {
@@ -72,6 +485,7 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
         title: title.trim(),
         description: description.trim() || undefined,
         questions: valid,
+        updatedAt: new Date().toISOString(),
       });
       playCorrect();
       onSaved();
@@ -149,230 +563,25 @@ export function EditDeckModal({ deck, onClose, onSaved }: EditDeckModalProps) {
                 ]}
               />
 
-              <View style={styles.qHeader}>
-                <Text style={[styles.label, { color: palette.eel, marginTop: 6 }]}>
-                  Questions ({questions.length})
-                </Text>
-                <Pressable onPress={handleAddQuestion} style={styles.addBtn}>
-                  <Plus size={14} color={palette.blueDark} />
-                  <Text
-                    style={{
-                      color: palette.blueDark,
-                      fontFamily: FONTS.bodyExtraBold,
-                      fontSize: 11,
-                    }}
-                  >
-                    ADD QUESTION
-                  </Text>
-                </Pressable>
-              </View>
-
-              {questions.map((q, idx) => (
-                <View
-                  key={q.id}
-                  style={[
-                    styles.qBox,
-                    { backgroundColor: palette.polar, borderColor: palette.swan },
-                  ]}
-                >
-                  <View style={styles.qTop}>
-                    <View style={styles.typeRow}>
-                      {(
-                        [
-                          'multiple_choice',
-                          'identification',
-                          'enumeration',
-                          'true_false',
-                          'modified_true_false',
-                        ] as QuestionType[]
-                      ).map(
-                        (t) => (
-                          <Pressable
-                            key={t}
-                            onPress={() => {
-                              playClick();
-                              if (t === 'true_false') {
-                                updateQuestion(idx, {
-                                  type: t,
-                                  answer: q.answer === 'False' ? 'False' : 'True',
-                                  distractor_1: '',
-                                  distractor_2: '',
-                                  distractor_3: '',
-                                  canConvertToMc: false,
-                                });
-                              } else if (t === 'modified_true_false') {
-                                updateQuestion(idx, {
-                                  type: t,
-                                  answer: q.answer || 'True',
-                                  distractor_1: '',
-                                  distractor_2: '',
-                                  distractor_3: '',
-                                  canConvertToMc: false,
-                                });
-                              } else {
-                                updateQuestion(idx, { type: t });
-                              }
-                            }}
-                            style={[
-                              styles.typePill,
-                              {
-                                backgroundColor:
-                                  q.type === t ? palette.blueTint : palette.snow,
-                                borderColor: q.type === t ? palette.blue : palette.swan,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={{
-                                color: q.type === t ? palette.blueDark : palette.wolf,
-                                fontFamily: FONTS.bodyExtraBold,
-                                fontSize: 10,
-                              }}
-                            >
-                              {t === 'multiple_choice'
-                                ? 'MC'
-                                : t === 'identification'
-                                ? 'ID'
-                                : t === 'enumeration'
-                                ? 'ENUM'
-                                : t === 'true_false'
-                                ? 'TF'
-                                : 'MTF'}
-                            </Text>
-                          </Pressable>
-                        )
-                      )}
-                    </View>
-                    {questions.length > 1 && (
-                      <Pressable
-                        onPress={() => {
-                          playClick();
-                          setQuestions((prev) => prev.filter((_, i) => i !== idx));
-                        }}
-                      >
-                        <Trash2 size={16} color={palette.redDark} />
-                      </Pressable>
-                    )}
-                  </View>
-
-                  <TextInput
-                    value={q.question}
-                    onChangeText={(val) => updateQuestion(idx, { question: val })}
-                    placeholder={`Question ${idx + 1}`}
-                    placeholderTextColor={palette.hare}
-                    multiline
-                    style={[
-                      styles.smallInput,
-                      {
-                        backgroundColor: palette.snow,
-                        borderColor: palette.swan,
-                        color: palette.eel,
-                      },
-                    ]}
-                  />
-
-                  {q.type === 'true_false' ? (
-                    <View style={styles.typeRow}>
-                      {(['True', 'False'] as const).map((tf) => {
-                        const selected = q.answer === tf;
-                        return (
-                          <Pressable
-                            key={tf}
-                            onPress={() => {
-                              playClick();
-                              updateQuestion(idx, { answer: tf });
-                            }}
-                            style={[
-                              styles.typePill,
-                              {
-                                flex: 1,
-                                alignItems: 'center',
-                                paddingVertical: 8,
-                                backgroundColor: selected ? palette.greenTint : palette.snow,
-                                borderColor: selected ? palette.green : palette.swan,
-                              },
-                            ]}
-                          >
-                            <Text
-                              style={{
-                                color: selected ? palette.greenDark : palette.wolf,
-                                fontFamily: FONTS.bodyExtraBold,
-                                fontSize: 12,
-                              }}
-                            >
-                              {tf}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : (
-                    <TextInput
-                      value={q.answer}
-                      onChangeText={(val) => updateQuestion(idx, { answer: val })}
-                      placeholder="Correct answer (use | for multiple)"
-                      placeholderTextColor={palette.hare}
-                      style={[
-                        styles.smallInput,
-                        {
-                          backgroundColor: palette.snow,
-                          borderColor: palette.swan,
-                          color: palette.eel,
-                        },
-                      ]}
-                    />
-                  )}
-
-                  {q.type !== 'enumeration' &&
-                    q.type !== 'true_false' &&
-                    q.type !== 'modified_true_false' && (
-                    <View style={{ gap: 6 }}>
-                      {(['distractor_1', 'distractor_2', 'distractor_3'] as const).map(
-                        (key, dIdx) => (
-                          <TextInput
-                            key={key}
-                            value={q[key]}
-                            onChangeText={(val) => updateQuestion(idx, { [key]: val })}
-                            placeholder={`Wrong choice ${dIdx + 1}`}
-                            placeholderTextColor={palette.hare}
-                            style={[
-                              styles.smallInput,
-                              {
-                                backgroundColor: palette.snow,
-                                borderColor: palette.swan,
-                                color: palette.eel,
-                              },
-                            ]}
-                          />
-                        )
-                      )}
-                    </View>
-                  )}
-
-                  <TextInput
-                    value={q.explanation}
-                    onChangeText={(val) => updateQuestion(idx, { explanation: val })}
-                    placeholder="Explanation (optional)"
-                    placeholderTextColor={palette.hare}
-                    style={[
-                      styles.smallInput,
-                      {
-                        backgroundColor: palette.snow,
-                        borderColor: palette.swan,
-                        color: palette.eel,
-                      },
-                    ]}
-                  />
-                </View>
-              ))}
+              <MobileQuestionListEditor questions={questions} onChange={setQuestions} />
             </View>
           </ScrollView>
 
           <View style={styles.footer}>
-            <TactileButton label="Cancel" onPress={onClose} style={{ flex: 1 }} />
+            <TactileButton
+              label="Cancel"
+              icon={<X size={15} color={palette.eel} strokeWidth={2.5} />}
+              onPress={() => {
+                playClick();
+                onClose();
+              }}
+              style={{ flex: 1 }}
+            />
             <TactileButton
               label="Save"
               variant="green"
+              icon={<Check size={15} color="#FFFFFF" strokeWidth={2.5} />}
+              disabled={!canSave}
               loading={saving}
               onPress={() => void handleSave()}
               style={{ flex: 1 }}
@@ -396,7 +605,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderBottomWidth: 6,
     padding: 16,
-    maxHeight: '88%',
+    maxHeight: '90%',
     gap: 12,
   },
   header: {
@@ -423,7 +632,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
+  readyBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  pillStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 2,
+  },
+  jumpPill: {
+    minWidth: 32,
+    height: 32,
+    borderRadius: 9,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   qBox: {
     borderWidth: 2,
     borderRadius: 14,
@@ -435,7 +664,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  typeRow: { flexDirection: 'row', gap: 6 },
+  typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   typePill: {
     borderWidth: 1.5,
     borderRadius: 8,
@@ -448,6 +677,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     fontSize: 13,
+  },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  navBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
   footer: {
     flexDirection: 'row',

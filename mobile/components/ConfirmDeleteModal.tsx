@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Trash2 } from 'lucide-react-native';
+import { Trash2, X } from 'lucide-react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
 import { FONTS } from '@/theme/tokens';
@@ -51,6 +51,7 @@ export function ConfirmDeleteModal({
           <View style={styles.actions}>
             <TactileButton
               label="Cancel"
+              icon={<X size={15} color={palette.eel} strokeWidth={2.5} />}
               onPress={() => {
                 playClick();
                 onCancel();
@@ -60,6 +61,7 @@ export function ConfirmDeleteModal({
             <TactileButton
               label={confirmLabel}
               variant="danger"
+              icon={<Trash2 size={15} color="#FFFFFF" strokeWidth={2.5} />}
               onPress={() => {
                 playClick();
                 onConfirm();
