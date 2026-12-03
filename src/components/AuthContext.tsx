@@ -22,6 +22,8 @@ interface AuthContextValue {
   saveNow: () => Promise<void>;
   loadNow: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ error: string | null }>;
+  requestPasswordReset: (email: string) => Promise<{ error: string | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -155,6 +157,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { error: null };
   };
 
+  const requestPasswordReset = async (email: string) => {
+    const client = getSupabaseClient();
+    if (!client) return { error: 'Supabase is not configured.' };
+    const trimmed = email.trim();
+    if (!trimmed) return { error: 'Please enter your email address.' };
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+    const { error } = await client.auth.resetPasswordForEmail(trimmed, { redirectTo });
+    return { error: error ? error.message : null };
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    const client = getSupabaseClient();
+    if (!client) return { error: 'Supabase is not configured.' };
+    if (newPassword.length < 8) {
+      return { error: 'Password must be at least 8 characters long.' };
+    }
+    const { data, error } = await client.auth.updateUser({ password: newPassword });
+    if (error) return { error: error.message };
+    if (data.user) setUser(data.user);
+    return { error: null };
+  };
+
   const rawMetaName = user?.user_metadata?.username;
   const username =
     (typeof rawMetaName === 'string' && rawMetaName.trim()) ||
@@ -177,6 +202,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         saveNow,
         loadNow,
         updateUsername,
+        requestPasswordReset,
+        updatePassword,
       }}
     >
       {children}

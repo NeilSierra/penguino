@@ -11,11 +11,14 @@ import {
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Cloud,
   CloudOff,
   Download,
   Eye,
   EyeOff,
+  KeyRound,
   Lock,
   LogIn,
   LogOut,
@@ -54,9 +57,11 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
     saveNow,
     loadNow,
     updateUsername,
+    requestPasswordReset,
+    updatePassword,
   } = useAuth();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -71,10 +76,34 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
   const [draftName, setDraftName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
 
+  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [changePwError, setChangePwError] = useState<string | null>(null);
+  const [changePwSuccess, setChangePwSuccess] = useState(false);
+
   const handleSubmit = async () => {
-    if (!email.trim() || !password || busy) return;
+    if (!email.trim() || busy) return;
     setError(null);
     setNotice(null);
+
+    if (mode === 'forgot') {
+      setBusy(true);
+      try {
+        const res = await requestPasswordReset(email);
+        if (res.error) setError(res.error);
+        else {
+          playCorrect();
+          setNotice('Password reset link sent! Check your email inbox.');
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (!password) return;
 
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.');
@@ -120,6 +149,35 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
       else {
         playCorrect();
         setEditingName(false);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (busy) return;
+    setChangePwError(null);
+    setChangePwSuccess(false);
+
+    if (newPassword.length < 8) {
+      setChangePwError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setChangePwError('Passwords do not match.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const res = await updatePassword(newPassword);
+      if (res.error) setChangePwError(res.error);
+      else {
+        playCorrect();
+        setNewPassword('');
+        setConfirmNewPassword('');
+        setChangePwSuccess(true);
       }
     } finally {
       setBusy(false);
@@ -348,6 +406,155 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                   )}
                 </View>
 
+                <View
+                  style={[
+                    styles.infoBox,
+                    { backgroundColor: palette.polar, borderColor: palette.swan },
+                  ]}
+                >
+                  <Pressable
+                    onPress={() => {
+                      playClick();
+                      setShowChangePassword((prev) => !prev);
+                      setChangePwError(null);
+                      setChangePwSuccess(false);
+                    }}
+                    style={styles.rowBetween}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <KeyRound size={15} color={palette.blueDark} />
+                      <Text
+                        style={{
+                          color: palette.eel,
+                          fontFamily: FONTS.bodyExtraBold,
+                          fontSize: 12,
+                          textTransform: 'uppercase',
+                        }}
+                      >
+                        Change Password
+                      </Text>
+                    </View>
+                    {showChangePassword ? (
+                      <ChevronUp size={16} color={palette.wolf} />
+                    ) : (
+                      <ChevronDown size={16} color={palette.wolf} />
+                    )}
+                  </Pressable>
+
+                  {showChangePassword && (
+                    <View style={{ gap: 10, marginTop: 12 }}>
+                      <View>
+                        <Text
+                          style={[
+                            styles.metaLabel,
+                            { color: palette.wolf, fontFamily: FONTS.bodyExtraBold },
+                          ]}
+                        >
+                          New Password
+                        </Text>
+                        <View
+                          style={[
+                            styles.inputWrap,
+                            { backgroundColor: palette.snow, borderColor: palette.swan },
+                          ]}
+                        >
+                          <Lock size={15} color={palette.wolf} />
+                          <TextInput
+                            value={newPassword}
+                            onChangeText={setNewPassword}
+                            placeholder="At least 8 characters"
+                            placeholderTextColor={palette.hare}
+                            secureTextEntry={!showNewPassword}
+                            style={[
+                              styles.input,
+                              { color: palette.eel, fontFamily: FONTS.bodyMedium },
+                            ]}
+                          />
+                          <Pressable onPress={() => setShowNewPassword((p) => !p)}>
+                            {showNewPassword ? (
+                              <EyeOff size={16} color={palette.wolf} />
+                            ) : (
+                              <Eye size={16} color={palette.wolf} />
+                            )}
+                          </Pressable>
+                        </View>
+                      </View>
+
+                      <View>
+                        <Text
+                          style={[
+                            styles.metaLabel,
+                            { color: palette.wolf, fontFamily: FONTS.bodyExtraBold },
+                          ]}
+                        >
+                          Confirm New Password
+                        </Text>
+                        <View
+                          style={[
+                            styles.inputWrap,
+                            { backgroundColor: palette.snow, borderColor: palette.swan },
+                          ]}
+                        >
+                          <Lock size={15} color={palette.wolf} />
+                          <TextInput
+                            value={confirmNewPassword}
+                            onChangeText={setConfirmNewPassword}
+                            placeholder="Re-enter new password"
+                            placeholderTextColor={palette.hare}
+                            secureTextEntry={!showNewPassword}
+                            style={[
+                              styles.input,
+                              { color: palette.eel, fontFamily: FONTS.bodyMedium },
+                            ]}
+                          />
+                        </View>
+                      </View>
+
+                      {changePwError && (
+                        <View
+                          style={[
+                            styles.banner,
+                            { backgroundColor: palette.redTint, borderColor: palette.red },
+                          ]}
+                        >
+                          <Text style={{ color: palette.redDark, fontSize: 12, fontWeight: '700' }}>
+                            {changePwError}
+                          </Text>
+                        </View>
+                      )}
+
+                      {changePwSuccess && (
+                        <View
+                          style={[
+                            styles.banner,
+                            {
+                              backgroundColor: palette.greenTint,
+                              borderColor: palette.green,
+                              flexDirection: 'row',
+                              gap: 8,
+                              alignItems: 'center',
+                            },
+                          ]}
+                        >
+                          <CheckCircle2 size={15} color={palette.greenDark} />
+                          <Text style={{ color: palette.greenDark, fontSize: 12, fontWeight: '700' }}>
+                            Password updated!
+                          </Text>
+                        </View>
+                      )}
+
+                      <TactileButton
+                        label="Update Password"
+                        variant="blue"
+                        loading={busy}
+                        disabled={!isOnline || busy}
+                        onPress={() => void handleChangePassword()}
+                        icon={<Check size={15} color={palette.blueDark} />}
+                      />
+                    </View>
+                  )}
+                </View>
+
                 <View style={{ gap: 10 }}>
                   <View style={styles.twoCol}>
                     <TactileButton
@@ -491,42 +698,65 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                   </View>
                 </View>
 
-                <View>
-                  <Text
-                    style={[
-                      styles.metaLabel,
-                      { color: palette.eel, fontFamily: FONTS.bodyExtraBold },
-                    ]}
-                  >
-                    Password
-                  </Text>
-                  <View
-                    style={[
-                      styles.inputWrap,
-                      { backgroundColor: palette.polar, borderColor: palette.swan },
-                    ]}
-                  >
-                    <Lock size={16} color={palette.wolf} />
-                    <TextInput
-                      value={password}
-                      onChangeText={setPassword}
-                      placeholder="At least 8 characters"
-                      placeholderTextColor={palette.hare}
-                      secureTextEntry={!showPassword}
+                {mode !== 'forgot' && (
+                  <View>
+                    <Text
                       style={[
-                        styles.input,
-                        { color: palette.eel, fontFamily: FONTS.bodyMedium },
+                        styles.metaLabel,
+                        { color: palette.eel, fontFamily: FONTS.bodyExtraBold },
                       ]}
-                    />
-                    <Pressable onPress={() => setShowPassword((p) => !p)}>
-                      {showPassword ? (
-                        <EyeOff size={18} color={palette.wolf} />
-                      ) : (
-                        <Eye size={18} color={palette.wolf} />
-                      )}
-                    </Pressable>
+                    >
+                      Password
+                    </Text>
+                    <View
+                      style={[
+                        styles.inputWrap,
+                        { backgroundColor: palette.polar, borderColor: palette.swan },
+                      ]}
+                    >
+                      <Lock size={16} color={palette.wolf} />
+                      <TextInput
+                        value={password}
+                        onChangeText={setPassword}
+                        placeholder="At least 8 characters"
+                        placeholderTextColor={palette.hare}
+                        secureTextEntry={!showPassword}
+                        style={[
+                          styles.input,
+                          { color: palette.eel, fontFamily: FONTS.bodyMedium },
+                        ]}
+                      />
+                      <Pressable onPress={() => setShowPassword((p) => !p)}>
+                        {showPassword ? (
+                          <EyeOff size={18} color={palette.wolf} />
+                        ) : (
+                          <Eye size={18} color={palette.wolf} />
+                        )}
+                      </Pressable>
+                    </View>
+                    {mode === 'signin' && (
+                      <Pressable
+                        onPress={() => {
+                          playClick();
+                          setMode('forgot');
+                          setError(null);
+                          setNotice(null);
+                        }}
+                        style={{ alignSelf: 'flex-end', marginTop: 6 }}
+                      >
+                        <Text
+                          style={{
+                            color: palette.blueDark,
+                            fontFamily: FONTS.bodyBold,
+                            fontSize: 12,
+                          }}
+                        >
+                          Forgot Password?
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
-                </View>
+                )}
 
                 {mode === 'signup' && (
                   <View>
@@ -608,18 +838,49 @@ export function AccountModal({ visible, onClose }: AccountModalProps) {
                 )}
 
                 <TactileButton
-                  label={mode === 'signin' ? 'Sign In' : 'Create Account'}
+                  label={
+                    mode === 'forgot'
+                      ? 'Send Reset Link'
+                      : mode === 'signin'
+                      ? 'Sign In'
+                      : 'Create Account'
+                  }
                   variant="accent"
                   loading={busy}
                   onPress={() => void handleSubmit()}
                   icon={
-                    mode === 'signin' ? (
+                    mode === 'forgot' ? (
+                      <Mail size={16} color="#FFFFFF" />
+                    ) : mode === 'signin' ? (
                       <LogIn size={16} color="#FFFFFF" />
                     ) : (
                       <UserPlus size={16} color="#FFFFFF" />
                     )
                   }
                 />
+
+                {mode === 'forgot' && (
+                  <Pressable
+                    onPress={() => {
+                      playClick();
+                      setMode('signin');
+                      setError(null);
+                      setNotice(null);
+                    }}
+                    style={{ alignItems: 'center', paddingVertical: 4 }}
+                  >
+                    <Text
+                      style={{
+                        color: palette.wolf,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 12,
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Back to Sign In
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             )}
           </ScrollView>
