@@ -16,6 +16,7 @@ interface ModifiedTrueFalseCardProps {
   strictMode: boolean;
   correctAnswer?: string;
   showFeedback: boolean;
+  disabledChoices?: string[];
 }
 
 const OPTIONS: Array<{ value: 'True' | 'False'; shortcut: string }> = [
@@ -34,6 +35,7 @@ export function ModifiedTrueFalseCard({
   strictMode,
   correctAnswer,
   showFeedback,
+  disabledChoices = [],
 }: ModifiedTrueFalseCardProps) {
   const { palette, resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
@@ -72,6 +74,9 @@ export function ModifiedTrueFalseCard({
 
       <View style={{ gap: 12 }}>
         {OPTIONS.map(({ value, shortcut }) => {
+          const isHintDisabled = disabledChoices.some(
+            (c) => c.toLowerCase() === value.toLowerCase()
+          );
           const isSelected = selectedChoice === value;
           const isCorrect = showFeedback && expectedChoice === value;
           const isWrongSelection = showFeedback && isSelected && !isCorrect;
@@ -106,7 +111,7 @@ export function ModifiedTrueFalseCard({
           return (
             <Pressable
               key={value}
-              disabled={disabled}
+              disabled={disabled || isHintDisabled}
               onPress={() => {
                 playClick();
                 onSelectChoice(value);
@@ -116,8 +121,11 @@ export function ModifiedTrueFalseCard({
                 {
                   backgroundColor: bg,
                   borderColor: border,
-                  borderBottomWidth: pressed && !disabled ? 2 : 3,
-                  transform: [{ translateY: pressed && !disabled ? 1 : 0 }],
+                  borderBottomWidth: pressed && !disabled && !isHintDisabled ? 2 : 3,
+                  transform: [
+                    { translateY: pressed && !disabled && !isHintDisabled ? 1 : 0 },
+                  ],
+                  opacity: isHintDisabled && !showFeedback ? 0.5 : 1,
                 },
               ]}
             >

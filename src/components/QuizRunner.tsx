@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowRight,
+  Check,
   CheckCircle2,
   Flame,
   Heart,
@@ -384,8 +386,36 @@ export function QuizRunner({
   const canUseHint = (() => {
     if (!currentQ || feedback || gameOver) return false;
     if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!eliminatedChoices.includes(wrongChoice)) {
+        return true;
+      }
+      if (isFalseAnswer) {
+        const replacement = parts[1] ?? '';
+        const totalRevealable = replacement.replace(/\s+/g, '').length;
+        return revealedLetters < totalRevealable;
+      }
       return false;
     }
+    if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!eliminatedChoices.includes(wrongChoice)) {
+        setEliminatedChoices((prev) => [...prev, wrongChoice]);
+        if (mtfChoice.toLowerCase() === wrongChoice.toLowerCase()) {
+          setMtfChoice('');
+        }
+        return;
+      }
+      if (isFalseAnswer && (parts[1] ?? '')) {
+        setRevealedLetters((prev) => prev + 1);
+      }
+      return;
+    }
+
     if (currentQ.effectiveType === 'true_false') {
       const rawChoice = (currentQ.original.answer.split('|')[0] ?? '').trim().toLowerCase();
       const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
@@ -413,6 +443,23 @@ export function QuizRunner({
   const handleHintClick = () => {
     if (!currentQ || !canUseHint) return;
     playClick();
+
+    if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!eliminatedChoices.includes(wrongChoice)) {
+        setEliminatedChoices((prev) => [...prev, wrongChoice]);
+        if (mtfChoice.toLowerCase() === wrongChoice.toLowerCase()) {
+          setMtfChoice('');
+        }
+        return;
+      }
+      if (isFalseAnswer && (parts[1] ?? '')) {
+        setRevealedLetters((prev) => prev + 1);
+      }
+      return;
+    }
 
     if (currentQ.effectiveType === 'true_false') {
       const rawChoice = (currentQ.original.answer.split('|')[0] ?? '').trim().toLowerCase();
@@ -450,10 +497,16 @@ export function QuizRunner({
     if (
       q.effectiveType === 'multiple_choice' ||
       q.effectiveType === 'true_false' ||
-      q.effectiveType === 'modified_true_false' ||
       revealedLetters === 0
     ) {
       return null;
+    }
+
+    if (q.effectiveType === 'modified_true_false') {
+      const parts = q.original.answer.split('|').map((s) => s.trim());
+      if ((parts[0] ?? '').toLowerCase() !== 'false') return null;
+      const replacement = parts[1] ?? '';
+      return replacement ? maskWithRevealed(replacement, revealedLetters) : null;
     }
 
     if (q.effectiveType === 'identification') {
@@ -616,6 +669,7 @@ export function QuizRunner({
                   : 'True'
                 : null
             }
+            disabledChoices={eliminatedChoices}
             disabled={Boolean(feedback) || gameOver}
           />
         )}
@@ -697,26 +751,28 @@ export function QuizRunner({
               type="button"
               disabled={!canSubmit}
               onClick={handleSubmit}
-              className="tactile-btn w-full rounded-2xl border-2 border-[#58A700] bg-[#58CC02] px-8 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12] sm:w-auto"
+              className="tactile-btn flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#58A700] bg-[#58CC02] px-8 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12] sm:w-auto"
             >
-              {isEndMode
-                ? currentIndex + 1 === queue.length
-                  ? 'Finish Quiz'
-                  : 'Record & Next'
-                : 'Check'}
+              <Check className="h-4 w-4 shrink-0" strokeWidth={2.75} />
+              <span>
+                {isEndMode
+                  ? currentIndex + 1 === queue.length
+                    ? 'Finish Quiz'
+                    : 'Record & Next'
+                  : 'Check'}
+              </span>
             </button>
           </div>
         </div>
       ) : (
-        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 px-3 sm:bottom-5 sm:px-4">
-          <div
-            className={`animate-pop pointer-events-auto mx-auto max-w-[680px] rounded-[20px] border-2 p-4 sm:p-5 ${
-              feedback.isCorrect || feedback.score > 0
-                ? 'border-[#58CC02] bg-[#D7FFB8] shadow-[0_6px_0_#58A700] dark:border-[#58CC02] dark:bg-[#1E3B16] dark:shadow-[0_6px_0_#255C12]'
-                : 'border-[#FF4B4B] bg-[#FFDFE0] shadow-[0_6px_0_#EA2B2B] dark:border-[#FF4B4B] dark:bg-[#3F1C1F] dark:shadow-[0_6px_0_#691B1C]'
-            }`}
-          >
-            <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div
+          className={`animate-pop fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border-t-2 px-4 py-4 sm:py-5 ${
+            feedback.isCorrect || feedback.score > 0
+              ? 'border-[#58CC02] bg-[#D7FFB8] dark:border-[#58CC02] dark:bg-[#1E3B16]'
+              : 'border-[#FF4B4B] bg-[#FFDFE0] dark:border-[#FF4B4B] dark:bg-[#3F1C1F]'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[680px] flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
               <img
                 src={
@@ -770,17 +826,19 @@ export function QuizRunner({
               <button
                 type="button"
                 onClick={handleContinue}
-                className={`tactile-btn shrink-0 rounded-2xl border-2 px-7 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white ${
+                className={`tactile-btn flex shrink-0 items-center justify-center gap-2 rounded-2xl border-2 px-7 py-3.5 text-sm font-extrabold uppercase tracking-[0.06em] text-white ${
                   feedback.isCorrect || feedback.score > 0
                     ? 'border-[#58A700] bg-[#58CC02] shadow-[0_4px_0_#58A700] dark:border-[#255C12] dark:bg-[#36821B] dark:shadow-[0_4px_0_#255C12]'
                     : 'border-[#EA2B2B] bg-[#FF4B4B] shadow-[0_4px_0_#EA2B2B] dark:border-[#8F2424] dark:bg-[#BD3535] dark:shadow-[0_4px_0_#8F2424]'
                 }`}
               >
-                {currentIndex + 1 === questions.length ? 'See Results' : 'Continue'}
+                <span>
+                  {currentIndex + 1 === questions.length ? 'See Results' : 'Continue'}
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.75} />
               </button>
             )}
             </div>
-          </div>
         </div>
       )}
 
