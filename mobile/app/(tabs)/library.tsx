@@ -189,7 +189,7 @@ export default function LibraryScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: palette.snow }}
+      style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}
       contentContainerStyle={styles.container}
     >
       {/* Header */}
@@ -224,7 +224,7 @@ export default function LibraryScreen() {
             variant="accent"
             onPress={() => {
               playClick();
-              router.push('/import');
+              router.push('/import?tab=import');
             }}
             icon={<Upload size={16} color="#FFFFFF" strokeWidth={2.5} />}
             style={{ flex: 1 }}
@@ -1191,7 +1191,7 @@ export default function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 18 },
+  container: { padding: 16, paddingBottom: 36, gap: 24 },
   headerBlock: { gap: 14, paddingBottom: 6 },
   headerBtns: { flexDirection: 'row', gap: 10 },
   newFolderCard: {

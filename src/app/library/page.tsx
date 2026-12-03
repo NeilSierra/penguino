@@ -29,11 +29,9 @@ import {
   deleteFolder,
   ensureStarterDeckSeeded,
   getAttempts,
-  getDeckById,
   getFolders,
   getUserStats,
   moveDecksToFolder,
-  saveDeck,
   saveFolder,
 } from '@/lib/storage';
 import { playClick } from '@/lib/soundEffects';
@@ -238,17 +236,6 @@ export default function LibraryPage() {
     refreshData();
   };
 
-  const handleUpdate = (id: string, title: string, description: string) => {
-    const existing = getDeckById(id);
-    if (!existing) return;
-    saveDeck({
-      ...existing,
-      title,
-      description: description || undefined,
-    });
-    refreshData();
-  };
-
   const activeFolder = useMemo(
     () => folders.find((f) => f.id === activeFolderId) ?? null,
     [folders, activeFolderId]
@@ -326,7 +313,7 @@ export default function LibraryPage() {
 
   return (
     <AppShell stats={stats} recentAttempts={attempts}>
-      <div className="space-y-6">
+      <div className="space-y-7">
         <div className="flex flex-col justify-between gap-4 border-b-2 border-[#E5E5E5] pb-5 dark:border-[#2B3F49] sm:flex-row sm:items-center">
           <div>
             <h1 className="font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9428] sm:text-3xl">
@@ -349,7 +336,7 @@ export default function LibraryPage() {
               <span>New Folder</span>
             </button>
             <Link
-              href="/import"
+              href="/create?tab=import"
               onClick={() => playClick()}
               className="tactile-btn inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_3px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_3px_0_#8F460A] sm:px-4 sm:text-xs"
             >
@@ -962,7 +949,7 @@ export default function LibraryPage() {
                   onMoveToFolder={handleMoveToFolder}
                   onToggleSelect={toggleSelectId}
                   onDelete={handleDelete}
-                  onUpdate={handleUpdate}
+                  onUpdated={() => refreshData()}
                 />
               ))}
             </div>

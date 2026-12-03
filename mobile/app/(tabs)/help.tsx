@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Play, Sparkles, Upload } from 'lucide-react-native';
+import { AlertCircle, BookOpen, History, Play, PlusCircle, Sparkles, Upload } from 'lucide-react-native';
 import { PatchNotesModal } from '@/components/PatchNotesModal';
+import { SectionHeader } from '@/components/SectionHeader';
 import { TactileButton } from '@/components/TactileButton';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
@@ -19,13 +20,13 @@ export default function HelpScreen() {
       icon: Sparkles,
       color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
       title: '1. Generate JSON',
-      desc: 'Open Import → AI Prompt to copy a prompt for your study notes.',
+      desc: 'Open Create → AI Prompt to copy a prompt, then upload your notes to an outside AI chatbot.',
     },
     {
       icon: Upload,
       color: resolvedTheme === 'dark' ? '#FF9428' : '#E07B00',
-      title: '2. Import Deck',
-      desc: 'Upload a .json or .csv file, or paste the output to save it locally.',
+      title: '2. Import or Make',
+      desc: 'Paste or upload JSON/CSV in Create → Import, or build a quiz from scratch in Create → Quiz Maker.',
     },
     {
       icon: Play,
@@ -37,7 +38,7 @@ export default function HelpScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: palette.snow }}
+      style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}
       contentContainerStyle={styles.container}
     >
       <View style={styles.headerBlock}>
@@ -62,6 +63,7 @@ export default function HelpScreen() {
               playClick();
               setShowNotes(true);
             }}
+            icon={<History size={14} color={palette.brandPrimary} strokeWidth={2.5} />}
             style={{ paddingHorizontal: 14 }}
             textStyle={{ fontSize: 11, color: palette.brandPrimary }}
           />
@@ -75,15 +77,47 @@ export default function HelpScreen() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <Text
-          style={{
-            color: palette.brandPrimary,
-            fontFamily: FONTS.display,
-            fontSize: 18,
-          }}
+        <SectionHeader
+          icon={<BookOpen size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
+          title="Getting Started"
+        />
+
+        <View
+          style={[
+            styles.noticeBox,
+            {
+              backgroundColor: resolvedTheme === 'dark' ? '#2A2014' : '#FFF5E6',
+              borderColor: resolvedTheme === 'dark' ? '#5C4118' : '#FFD599',
+            },
+          ]}
         >
-          Getting Started
-        </Text>
+          <AlertCircle
+            size={18}
+            color={resolvedTheme === 'dark' ? '#FF9428' : '#E07B00'}
+            strokeWidth={2.5}
+          />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text
+              style={{
+                color: resolvedTheme === 'dark' ? '#FF9428' : '#D9730D',
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 12,
+              }}
+            >
+              How AI Quiz Generation Works
+            </Text>
+            <Text
+              style={{
+                color: palette.eel,
+                fontFamily: FONTS.bodyMedium,
+                fontSize: 12,
+                lineHeight: 17,
+              }}
+            >
+              Penguino cannot directly convert your PDFs, slides, or notes into quizzes. Copy the prompt from Create → AI Prompt, upload your materials to an outside AI chatbot (ChatGPT, Gemini, Claude), and paste/import the JSON or CSV into Create → Import — or build manually in Create → Quiz Maker.
+            </Text>
+          </View>
+        </View>
 
         <View style={{ gap: 10 }}>
           {steps.map((s) => {
@@ -124,13 +158,13 @@ export default function HelpScreen() {
       </View>
 
       <TactileButton
-        label="Go to Import"
+        label="Go to Create"
         variant="accent"
         onPress={() => {
           playClick();
           router.push('/import');
         }}
-        icon={<Upload size={16} color="#FFFFFF" strokeWidth={2.5} />}
+        icon={<PlusCircle size={16} color="#FFFFFF" strokeWidth={2.5} />}
       />
 
       <PatchNotesModal visible={showNotes} onClose={() => setShowNotes(false)} />
@@ -139,7 +173,7 @@ export default function HelpScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 18 },
+  container: { padding: 16, paddingBottom: 36, gap: 24 },
   headerBlock: { gap: 4 },
   headerRow: {
     flexDirection: 'row',
@@ -153,6 +187,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 18,
     gap: 14,
+  },
+  noticeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 12,
   },
   stepBox: {
     borderWidth: 2,

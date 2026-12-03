@@ -17,6 +17,7 @@ import {
 } from 'lucide-react-native';
 import { AccountModal } from '@/components/AccountModal';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { SectionHeader } from '@/components/SectionHeader';
 import { TactileButton } from '@/components/TactileButton';
 import { useAuth } from '@/context/AuthContext';
 import { useSound } from '@/context/SoundContext';
@@ -46,8 +47,9 @@ const AUTO_SAVE_OPTIONS: { value: AutoSaveMode; label: string; desc: string }[] 
 
 export default function SettingsScreen() {
   const { palette, resolvedTheme, theme, setTheme } = useTheme();
-  const { muted, toggleMute } = useSound();
+  const { muted, toggleMute, volume, setVolume } = useSound();
   const { user, username, isOnline, syncing, pendingCount } = useAuth();
+  const [sliderWidth, setSliderWidth] = useState(0);
 
   const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('on_new_quiz');
   const [showAccount, setShowAccount] = useState(false);
@@ -95,7 +97,7 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: palette.snow }}
+      style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}
       contentContainerStyle={styles.container}
     >
       <View>
@@ -310,16 +312,12 @@ export default function SettingsScreen() {
           { backgroundColor: palette.snow, borderColor: palette.swan },
         ]}
       >
-        <View>
-          <Text
-            style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 18 }}
-          >
-            Sound Effects (SFX)
-          </Text>
-          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
-            Toggle synthesized chimes for clicks, correct answers, and streaks.
-          </Text>
-        </View>
+        <SectionHeader
+          icon={<Volume2 size={15} color={palette.greenDark} strokeWidth={2.5} />}
+          iconBgColor={palette.greenTint}
+          title="Sound Effects (SFX)"
+          subtitle="Toggle synthesized chimes and adjust playback volume."
+        />
         <View style={styles.twoCol}>
           <TactileButton
             label={muted ? 'SFX Off' : 'SFX On'}
@@ -336,11 +334,84 @@ export default function SettingsScreen() {
           />
           <TactileButton
             label="Test Sound"
-            disabled={muted}
+            disabled={muted || volume === 0}
             onPress={() => playCorrect()}
             style={{ flex: 1, backgroundColor: neutralBtnBg }}
             textStyle={{ color: palette.brandPrimary }}
           />
+        </View>
+
+        <View
+          style={[
+            styles.volumeBox,
+            { backgroundColor: palette.polar, borderColor: palette.swan },
+          ]}
+        >
+          <View style={styles.volumeHeader}>
+            <Text
+              style={{
+                color: palette.eel,
+                fontFamily: FONTS.bodyExtraBold,
+                fontSize: 12,
+                textTransform: 'uppercase',
+              }}
+            >
+              Sound Volume
+            </Text>
+            <View style={[styles.volumeBadge, { backgroundColor: palette.snow }]}>
+              <Text
+                style={{
+                  color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 12,
+                }}
+              >
+                {muted ? '0% (Muted)' : `${volume}%`}
+              </Text>
+            </View>
+          </View>
+
+          <View
+            onLayout={(e) => setSliderWidth(e.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={(e) => {
+              if (sliderWidth <= 0) return;
+              const pct = Math.max(0, Math.min(100, Math.round((e.nativeEvent.locationX / sliderWidth) * 100)));
+              setVolume(pct);
+            }}
+            onResponderMove={(e) => {
+              if (sliderWidth <= 0) return;
+              const pct = Math.max(0, Math.min(100, Math.round((e.nativeEvent.locationX / sliderWidth) * 100)));
+              setVolume(pct);
+            }}
+            onResponderRelease={() => {
+              if (!muted) playClick();
+            }}
+            style={[styles.sliderTrack, { backgroundColor: palette.swan }]}
+          >
+            <View
+              pointerEvents="none"
+              style={[
+                styles.sliderFill,
+                {
+                  width: `${muted ? 0 : volume}%`,
+                  backgroundColor: palette.green,
+                },
+              ]}
+            />
+            <View
+              pointerEvents="none"
+              style={[
+                styles.sliderThumb,
+                {
+                  left: `${muted ? 0 : volume}%`,
+                  backgroundColor: palette.snow,
+                  borderColor: palette.greenDark,
+                },
+              ]}
+            />
+          </View>
         </View>
       </View>
 
@@ -528,7 +599,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 36, gap: 16 },
+  container: { padding: 16, paddingBottom: 36, gap: 24 },
   card: {
     borderWidth: 2,
     borderBottomWidth: 4,
@@ -580,5 +651,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+  },
+  volumeBox: {
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 12,
+    gap: 12,
+  },
+  volumeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  volumeBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+  },
+  sliderTrack: {
+    height: 12,
+    borderRadius: 999,
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  sliderFill: {
+    height: 12,
+    borderRadius: 999,
+  },
+  sliderThumb: {
+    position: 'absolute',
+    width: 22,
+    height: 22,
+    borderRadius: 999,
+    borderWidth: 3,
+    marginLeft: -11,
   },
 });
