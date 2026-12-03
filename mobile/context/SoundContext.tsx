@@ -1,17 +1,28 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { STORAGE_KEYS } from '@/lib/storage';
-import { playClick, setSoundMuted } from '@/lib/soundEffects';
+import {
+  getSoundVolume,
+  setSoundVolume as persistSoundVolume,
+  STORAGE_KEYS,
+} from '@/lib/storage';
+import {
+  playClick,
+  setSoundMuted,
+  setSoundVolume as setEngineVolume,
+} from '@/lib/soundEffects';
 
 interface SoundContextValue {
   muted: boolean;
   toggleMute: () => void;
+  volume: number;
+  setVolume: (next: number) => void;
 }
 
 const SoundContext = createContext<SoundContextValue | null>(null);
 
 export function SoundProvider({ children }: { children: React.ReactNode }) {
   const [muted, setMuted] = useState(false);
+  const [volume, setVolumeState] = useState(100);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEYS.MUTED)
@@ -19,6 +30,13 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
         const next = raw === 'true';
         setMuted(next);
         setSoundMuted(next);
+      })
+      .catch(() => {});
+
+    getSoundVolume()
+      .then((vol) => {
+        setVolumeState(vol);
+        setEngineVolume(vol);
       })
       .catch(() => {});
   }, []);
@@ -31,8 +49,15 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     if (!next) playClick();
   };
 
+  const setVolume = (next: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(next)));
+    setVolumeState(clamped);
+    setEngineVolume(clamped);
+    void persistSoundVolume(clamped).catch(() => {});
+  };
+
   return (
-    <SoundContext.Provider value={{ muted, toggleMute }}>
+    <SoundContext.Provider value={{ muted, toggleMute, volume, setVolume }}>
       {children}
     </SoundContext.Provider>
   );

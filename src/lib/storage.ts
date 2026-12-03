@@ -25,6 +25,8 @@ const KEYS = {
   SEEDED: 'penguino_seeded_v1',
   VOTER_ID: 'penguino_voter_id_v1',
   AUTO_SAVE: 'penguino_auto_save_v1',
+  VOLUME: 'penguino_volume_v1',
+  PROMPT_PREFS: 'penguino_prompt_prefs',
 } as const;
 
 export type AutoSaveMode = 'off' | 'on_new_quiz' | 'always';
@@ -249,6 +251,49 @@ export function getMuted(): boolean {
 export function setMuted(muted: boolean): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(KEYS.MUTED, String(muted));
+}
+
+export function getSoundVolume(): number {
+  if (!isBrowser()) return 100;
+  const raw = window.localStorage.getItem(KEYS.VOLUME);
+  if (raw === null) return 100;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return 100;
+  return Math.max(0, Math.min(100, Math.round(parsed)));
+}
+
+export function setSoundVolume(volume: number): void {
+  if (!isBrowser()) return;
+  const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+  window.localStorage.setItem(KEYS.VOLUME, String(clamped));
+}
+
+export interface EngagementPromptPrefs {
+  loveDismissedForever?: boolean;
+  feedbackDismissedForever?: boolean;
+  feedbackSubmitted?: boolean;
+  lastPromptQuizzesCount?: number;
+}
+
+export function getEngagementPromptPrefs(): EngagementPromptPrefs {
+  if (!isBrowser()) return {};
+  return safeParse<EngagementPromptPrefs>(
+    window.localStorage.getItem(KEYS.PROMPT_PREFS),
+    {}
+  );
+}
+
+export function setEngagementPromptPrefs(
+  patch: Partial<EngagementPromptPrefs>
+): EngagementPromptPrefs {
+  const next: EngagementPromptPrefs = {
+    ...getEngagementPromptPrefs(),
+    ...patch,
+  };
+  if (isBrowser()) {
+    window.localStorage.setItem(KEYS.PROMPT_PREFS, JSON.stringify(next));
+  }
+  return next;
 }
 
 export function resetAccountData(): void {

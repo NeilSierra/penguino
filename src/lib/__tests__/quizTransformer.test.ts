@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question } from '@/types/quiz';
+import type { FormatConversion, Question } from '@/types/quiz';
 import { transformQuestions } from '../quizTransformer';
 
 const SAMPLE_QUESTIONS: Question[] = [
@@ -61,10 +61,10 @@ describe('transformQuestions', () => {
     expect(res.map((r) => r.original.id)).toEqual(['1', '4']);
   });
 
-  it('converts eligible identification to multiple_choice in all_mc mode', () => {
+  it('converts eligible identification to multiple_choice in legacy all_mc mode', () => {
     const res = transformQuestions(SAMPLE_QUESTIONS, {
       includedTypes: ['multiple_choice', 'identification'],
-      formatConversion: 'all_mc',
+      formatConversion: 'all_mc' as unknown as FormatConversion,
       shuffleQuestions: false,
       shuffleChoices: false,
     });
@@ -76,10 +76,10 @@ describe('transformQuestions', () => {
     expect(res[2].effectiveType).toBe('identification');
   });
 
-  it('converts multiple_choice to identification in all_id mode', () => {
+  it('converts multiple_choice to identification in legacy all_id mode', () => {
     const res = transformQuestions(SAMPLE_QUESTIONS, {
       includedTypes: ['multiple_choice', 'identification', 'enumeration'],
-      formatConversion: 'all_id',
+      formatConversion: 'all_id' as unknown as FormatConversion,
       shuffleQuestions: false,
       shuffleChoices: false,
     });
@@ -88,6 +88,52 @@ describe('transformQuestions', () => {
     expect(res[0].choices).toEqual([]);
     expect(res[3].effectiveType).toBe('enumeration');
     expect(res[3].enumerationCount).toBe(3);
+  });
+
+  it('supports custom_mix percentages (0%, 50%, 100%) across convertible questions', () => {
+    const convertiblePool: Question[] = [
+      SAMPLE_QUESTIONS[0],
+      SAMPLE_QUESTIONS[1],
+      {
+        ...SAMPLE_QUESTIONS[0],
+        id: '1b',
+      },
+      {
+        ...SAMPLE_QUESTIONS[1],
+        id: '2b',
+      },
+      SAMPLE_QUESTIONS[2], // non-convertible ID
+    ];
+
+    const res100 = transformQuestions(convertiblePool, {
+      includedTypes: ['multiple_choice', 'identification'],
+      formatConversion: 'custom_mix',
+      mcMixPercent: 100,
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+    expect(res100.filter((r) => r.effectiveType === 'multiple_choice')).toHaveLength(4);
+    expect(res100[4].effectiveType).toBe('identification');
+
+    const res0 = transformQuestions(convertiblePool, {
+      includedTypes: ['multiple_choice', 'identification'],
+      formatConversion: 'custom_mix',
+      mcMixPercent: 0,
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+    expect(res0.filter((r) => r.effectiveType === 'multiple_choice')).toHaveLength(0);
+    expect(res0.filter((r) => r.effectiveType === 'identification')).toHaveLength(5);
+
+    const res50 = transformQuestions(convertiblePool, {
+      includedTypes: ['multiple_choice', 'identification'],
+      formatConversion: 'custom_mix',
+      mcMixPercent: 50,
+      shuffleQuestions: false,
+      shuffleChoices: false,
+    });
+    expect(res50.filter((r) => r.effectiveType === 'multiple_choice')).toHaveLength(2);
+    expect(res50[4].effectiveType).toBe('identification');
   });
 
   it('keeps enumeration, true_false, and modified_true_false non-convertible across all conversion modes', () => {
@@ -117,7 +163,7 @@ describe('transformQuestions', () => {
       },
     ];
 
-    for (const formatConversion of ['all_mc', 'all_id', 'random_mix'] as const) {
+    for (const formatConversion of ['custom_mix', 'random_mix'] as const) {
       const res = transformQuestions(
         questions,
         {

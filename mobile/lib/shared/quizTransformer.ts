@@ -16,8 +16,10 @@ export function shuffleArray<T>(items: T[], rng: () => number = Math.random): T[
 
 function resolveEffectiveType(
   q: Question,
+  index: number,
   conversion: QuizConfig['formatConversion'],
   rng: () => number,
+  customMcIndices: Set<number> | null,
   convertMtfToTf?: boolean
 ): QuestionType {
   if (q.type === 'modified_true_false' && convertMtfToTf) {
@@ -31,19 +33,28 @@ function resolveEffectiveType(
     return q.type;
   }
 
-  switch (conversion) {
+  const mode = conversion as string;
+  switch (mode) {
     case 'original':
       return q.type;
     case 'all_mc':
       return q.canConvertToMc ? 'multiple_choice' : q.type;
     case 'all_id':
       return 'identification';
+    case 'custom_mix': {
+      if (!q.canConvertToMc && q.type === 'identification') {
+        return 'identification';
+      }
+      return customMcIndices?.has(index) ? 'multiple_choice' : 'identification';
+    }
     case 'random_mix': {
       if (!q.canConvertToMc && q.type === 'identification') {
         return 'identification';
       }
       return rng() < 0.5 ? 'multiple_choice' : 'identification';
     }
+    default:
+      return q.type;
   }
 }
 
@@ -53,6 +64,7 @@ export function transformQuestions(
     QuizConfig,
     | 'includedTypes'
     | 'formatConversion'
+    | 'mcMixPercent'
     | 'shuffleQuestions'
     | 'shuffleChoices'
     | 'convertMtfToTf'
@@ -67,11 +79,30 @@ export function transformQuestions(
       ? ordered.slice(0, config.questionLimit)
       : ordered;
 
-  return limited.map((q) => {
+  let customMcIndices: Set<number> | null = null;
+  if ((config.formatConversion as string) === 'custom_mix') {
+    const convertibleIndices: number[] = [];
+    limited.forEach((q, idx) => {
+      if (
+        (q.type === 'multiple_choice' || q.type === 'identification') &&
+        (q.canConvertToMc || q.type === 'multiple_choice')
+      ) {
+        convertibleIndices.push(idx);
+      }
+    });
+    const pct = Math.max(0, Math.min(100, config.mcMixPercent ?? 50));
+    const mcTarget = Math.round((pct / 100) * convertibleIndices.length);
+    const shuffledIndices = shuffleArray(convertibleIndices, rng);
+    customMcIndices = new Set(shuffledIndices.slice(0, mcTarget));
+  }
+
+  return limited.map((q, index) => {
     const effectiveType = resolveEffectiveType(
       q,
+      index,
       config.formatConversion,
       rng,
+      customMcIndices,
       config.convertMtfToTf
     );
 

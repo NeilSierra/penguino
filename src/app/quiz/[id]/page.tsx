@@ -28,7 +28,7 @@ type Phase = 'lobby' | 'running' | 'results' | 'review';
 const DEFAULT_CONFIG: QuizConfig = {
   checkingMode: 'immediate',
   livesCount: 3,
-  skipLimit: 3,
+  skipLimit: 0,
   questionLimit: 'all',
   convertMtfToTf: false,
   includedTypes: [

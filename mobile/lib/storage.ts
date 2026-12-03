@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   THEME: 'penguino_theme_v1',
   UI_SIZE: 'penguino_ui_size_v1',
   AUTO_SAVE: 'penguino_auto_save_v1',
+  VOLUME: 'penguino_volume_v1',
+  PROMPT_PREFS: 'penguino_prompt_prefs',
 } as const;
 
 export type AutoSaveMode = 'off' | 'on_new_quiz' | 'always';
@@ -302,4 +304,38 @@ export async function getOrCreateVoterKey(userId?: string | null): Promise<strin
     await AsyncStorage.setItem(STORAGE_KEYS.VOTER_ID, id);
   }
   return `device:${id}`;
+}
+
+export async function getSoundVolume(): Promise<number> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.VOLUME);
+  if (raw === null) return 100;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return 100;
+  return Math.max(0, Math.min(100, Math.round(parsed)));
+}
+
+export async function setSoundVolume(volume: number): Promise<void> {
+  const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+  await AsyncStorage.setItem(STORAGE_KEYS.VOLUME, String(clamped));
+}
+
+export interface EngagementPromptPrefs {
+  loveDismissedForever?: boolean;
+  feedbackDismissedForever?: boolean;
+  feedbackSubmitted?: boolean;
+  lastPromptQuizzesCount?: number;
+}
+
+export async function getEngagementPromptPrefs(): Promise<EngagementPromptPrefs> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEYS.PROMPT_PREFS);
+  return safeParse<EngagementPromptPrefs>(raw, {});
+}
+
+export async function setEngagementPromptPrefs(
+  patch: Partial<EngagementPromptPrefs>
+): Promise<EngagementPromptPrefs> {
+  const current = await getEngagementPromptPrefs();
+  const next: EngagementPromptPrefs = { ...current, ...patch };
+  await AsyncStorage.setItem(STORAGE_KEYS.PROMPT_PREFS, JSON.stringify(next));
+  return next;
 }

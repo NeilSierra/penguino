@@ -1,11 +1,22 @@
-import { getMuted } from './storage';
+import { getMuted, getSoundVolume } from './storage';
 
 let audioCtx: AudioContext | null = null;
 let masterBus: GainNode | null = null;
 
+function getMasterGainValue(volumePercent: number): number {
+  const clamped = Math.max(0, Math.min(100, volumePercent));
+  return 1.65 * (clamped / 100);
+}
+
+export function setMasterVolume(volumePercent: number): void {
+  if (!audioCtx || !masterBus) return;
+  masterBus.gain.setValueAtTime(getMasterGainValue(volumePercent), audioCtx.currentTime);
+}
+
 function getAudioBus(): { ctx: AudioContext; destination: AudioNode } | null {
   if (typeof window === 'undefined') return null;
-  if (getMuted()) return null;
+  const volume = getSoundVolume();
+  if (getMuted() || volume <= 0) return null;
 
   if (!audioCtx) {
     const AudioCtx =
@@ -15,7 +26,7 @@ function getAudioBus(): { ctx: AudioContext; destination: AudioNode } | null {
     audioCtx = new AudioCtx();
 
     const masterGain = audioCtx.createGain();
-    masterGain.gain.setValueAtTime(1.65, audioCtx.currentTime);
+    masterGain.gain.setValueAtTime(getMasterGainValue(volume), audioCtx.currentTime);
 
     const compressor = audioCtx.createDynamicsCompressor();
     compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
@@ -27,6 +38,8 @@ function getAudioBus(): { ctx: AudioContext; destination: AudioNode } | null {
     masterGain.connect(compressor);
     compressor.connect(audioCtx.destination);
     masterBus = masterGain;
+  } else if (masterBus) {
+    masterBus.gain.setValueAtTime(getMasterGainValue(volume), audioCtx.currentTime);
   }
 
   if (audioCtx.state === 'suspended') {
@@ -57,7 +70,7 @@ function playTone(
     delay = 0,
     gain = 0.24,
     endFreq,
-    attack = 0.006,
+    attack = 0.002,
     pan = 0,
   } = options;
   const now = ctx.currentTime + delay;
@@ -90,73 +103,107 @@ function playTone(
   osc.stop(now + duration + 0.04);
 }
 
+/** Bouncy marimba / bell note with 2ms percussive attack and harmonic overtones. */
+function playMarimbaNote(
+  freq: number,
+  duration: number,
+  options: {
+    delay?: number;
+    gain?: number;
+    pan?: number;
+    endFreq?: number;
+    shimmer?: boolean;
+  } = {}
+) {
+  const { delay = 0, gain = 0.24, pan = 0, endFreq, shimmer = false } = options;
+  playTone(freq, duration, { type: 'sine', delay, gain, endFreq, attack: 0.002, pan });
+  playTone(freq * 2, duration * 0.45, {
+    type: 'triangle',
+    delay,
+    gain: gain * 0.34,
+    endFreq: endFreq ? endFreq * 2 : undefined,
+    attack: 0.002,
+    pan: pan * 0.7,
+  });
+  if (shimmer) {
+    playTone(freq * 3, duration * 0.28, {
+      type: 'sine',
+      delay: delay + 0.003,
+      gain: gain * 0.16,
+      attack: 0.002,
+      pan: -pan * 0.5,
+    });
+  }
+}
+
 export function playClick() {
-  // Tactile pop with warm sub-tap and bright transient
-  playTone(220, 0.025, { type: 'sine', gain: 0.14, endFreq: 120, attack: 0.002 });
-  playTone(520, 0.04, { type: 'sine', gain: 0.18, endFreq: 840, attack: 0.002 });
-  playTone(1240, 0.022, { type: 'triangle', delay: 0.004, gain: 0.09, attack: 0.002 });
+  // Crisp wooden marimba tap
+  playMarimbaNote(580, 0.048, { gain: 0.18, endFreq: 420 });
 }
 
 export function playCorrect() {
-  // Bright, rewarding rising chime with warm body & stereo shimmer
-  playTone(392.0, 0.14, { type: 'sine', delay: 0, gain: 0.16 });
-  playTone(783.99, 0.11, { type: 'triangle', delay: 0, gain: 0.24, pan: -0.2 });
-  playTone(987.77, 0.11, { type: 'triangle', delay: 0.055, gain: 0.26, pan: 0.15 });
-  playTone(1174.66, 0.22, { type: 'triangle', delay: 0.11, gain: 0.28, pan: 0 });
-  playTone(1567.98, 0.26, { type: 'sine', delay: 0.13, gain: 0.15, pan: 0.25 });
+  // Bright 2-note rising "ding-DING!" (B5 -> E6) with bell shimmer
+  playMarimbaNote(987.77, 0.13, { delay: 0, gain: 0.22, pan: -0.15, shimmer: true });
+  playMarimbaNote(1318.51, 0.28, { delay: 0.075, gain: 0.28, pan: 0.15, shimmer: true });
 }
 
 export function playStreak() {
-  // Energetic combo arpeggio with wide stereo sparkle and bass punch
-  playTone(261.63, 0.22, { type: 'sine', delay: 0, gain: 0.18 });
-  playTone(523.25, 0.09, { type: 'triangle', delay: 0, gain: 0.22, pan: -0.3 });
-  playTone(659.25, 0.09, { type: 'triangle', delay: 0.05, gain: 0.24, pan: -0.15 });
-  playTone(783.99, 0.09, { type: 'triangle', delay: 0.1, gain: 0.25, pan: 0 });
-  playTone(987.77, 0.11, { type: 'triangle', delay: 0.15, gain: 0.26, pan: 0.15 });
-  playTone(1046.5, 0.28, { type: 'triangle', delay: 0.2, gain: 0.3, pan: 0 });
-  playTone(1567.98, 0.3, { type: 'sine', delay: 0.23, gain: 0.16, pan: -0.25 });
-  playTone(2093.0, 0.28, { type: 'sine', delay: 0.27, gain: 0.12, pan: 0.25 });
+  // Ascending major-pentatonic combo cascade (C5 -> E5 -> G5 -> A5 -> C6 -> E6)
+  const notes = [523.25, 659.25, 783.99, 880.0, 1046.5, 1318.51];
+  notes.forEach((freq, i) => {
+    const isLast = i === notes.length - 1;
+    playMarimbaNote(freq, isLast ? 0.32 : 0.11, {
+      delay: i * 0.048,
+      gain: isLast ? 0.28 : 0.2,
+      pan: (i / (notes.length - 1)) * 0.5 - 0.25,
+      shimmer: i >= 3,
+    });
+  });
 }
 
 export function playWrong() {
-  // Full, warm 2-note "uh-oh" bonk with soft sub-octave body
-  playTone(130, 0.12, { type: 'sine', delay: 0, gain: 0.18, endFreq: 105 });
-  playTone(260, 0.12, { type: 'triangle', delay: 0, gain: 0.24, endFreq: 205 });
-  playTone(92.5, 0.22, { type: 'sine', delay: 0.09, gain: 0.2, endFreq: 68 });
-  playTone(185, 0.22, { type: 'triangle', delay: 0.09, gain: 0.26, endFreq: 132 });
+  // Playful, soft rubbery 2-note "boop-bop" (E4 -> C4)
+  playMarimbaNote(329.63, 0.12, { delay: 0, gain: 0.22, endFreq: 290 });
+  playMarimbaNote(261.63, 0.22, { delay: 0.095, gain: 0.24, endFreq: 210 });
 }
 
 export function playLifeLost() {
-  // Dramatic 3-note heart drop with low-end resonance
-  playTone(440.0, 0.11, { type: 'triangle', delay: 0, gain: 0.24, endFreq: 392.0, pan: -0.15 });
-  playTone(349.23, 0.12, { type: 'triangle', delay: 0.09, gain: 0.24, endFreq: 311.13, pan: 0.15 });
-  playTone(110.0, 0.28, { type: 'sine', delay: 0.18, gain: 0.2, endFreq: 87.31 });
-  playTone(220.0, 0.28, { type: 'triangle', delay: 0.18, gain: 0.26, endFreq: 174.61 });
+  // Dramatic 3-note heart drop (A4 -> F4 -> C4)
+  playMarimbaNote(440.0, 0.12, { delay: 0, gain: 0.22, endFreq: 400, pan: -0.15 });
+  playMarimbaNote(349.23, 0.13, { delay: 0.1, gain: 0.22, endFreq: 315, pan: 0.15 });
+  playMarimbaNote(261.63, 0.3, { delay: 0.2, gain: 0.25, endFreq: 215 });
 }
 
 export function playPass() {
-  // Celebratory victory fanfare + wide resolving major chord + sparkle
-  playTone(261.63, 0.3, { type: 'sine', delay: 0, gain: 0.18 });
-  playTone(523.25, 0.11, { type: 'triangle', delay: 0, gain: 0.24, pan: -0.25 });
-  playTone(659.25, 0.11, { type: 'triangle', delay: 0.08, gain: 0.24, pan: 0 });
-  playTone(783.99, 0.11, { type: 'triangle', delay: 0.16, gain: 0.26, pan: 0.25 });
-  // Final chord (C4 bass + C5 + E5 + G5 + C6)
-  playTone(261.63, 0.48, { type: 'sine', delay: 0.26, gain: 0.2 });
-  playTone(523.25, 0.45, { type: 'triangle', delay: 0.26, gain: 0.18, pan: -0.35 });
-  playTone(659.25, 0.45, { type: 'triangle', delay: 0.26, gain: 0.18, pan: 0.35 });
-  playTone(783.99, 0.45, { type: 'triangle', delay: 0.26, gain: 0.2, pan: -0.15 });
-  playTone(1046.5, 0.48, { type: 'triangle', delay: 0.26, gain: 0.26, pan: 0 });
+  // Upbeat Duolingo-style victory fanfare + resolving Cmaj9 chord + sparkle
+  const fanfare = [
+    { freq: 523.25, delay: 0, dur: 0.11, pan: -0.2 },
+    { freq: 659.25, delay: 0.08, dur: 0.11, pan: 0 },
+    { freq: 783.99, delay: 0.16, dur: 0.11, pan: 0.2 },
+  ];
+  fanfare.forEach((n) => playMarimbaNote(n.freq, n.dur, { delay: n.delay, gain: 0.22, pan: n.pan }));
+
+  // Resolving Cmaj9 chord
+  const chord = [
+    { freq: 261.63, pan: 0, gain: 0.18 },
+    { freq: 523.25, pan: -0.3, gain: 0.16 },
+    { freq: 659.25, pan: 0.3, gain: 0.16 },
+    { freq: 783.99, pan: -0.15, gain: 0.16 },
+    { freq: 987.77, pan: 0.15, gain: 0.14 },
+    { freq: 1174.66, pan: 0, gain: 0.16 },
+  ];
+  chord.forEach((c) =>
+    playMarimbaNote(c.freq, 0.48, { delay: 0.26, gain: c.gain, pan: c.pan, shimmer: true })
+  );
   // Top sparkle
-  playTone(1567.98, 0.28, { type: 'sine', delay: 0.34, gain: 0.14, pan: -0.3 });
-  playTone(2093.0, 0.34, { type: 'sine', delay: 0.4, gain: 0.12, pan: 0.3 });
+  playMarimbaNote(1567.98, 0.28, { delay: 0.35, gain: 0.13, pan: -0.25, shimmer: true });
+  playMarimbaNote(2093.0, 0.32, { delay: 0.41, gain: 0.12, pan: 0.25, shimmer: true });
 }
 
 export function playFail() {
-  // Warm, encouraging descending cadence
-  playTone(196.0, 0.16, { type: 'sine', delay: 0, gain: 0.16 });
-  playTone(392.0, 0.15, { type: 'triangle', delay: 0, gain: 0.22, pan: -0.15 });
-  playTone(349.23, 0.15, { type: 'triangle', delay: 0.12, gain: 0.22, pan: 0.15 });
-  playTone(311.13, 0.17, { type: 'triangle', delay: 0.24, gain: 0.22, pan: -0.1 });
-  playTone(130.81, 0.34, { type: 'sine', delay: 0.36, gain: 0.2 });
-  playTone(261.63, 0.34, { type: 'sine', delay: 0.36, gain: 0.24 });
+  // Gentle encouraging cadence (G4 -> F4 -> E4 -> C4)
+  playMarimbaNote(392.0, 0.15, { delay: 0, gain: 0.2, pan: -0.15 });
+  playMarimbaNote(349.23, 0.15, { delay: 0.12, gain: 0.2, pan: 0.15 });
+  playMarimbaNote(329.63, 0.16, { delay: 0.24, gain: 0.2, pan: -0.1 });
+  playMarimbaNote(261.63, 0.36, { delay: 0.36, gain: 0.23, shimmer: false });
 }
