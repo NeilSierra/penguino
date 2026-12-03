@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -15,7 +15,7 @@ import {
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { playClick } from '@/lib/soundEffects';
+import { playClick, playFail, playPass } from '@/lib/soundEffects';
 import type { QuizAttempt } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
 import { TactileButton } from './TactileButton';
@@ -35,6 +35,14 @@ export function QuizResults({
   const { palette, resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (attempt.passed) {
+      playPass();
+    } else {
+      playFail();
+    }
+  }, [attempt.passed]);
 
   const wrongCount = attempt.results.filter((r) => r.score < 1).length;
   const correctCount = attempt.results.filter((r) => r.isCorrect).length;
@@ -221,64 +229,78 @@ export function QuizResults({
               </View>
             </View>
 
-            {/* Numbered Tile Grid */}
+            {/* Numbered 5-Column Tile Grid */}
             <View style={styles.tileGrid}>
-              {attempt.results.map((r, i) => {
-                const isPartial = !r.isCorrect && r.score > 0;
-                const active = selectedIndex === i;
-                const bg = r.isCorrect
-                  ? palette.greenTint
-                  : isPartial
-                  ? palette.yellowTint
-                  : palette.redTint;
-                const border = active
-                  ? palette.blue
-                  : r.isCorrect
-                  ? '#58CC02'
-                  : isPartial
-                  ? '#FFC800'
-                  : '#FF4B4B';
-                const textColor = r.isCorrect
-                  ? palette.greenDark
-                  : isPartial
-                  ? palette.yellowDark
-                  : palette.redDark;
+              {Array.from(
+                { length: Math.ceil(attempt.results.length / 5) },
+                (_, rowIdx) => {
+                  const rowItems = attempt.results.slice(rowIdx * 5, rowIdx * 5 + 5);
+                  return (
+                    <View key={rowIdx} style={styles.tileRow}>
+                      {rowItems.map((r, colIdx) => {
+                        const i = rowIdx * 5 + colIdx;
+                        const isPartial = !r.isCorrect && r.score > 0;
+                        const active = selectedIndex === i;
+                        const bg = r.isCorrect
+                          ? palette.greenTint
+                          : isPartial
+                          ? palette.yellowTint
+                          : palette.redTint;
+                        const border = active
+                          ? palette.blue
+                          : r.isCorrect
+                          ? '#58CC02'
+                          : isPartial
+                          ? '#FFC800'
+                          : '#FF4B4B';
+                        const textColor = r.isCorrect
+                          ? palette.greenDark
+                          : isPartial
+                          ? palette.yellowDark
+                          : palette.redDark;
 
-                return (
-                  <Pressable
-                    key={`${r.questionId}-${i}`}
-                    onPress={() => {
-                      playClick();
-                      setSelectedIndex((prev) => (prev === i ? null : i));
-                    }}
-                    style={[
-                      styles.tileBtn,
-                      {
-                        backgroundColor: bg,
-                        borderColor: border,
-                        borderWidth: active ? 3 : 2,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={{
-                        color: textColor,
-                        fontFamily: FONTS.bodyExtraBold,
-                        fontSize: 12,
-                      }}
-                    >
-                      #{i + 1}
-                    </Text>
-                    {r.isCorrect ? (
-                      <CheckCircle2 size={11} color={textColor} strokeWidth={2.5} />
-                    ) : isPartial ? (
-                      <MinusCircle size={11} color={textColor} strokeWidth={2.5} />
-                    ) : (
-                      <XCircle size={11} color={textColor} strokeWidth={2.5} />
-                    )}
-                  </Pressable>
-                );
-              })}
+                        return (
+                          <Pressable
+                            key={`${r.questionId}-${i}`}
+                            onPress={() => {
+                              playClick();
+                              setSelectedIndex((prev) => (prev === i ? null : i));
+                            }}
+                            style={[
+                              styles.tileBtn,
+                              {
+                                backgroundColor: bg,
+                                borderColor: border,
+                                borderWidth: active ? 3 : 2,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                color: textColor,
+                                fontFamily: FONTS.bodyExtraBold,
+                                fontSize: 11,
+                              }}
+                            >
+                              #{i + 1}
+                            </Text>
+                            {r.isCorrect ? (
+                              <CheckCircle2 size={14} color={textColor} strokeWidth={2.5} />
+                            ) : isPartial ? (
+                              <MinusCircle size={14} color={textColor} strokeWidth={2.5} />
+                            ) : (
+                              <XCircle size={14} color={textColor} strokeWidth={2.5} />
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                      {Array.from({ length: 5 - rowItems.length }, (_, emptyIdx) => (
+                        <View key={`empty-${emptyIdx}`} style={{ flex: 1 }} />
+                      ))}
+                    </View>
+                  );
+                }
+              )}
             </View>
 
             {/* Selected Question Detail Card */}
@@ -493,19 +515,21 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 9, height: 9, borderRadius: 999 },
   tileGrid: {
+    gap: 8,
+  },
+  tileRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
   },
   tileBtn: {
-    minWidth: 52,
-    height: 44,
+    flex: 1,
+    height: 52,
     borderRadius: 12,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
+    gap: 3,
+    paddingHorizontal: 4,
   },
   detailCard: {
     borderWidth: 2,

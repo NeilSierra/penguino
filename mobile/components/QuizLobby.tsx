@@ -8,12 +8,14 @@ import {
   Text,
   TextInput,
   View,
+  type GestureResponderEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
+  Check,
   CheckSquare,
   Flame,
   Heart,
@@ -48,11 +50,10 @@ interface QuizLobbyProps {
   onOpenReview?: () => void;
 }
 
-const CONVERSION_OPTIONS: { id: FormatConversion; label: string }[] = [
-  { id: 'original', label: 'Keep Original' },
-  { id: 'all_mc', label: 'All Multiple Choice' },
-  { id: 'all_id', label: 'All Identification' },
-  { id: 'random_mix', label: 'Random Mix (MC / ID)' },
+const CONVERSION_OPTIONS: { id: 'original' | 'random_mix' | 'custom_mix'; label: string }[] = [
+  { id: 'original', label: 'Original' },
+  { id: 'random_mix', label: 'Random' },
+  { id: 'custom_mix', label: 'Mix' },
 ];
 
 export function QuizLobby({
@@ -66,6 +67,7 @@ export function QuizLobby({
   const isDark = resolvedTheme === 'dark';
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [sliderWidth, setSliderWidth] = useState(0);
   const [showLivesModal, setShowLivesModal] = useState(false);
   const [draftLives, setDraftLives] = useState(String(config.livesCount));
   const [showSkipModal, setShowSkipModal] = useState(false);
@@ -146,6 +148,27 @@ export function QuizLobby({
   ];
 
   const optionBg = isDark ? palette.polar : palette.snow;
+
+  const rawFormat = config.formatConversion as string;
+  const effectiveFormat =
+    rawFormat === 'all_mc' || rawFormat === 'all_id' ? 'custom_mix' : rawFormat;
+  const mixPercent =
+    rawFormat === 'all_mc'
+      ? 100
+      : rawFormat === 'all_id'
+      ? 0
+      : ((config as QuizConfig & { mcMixPercent?: number }).mcMixPercent ?? 50);
+
+  const updateMixFromTouch = (e: GestureResponderEvent) => {
+    if (sliderWidth <= 0) return;
+    const ratio = Math.max(0, Math.min(1, e.nativeEvent.locationX / sliderWidth));
+    const nextPct = Math.round(ratio * 100);
+    onChangeConfig({
+      ...config,
+      formatConversion: 'custom_mix' as FormatConversion,
+      mcMixPercent: nextPct,
+    } as QuizConfig);
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
@@ -416,7 +439,7 @@ export function QuizLobby({
         </View>
         )}
 
-        {/* Step 2. Question Types */}
+        {/* Step 2. Question Types & Format */}
         {step === 2 && (
         <View
           style={[
@@ -426,7 +449,7 @@ export function QuizLobby({
         >
           <View style={{ gap: 10 }}>
             <Text style={[styles.sectionTitle, { color: palette.eel, fontFamily: FONTS.display }]}>
-              2. Question Types
+              2. Question Types & Format
             </Text>
             <View style={{ gap: 8 }}>
               {(
@@ -503,20 +526,7 @@ export function QuizLobby({
               })}
             </View>
           </View>
-        </View>
-        )}
 
-        {/* Step 3. Format Conversion & Quiz Options */}
-        {step === 3 && (
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.snow, borderColor: palette.swan },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: palette.eel, fontFamily: FONTS.display }]}>
-            3. Format Conversion & Options
-          </Text>
           <View style={{ gap: 8 }}>
             <Text
               style={{
@@ -529,19 +539,25 @@ export function QuizLobby({
             >
               Format Conversion (MC ↔ Identification)
             </Text>
-            <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
               {CONVERSION_OPTIONS.map((opt) => {
-                const active = config.formatConversion === opt.id;
+                const active = effectiveFormat === opt.id;
                 return (
                   <Pressable
                     key={opt.id}
                     onPress={() => {
                       playClick();
-                      onChangeConfig({ ...config, formatConversion: opt.id });
+                      onChangeConfig({
+                        ...config,
+                        formatConversion: opt.id as FormatConversion,
+                        ...(opt.id === 'custom_mix' ? { mcMixPercent: mixPercent } : {}),
+                      } as QuizConfig);
                     }}
                     style={[
                       styles.convBtn,
                       {
+                        flex: 1,
+                        alignItems: 'center',
                         backgroundColor: active ? palette.blueTint : optionBg,
                         borderColor: active
                           ? isDark
@@ -559,7 +575,7 @@ export function QuizLobby({
                             : '#1899D6'
                           : palette.eel,
                         fontFamily: FONTS.bodyBold,
-                        fontSize: 14,
+                        fontSize: 13,
                       }}
                     >
                       {opt.label}
@@ -568,7 +584,153 @@ export function QuizLobby({
                 );
               })}
             </View>
+
+            {effectiveFormat === 'custom_mix' && (
+              <View
+                style={{
+                  borderWidth: 2,
+                  borderColor: palette.swan,
+                  backgroundColor: optionBg,
+                  borderRadius: 12,
+                  padding: 12,
+                  gap: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text
+                    style={{
+                      color: isDark ? '#84D8FF' : '#1899D6',
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 12,
+                    }}
+                  >
+                    MC: {mixPercent}%
+                  </Text>
+                  <Text
+                    style={{
+                      color: palette.wolf,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 12,
+                    }}
+                  >
+                    ID: {100 - mixPercent}%
+                  </Text>
+                </View>
+                <View
+                  onLayout={(e) => setSliderWidth(e.nativeEvent.layout.width)}
+                  onStartShouldSetResponder={() => true}
+                  onMoveShouldSetResponder={() => true}
+                  onResponderGrant={updateMixFromTouch}
+                  onResponderMove={updateMixFromTouch}
+                  style={{
+                    height: 32,
+                    justifyContent: 'center',
+                  }}
+                >
+                  <View
+                    style={{
+                      height: 8,
+                      borderRadius: 999,
+                      backgroundColor: isDark ? '#2B3F49' : '#E5E5E5',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${mixPercent}%`,
+                        height: '100%',
+                        backgroundColor: '#1CB0F6',
+                        borderRadius: 999,
+                      }}
+                    />
+                  </View>
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      left: `${mixPercent}%`,
+                      marginLeft: -11,
+                      width: 22,
+                      height: 22,
+                      borderRadius: 999,
+                      backgroundColor: '#1CB0F6',
+                      borderWidth: 3,
+                      borderColor: '#FFFFFF',
+                    }}
+                  />
+                </View>
+              </View>
+            )}
           </View>
+
+          <Pressable
+            onPress={() => {
+              playClick();
+              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
+            }}
+            style={[
+              styles.toggleRow,
+              { backgroundColor: optionBg, borderColor: palette.swan },
+            ]}
+          >
+            <View style={styles.toggleLeft}>
+              <ArrowLeftRight size={20} color={palette.brandPrimary} strokeWidth={2.3} />
+              <Text
+                style={{
+                  color: palette.eel,
+                  fontFamily: FONTS.bodyBold,
+                  fontSize: 14,
+                  flex: 1,
+                }}
+              >
+                Use Modified True/False as True/False
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.pillSwitch,
+                {
+                  backgroundColor: config.convertMtfToTf
+                    ? isDark
+                      ? '#36821B'
+                      : '#58CC02'
+                    : isDark
+                    ? '#2B3F49'
+                    : '#E5E5E5',
+                  borderColor: config.convertMtfToTf
+                    ? isDark
+                      ? '#255C12'
+                      : '#58A700'
+                    : isDark
+                    ? '#3A515E'
+                    : '#D4D4D4',
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.pillThumb,
+                  {
+                    transform: [{ translateX: config.convertMtfToTf ? 20 : 2 }],
+                  },
+                ]}
+              />
+            </View>
+          </Pressable>
+        </View>
+        )}
+
+        {/* Step 3. Quiz Options */}
+        {step === 3 && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.snow, borderColor: palette.swan },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: palette.eel, fontFamily: FONTS.display }]}>
+            3. Quiz Options
+          </Text>
 
           <View style={{ gap: 10 }}>
             <Text
@@ -597,11 +759,6 @@ export function QuizLobby({
                 key: 'shuffleChoices' as const,
                 label: 'Shuffle Multiple Choice Options',
                 icon: Flame,
-              },
-              {
-                key: 'convertMtfToTf' as const,
-                label: 'Use Modified True/False as True/False',
-                icon: ArrowLeftRight,
               },
             ].map((toggle) => {
               const Icon = toggle.icon;
@@ -990,12 +1147,14 @@ export function QuizLobby({
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TactileButton
                 label="Cancel"
+                icon={<X size={16} color={palette.eel} strokeWidth={2.5} />}
                 onPress={() => setShowLivesModal(false)}
                 style={{ flex: 1 }}
               />
               <TactileButton
                 label="Apply"
                 variant="green"
+                icon={<Check size={16} color="#FFFFFF" strokeWidth={2.5} />}
                 onPress={() => {
                   const parsed = parseInt(draftLives, 10);
                   if (!Number.isNaN(parsed) && parsed >= 1) {
@@ -1060,12 +1219,14 @@ export function QuizLobby({
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TactileButton
                 label="Cancel"
+                icon={<X size={16} color={palette.eel} strokeWidth={2.5} />}
                 onPress={() => setShowSkipModal(false)}
                 style={{ flex: 1 }}
               />
               <TactileButton
                 label="Apply"
                 variant="green"
+                icon={<Check size={16} color="#FFFFFF" strokeWidth={2.5} />}
                 onPress={() => {
                   const parsed = parseInt(draftSkips, 10);
                   if (!Number.isNaN(parsed) && parsed >= 1) {
@@ -1133,12 +1294,14 @@ export function QuizLobby({
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TactileButton
                 label="Cancel"
+                icon={<X size={16} color={palette.eel} strokeWidth={2.5} />}
                 onPress={() => setShowLimitModal(false)}
                 style={{ flex: 1 }}
               />
               <TactileButton
                 label="Apply"
                 variant="green"
+                icon={<Check size={16} color="#FFFFFF" strokeWidth={2.5} />}
                 onPress={() => {
                   const parsed = parseInt(draftLimit, 10);
                   if (!Number.isNaN(parsed) && parsed >= 1) {

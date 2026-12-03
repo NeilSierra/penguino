@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
+  Check,
   CheckSquare,
   Flame,
   Heart,
@@ -65,11 +66,10 @@ const MODE_OPTIONS: {
   },
 ];
 
-const CONVERSION_OPTIONS: { id: FormatConversion; label: string }[] = [
-  { id: 'original', label: 'Keep Original' },
-  { id: 'all_mc', label: 'All Multiple Choice' },
-  { id: 'all_id', label: 'All Identification' },
-  { id: 'random_mix', label: 'Random Mix (MC / ID)' },
+const CONVERSION_OPTIONS: { id: 'original' | 'random_mix' | 'custom_mix'; label: string }[] = [
+  { id: 'original', label: 'Original' },
+  { id: 'random_mix', label: 'Random' },
+  { id: 'custom_mix', label: 'Mix' },
 ];
 
 export function QuizLobby({
@@ -127,6 +127,16 @@ export function QuizLobby({
       : [...config.includedTypes, t];
     onChangeConfig({ ...config, includedTypes: nextTypes });
   };
+
+  const rawFormat = config.formatConversion as string;
+  const effectiveFormat =
+    rawFormat === 'all_mc' || rawFormat === 'all_id' ? 'custom_mix' : rawFormat;
+  const mixPercent =
+    rawFormat === 'all_mc'
+      ? 100
+      : rawFormat === 'all_id'
+      ? 0
+      : ((config as QuizConfig & { mcMixPercent?: number }).mcMixPercent ?? 50);
 
   return (
     <div className="mx-auto max-w-[680px] px-4 py-6 pb-28 sm:py-10 sm:pb-32">
@@ -270,12 +280,12 @@ export function QuizLobby({
         </section>
         )}
 
-        {/* Step 2. Question Types */}
+        {/* Step 2. Question Types & Format */}
         {step === 2 && (
         <section className="tactile-card space-y-5 p-4 sm:p-5">
           <div>
             <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              2. Question Types
+              2. Question Types & Format
             </h2>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {(
@@ -313,31 +323,28 @@ export function QuizLobby({
             </div>
           </div>
 
-        </section>
-        )}
-
-        {/* Step 3. Format Conversion & Quiz Options */}
-        {step === 3 && (
-        <section className="tactile-card space-y-5 p-4 sm:p-5">
           <div>
-            <h2 className="mb-2 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              3. Format Conversion & Options
-            </h2>
             <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
               Format Conversion (MC ↔ Identification)
             </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-3 gap-2">
               {CONVERSION_OPTIONS.map((opt) => {
-                const active = config.formatConversion === opt.id;
+                const active = effectiveFormat === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => {
                       playClick();
-                      onChangeConfig({ ...config, formatConversion: opt.id });
+                      onChangeConfig({
+                        ...config,
+                        formatConversion: opt.id as FormatConversion,
+                        ...(opt.id === 'custom_mix'
+                          ? { mcMixPercent: mixPercent }
+                          : {}),
+                      } as QuizConfig);
                     }}
-                    className={`min-w-0 break-words rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-colors ${
+                    className={`min-w-0 rounded-xl border-2 px-3 py-2.5 text-center text-sm font-bold transition-colors ${
                       active
                         ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
                         : 'border-[#E5E5E5] bg-white text-[#4B4B4B] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:hover:bg-[#243740]'
@@ -348,7 +355,81 @@ export function QuizLobby({
                 );
               })}
             </div>
+
+            {effectiveFormat === 'custom_mix' && (
+              <div className="mt-3 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs font-extrabold">
+                  <span className="text-[#1899D6] dark:text-[#84D8FF]">
+                    MC: {mixPercent}%
+                  </span>
+                  <span className="text-[#777777] dark:text-[#9BB0BC]">
+                    ID: {100 - mixPercent}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  aria-label="Multiple Choice vs Identification mix percentage"
+                  value={mixPercent}
+                  onChange={(e) => {
+                    onChangeConfig({
+                      ...config,
+                      formatConversion: 'custom_mix' as FormatConversion,
+                      mcMixPercent: Number(e.target.value),
+                    } as QuizConfig);
+                  }}
+                  className="h-2 w-full cursor-pointer accent-[#1CB0F6]"
+                />
+              </div>
+            )}
           </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(config.convertMtfToTf)}
+            onClick={() => {
+              playClick();
+              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <ArrowLeftRight
+                className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
+                strokeWidth={2.3}
+              />
+              <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                Use Modified True/False as True/False
+              </span>
+            </div>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
+                config.convertMtfToTf
+                  ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
+                  : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                  config.convertMtfToTf ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
+
+        </section>
+        )}
+
+        {/* Step 3. Quiz Options */}
+        {step === 3 && (
+        <section className="tactile-card space-y-5 p-4 sm:p-5">
+          <h2 className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+            3. Quiz Options
+          </h2>
 
           <div className="space-y-2.5">
             <p className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
@@ -369,11 +450,6 @@ export function QuizLobby({
                 key: 'shuffleChoices' as const,
                 label: 'Shuffle Multiple Choice Options',
                 icon: Flame,
-              },
-              {
-                key: 'convertMtfToTf' as const,
-                label: 'Use Modified True/False as True/False',
-                icon: ArrowLeftRight,
               },
             ].map((toggle) => {
               const Icon = toggle.icon;
@@ -635,9 +711,10 @@ export function QuizLobby({
               <button
                 type="button"
                 onClick={() => setShowLivesModal(false)}
-                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
               >
-                Cancel
+                <X className="h-4 w-4" strokeWidth={2.5} />
+                <span>Cancel</span>
               </button>
               <button
                 type="button"
@@ -648,9 +725,10 @@ export function QuizLobby({
                     setShowLivesModal(false);
                   }
                 }}
-                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+                className="tactile-btn flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
               >
-                Apply
+                <Check className="h-4 w-4" strokeWidth={2.5} />
+                <span>Apply</span>
               </button>
             </div>
           </div>
@@ -713,9 +791,10 @@ export function QuizLobby({
               <button
                 type="button"
                 onClick={() => setShowSkipModal(false)}
-                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
               >
-                Cancel
+                <X className="h-4 w-4" strokeWidth={2.5} />
+                <span>Cancel</span>
               </button>
               <button
                 type="button"
@@ -726,9 +805,10 @@ export function QuizLobby({
                     setShowSkipModal(false);
                   }
                 }}
-                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+                className="tactile-btn flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
               >
-                Apply
+                <Check className="h-4 w-4" strokeWidth={2.5} />
+                <span>Apply</span>
               </button>
             </div>
           </div>
@@ -794,9 +874,10 @@ export function QuizLobby({
               <button
                 type="button"
                 onClick={() => setShowLimitModal(false)}
-                className="flex-1 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#E5E5E5] py-2.5 text-xs font-extrabold uppercase text-[#777777] dark:border-[#2B3F49] dark:text-[#9BB0BC]"
               >
-                Cancel
+                <X className="h-4 w-4" strokeWidth={2.5} />
+                <span>Cancel</span>
               </button>
               <button
                 type="button"
@@ -810,9 +891,10 @@ export function QuizLobby({
                     setShowLimitModal(false);
                   }
                 }}
-                className="tactile-btn flex-1 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
+                className="tactile-btn flex flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-[#58A700] bg-[#58CC02] py-2.5 text-xs font-extrabold uppercase text-white shadow-[0_3px_0_#58A700]"
               >
-                Apply
+                <Check className="h-4 w-4" strokeWidth={2.5} />
+                <span>Apply</span>
               </button>
             </div>
           </div>

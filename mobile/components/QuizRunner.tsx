@@ -10,8 +10,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  ArrowRight,
+  Check,
   CheckCircle2,
   Flame,
   Heart,
@@ -27,7 +29,14 @@ import {
   gradeModifiedTrueFalse,
   gradeMultipleChoice,
 } from '@/lib/shared/grading';
-import { playClick, playComplete, playCorrect, playWrong } from '@/lib/soundEffects';
+import {
+  playClick,
+  playComplete,
+  playCorrect,
+  playLifeLost,
+  playStreak,
+  playWrong,
+} from '@/lib/soundEffects';
 import type {
   QuestionResult,
   QuizAttempt,
@@ -60,6 +69,7 @@ export function QuizRunner({
   onComplete,
 }: QuizRunnerProps) {
   const { palette, resolvedTheme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [queue, setQueue] = useState<TransformedQuestion[]>(questions);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mcAnswer, setMcAnswer] = useState('');
@@ -137,8 +147,36 @@ export function QuizRunner({
   const canUseHint = (() => {
     if (feedback || gameOver) return false;
     if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!disabledChoices.includes(wrongChoice)) {
+        return true;
+      }
+      if (isFalseAnswer) {
+        const replacement = parts[1] ?? '';
+        const totalRevealable = replacement.replace(/\s+/g, '').length;
+        return revealedChars < totalRevealable;
+      }
       return false;
     }
+    if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!disabledChoices.includes(wrongChoice)) {
+        setDisabledChoices((prev) => [...prev, wrongChoice]);
+        if (mtfChoice.toLowerCase() === wrongChoice.toLowerCase()) {
+          setMtfChoice('');
+        }
+        return;
+      }
+      if (isFalseAnswer && (parts[1] ?? '')) {
+        setRevealedChars((c) => c + 1);
+      }
+      return;
+    }
+
     if (currentQ.effectiveType === 'true_false') {
       const rawChoice = (getAnswerItems(currentQ)[0] ?? '').toLowerCase();
       const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
@@ -167,10 +205,15 @@ export function QuizRunner({
     if (
       revealedChars <= 0 ||
       currentQ.effectiveType === 'multiple_choice' ||
-      currentQ.effectiveType === 'true_false' ||
-      currentQ.effectiveType === 'modified_true_false'
+      currentQ.effectiveType === 'true_false'
     ) {
       return null;
+    }
+    if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      if ((parts[0] ?? '').toLowerCase() !== 'false') return null;
+      const replacement = parts[1] ?? '';
+      return replacement ? `Hint: ${maskWithRevealed(replacement, revealedChars)}` : null;
     }
     if (currentQ.effectiveType === 'identification') {
       const primary = getAnswerItems(currentQ)[0] ?? '';
@@ -192,6 +235,23 @@ export function QuizRunner({
   const handleHint = () => {
     if (!canUseHint) return;
     playClick();
+
+    if (currentQ.effectiveType === 'modified_true_false') {
+      const parts = currentQ.original.answer.split('|').map((s) => s.trim());
+      const isFalseAnswer = (parts[0] ?? '').toLowerCase() === 'false';
+      const wrongChoice = isFalseAnswer ? 'True' : 'False';
+      if (!disabledChoices.includes(wrongChoice)) {
+        setDisabledChoices((prev) => [...prev, wrongChoice]);
+        if (mtfChoice.toLowerCase() === wrongChoice.toLowerCase()) {
+          setMtfChoice('');
+        }
+        return;
+      }
+      if (isFalseAnswer && (parts[1] ?? '')) {
+        setRevealedChars((c) => c + 1);
+      }
+      return;
+    }
 
     if (currentQ.effectiveType === 'true_false') {
       const rawChoice = (getAnswerItems(currentQ)[0] ?? '').toLowerCase();
@@ -309,8 +369,16 @@ export function QuizRunner({
       return;
     }
 
-    if (graded.isCorrect || graded.score > 0) playCorrect();
-    else playWrong();
+    if (graded.isCorrect) {
+      if (nextStreak >= 3) playStreak();
+      else playCorrect();
+    } else if (graded.score > 0) {
+      playCorrect();
+    } else if (config.checkingMode === 'gamified') {
+      playLifeLost();
+    } else {
+      playWrong();
+    }
 
     if (config.checkingMode === 'gamified' && !graded.isCorrect) {
       const nextLives = Math.max(0, lives - 1);
@@ -441,7 +509,10 @@ export function QuizRunner({
   const feedbackSuccess = Boolean(feedback && (feedback.isCorrect || isPartial));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: palette.snow }}>
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={{ flex: 1, backgroundColor: palette.snow }}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -596,6 +667,7 @@ export function QuizRunner({
               strictMode={config.strictMode}
               correctAnswer={currentQ.original.answer}
               showFeedback={Boolean(feedback)}
+              disabledChoices={disabledChoices}
             />
           )}
 
@@ -630,25 +702,25 @@ export function QuizRunner({
           )}
         </ScrollView>
 
-        {/* Bottom Action / Floating Feedback Banner */}
+        {/* Bottom Action / Connected Feedback Sheet */}
         {feedback ? (
-          <View style={styles.floatingWrap}>
-            <View
-              style={[
-                styles.feedbackCard,
-                {
-                  backgroundColor:
-                    resolvedTheme === 'dark'
-                      ? feedbackSuccess
-                        ? '#1E3B16'
-                        : '#3F1C1F'
-                      : feedbackSuccess
-                      ? '#D7FFB8'
-                      : '#FFDFE0',
-                  borderColor: feedbackSuccess ? '#58CC02' : '#FF4B4B',
-                },
-              ]}
-            >
+          <View
+            style={[
+              styles.feedbackSheet,
+              {
+                backgroundColor:
+                  resolvedTheme === 'dark'
+                    ? feedbackSuccess
+                      ? '#1E3B16'
+                      : '#3F1C1F'
+                    : feedbackSuccess
+                    ? '#D7FFB8'
+                    : '#FFDFE0',
+                borderColor: feedbackSuccess ? '#58CC02' : '#FF4B4B',
+                paddingBottom: Math.max(16, insets.bottom),
+              },
+            ]}
+          >
               <View style={styles.feedbackTitleRow}>
                 <Image
                   source={
@@ -733,16 +805,20 @@ export function QuizRunner({
                 label={currentIndex + 1 < questions.length ? 'Continue' : 'See Results'}
                 variant={feedbackSuccess ? 'green' : 'danger'}
                 onPress={handleContinue}
+                rightIcon={<ArrowRight size={16} color="#FFFFFF" strokeWidth={2.75} />}
                 style={{ borderRadius: 16, minHeight: 48 }}
                 textStyle={{ fontSize: 14, letterSpacing: 0.7 }}
               />
-            </View>
           </View>
         ) : (
           <View
             style={[
               styles.actionDock,
-              { backgroundColor: palette.snow, borderTopColor: palette.swan },
+              {
+                backgroundColor: palette.snow,
+                borderTopColor: palette.swan,
+                paddingBottom: Math.max(14, insets.bottom),
+              },
             ]}
           >
             <TactileButton
@@ -800,6 +876,7 @@ export function QuizRunner({
               variant="green"
               disabled={!canSubmit}
               onPress={handleSubmit}
+              icon={<Check size={16} color="#FFFFFF" strokeWidth={2.75} />}
               style={{ flex: 1, borderRadius: 16, minHeight: 48 }}
               textStyle={{ fontSize: 14, letterSpacing: 0.7 }}
             />
@@ -936,16 +1013,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     padding: 14,
   },
-  floatingWrap: {
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    paddingTop: 4,
-  },
-  feedbackCard: {
-    borderWidth: 2,
-    borderBottomWidth: 5,
-    borderRadius: 20,
-    padding: 16,
+  feedbackSheet: {
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     gap: 10,
   },
   feedbackTitleRow: {

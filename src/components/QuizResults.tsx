@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Flame,
   Home,
+  MinusCircle,
   RotateCcw,
   Trophy,
   X,
@@ -192,7 +193,7 @@ export function QuizResults({
                 }}
                 aria-label={`View question ${idx + 1}`}
                 aria-pressed={isSelected}
-                className={`tactile-btn flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all ${
+                className={`tactile-btn flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-extrabold transition-all ${
                   res.isCorrect
                     ? 'border-[#58CC02] bg-[#D7FFB8]/50 text-[#58A700] shadow-[0_3px_0_#58CC02] dark:border-[#36821B] dark:bg-[#1A2F12]/80 dark:text-[#89E219] dark:shadow-[0_3px_0_#255C12]'
                     : isPartial
@@ -207,6 +208,8 @@ export function QuizResults({
                 <span className="text-[11px] leading-none">#{idx + 1}</span>
                 {res.isCorrect ? (
                   <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                ) : isPartial ? (
+                  <MinusCircle className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                 ) : (
                   <XCircle className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                 )}
