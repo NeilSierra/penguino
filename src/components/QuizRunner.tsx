@@ -392,9 +392,11 @@ export function QuizRunner({
       return !eliminatedChoices.includes(wrongChoice);
     }
     if (currentQ.effectiveType === 'multiple_choice') {
-      const correctChoice = getAnswerItems(currentQ)[0] ?? '';
+      const correctAliases = new Set(
+        getAnswerItems(currentQ).map((s) => s.toLowerCase())
+      );
       return currentQ.choices.some(
-        (c) => c !== correctChoice && !eliminatedChoices.includes(c)
+        (c) => !correctAliases.has(c.trim().toLowerCase()) && !eliminatedChoices.includes(c)
       );
     }
     const items =
@@ -425,9 +427,11 @@ export function QuizRunner({
     }
 
     if (currentQ.effectiveType === 'multiple_choice') {
-      const correctChoice = getAnswerItems(currentQ)[0] ?? '';
+      const correctAliases = new Set(
+        getAnswerItems(currentQ).map((s) => s.toLowerCase())
+      );
       const remainingWrong = currentQ.choices.filter(
-        (c) => c !== correctChoice && !eliminatedChoices.includes(c)
+        (c) => !correctAliases.has(c.trim().toLowerCase()) && !eliminatedChoices.includes(c)
       );
       if (remainingWrong.length === 0) return;
       const toRemove =

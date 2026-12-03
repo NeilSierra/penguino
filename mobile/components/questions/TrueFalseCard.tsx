@@ -12,6 +12,7 @@ interface TrueFalseCardProps {
   disabled: boolean;
   correctAnswer?: string;
   showFeedback: boolean;
+  disabledChoices?: string[];
 }
 
 const OPTIONS: Array<{ value: 'True' | 'False'; shortcut: string }> = [
@@ -26,6 +27,7 @@ export function TrueFalseCard({
   disabled,
   correctAnswer,
   showFeedback,
+  disabledChoices = [],
 }: TrueFalseCardProps) {
   const { palette, resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
@@ -45,6 +47,7 @@ export function TrueFalseCard({
 
       <View style={{ gap: 12 }}>
         {OPTIONS.map(({ value, shortcut }) => {
+          const isHintDisabled = disabledChoices.includes(value);
           const isSelected = selected.trim().toLowerCase() === value.toLowerCase();
           const isCorrect =
             showFeedback &&
@@ -81,7 +84,7 @@ export function TrueFalseCard({
           return (
             <Pressable
               key={value}
-              disabled={disabled}
+              disabled={disabled || isHintDisabled}
               onPress={() => {
                 playClick();
                 onSelect(value);
@@ -91,8 +94,9 @@ export function TrueFalseCard({
                 {
                   backgroundColor: bg,
                   borderColor: border,
-                  borderBottomWidth: pressed && !disabled ? 2 : 3,
-                  transform: [{ translateY: pressed && !disabled ? 1 : 0 }],
+                  borderBottomWidth: pressed && !disabled && !isHintDisabled ? 2 : 3,
+                  transform: [{ translateY: pressed && !disabled && !isHintDisabled ? 1 : 0 }],
+                  opacity: isHintDisabled && !showFeedback ? 0.5 : 1,
                 },
               ]}
             >

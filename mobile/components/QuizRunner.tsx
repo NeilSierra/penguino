@@ -111,66 +111,109 @@ export function QuizRunner({
       ? Boolean(idAnswer.trim())
       : enumAnswers.some((v) => v.trim());
 
-  const hintUsed =
-    disabledChoices.length > 0 || revealedChars > 0 || revealedEnumCount > 0;
+  const getAnswerItems = (q: TransformedQuestion): string[] =>
+    q.original.answer
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const maskWithRevealed = (text: string, revealCount: number): string => {
+    let remaining = revealCount;
+    return text
+      .split('')
+      .map((ch) => {
+        if (ch === ' ') return ' ';
+        if (remaining > 0) {
+          remaining -= 1;
+          return ch;
+        }
+        return '_';
+      })
+      .join('');
+  };
+
+  const hintUsed = disabledChoices.length > 0 || revealedChars > 0;
 
   const canUseHint = (() => {
-    if (feedback) return false;
-    if (
-      currentQ.effectiveType === 'true_false' ||
-      currentQ.effectiveType === 'modified_true_false'
-    ) {
+    if (feedback || gameOver) return false;
+    if (currentQ.effectiveType === 'modified_true_false') {
       return false;
     }
+    if (currentQ.effectiveType === 'true_false') {
+      const rawChoice = (getAnswerItems(currentQ)[0] ?? '').toLowerCase();
+      const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
+      return !disabledChoices.includes(wrongChoice);
+    }
     if (currentQ.effectiveType === 'multiple_choice') {
-      const correctNorm = currentQ.original.answer.trim().toLowerCase();
+      const correctAliases = new Set(
+        getAnswerItems(currentQ).map((s) => s.toLowerCase())
+      );
       return currentQ.choices.some(
-        (c) => c.trim().toLowerCase() !== correctNorm && !disabledChoices.includes(c)
+        (c) => !correctAliases.has(c.trim().toLowerCase()) && !disabledChoices.includes(c)
       );
     }
-    const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
-    return revealedChars < primary.length;
+    const items =
+      currentQ.effectiveType === 'enumeration'
+        ? getAnswerItems(currentQ)
+        : [getAnswerItems(currentQ)[0] ?? ''];
+    const totalRevealable = items.reduce(
+      (sum, item) => sum + item.replace(/\s+/g, '').length,
+      0
+    );
+    return revealedChars < totalRevealable;
   })();
 
   const hintBannerText = (() => {
-    if (revealedChars <= 0) return null;
+    if (
+      revealedChars <= 0 ||
+      currentQ.effectiveType === 'multiple_choice' ||
+      currentQ.effectiveType === 'true_false' ||
+      currentQ.effectiveType === 'modified_true_false'
+    ) {
+      return null;
+    }
     if (currentQ.effectiveType === 'identification') {
-      const primary = currentQ.original.answer.split('|')[0]?.trim() ?? '';
-      const masked = primary
-        .split('')
-        .map((ch, idx) => (idx < revealedChars ? ch : ch === ' ' ? ' ' : '_'))
-        .join('');
-      return `Hint: ${masked}`;
+      const primary = getAnswerItems(currentQ)[0] ?? '';
+      return `Hint: ${maskWithRevealed(primary, revealedChars)}`;
     }
-    if (currentQ.effectiveType === 'enumeration') {
-      const expectedItems = currentQ.original.answer
-        .split('|')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const masked = expectedItems
-        .map((item) =>
-          item
-            .split('')
-            .map((ch, idx) => (idx < revealedChars ? ch : ch === ' ' ? ' ' : '_'))
-            .join('')
-        )
-        .join(' · ');
-      return `Hint: ${masked}`;
-    }
-    return null;
+    const items = getAnswerItems(currentQ);
+    let budget = revealedChars;
+    const masked = items
+      .map((item, idx) => {
+        const len = item.replace(/\s+/g, '').length;
+        const used = Math.min(budget, len);
+        budget = Math.max(0, budget - len);
+        return `${idx + 1}. ${maskWithRevealed(item, used)}`;
+      })
+      .join(' · ');
+    return `Hint: ${masked}`;
   })();
 
   const handleHint = () => {
     if (!canUseHint) return;
     playClick();
 
+    if (currentQ.effectiveType === 'true_false') {
+      const rawChoice = (getAnswerItems(currentQ)[0] ?? '').toLowerCase();
+      const wrongChoice = rawChoice === 'false' ? 'True' : 'False';
+      setDisabledChoices((prev) =>
+        prev.includes(wrongChoice) ? prev : [...prev, wrongChoice]
+      );
+      if (mcAnswer.toLowerCase() === wrongChoice.toLowerCase()) {
+        setMcAnswer('');
+      }
+      return;
+    }
+
     if (currentQ.effectiveType === 'multiple_choice') {
-      const correctNorm = currentQ.original.answer.trim().toLowerCase();
+      const correctAliases = new Set(
+        getAnswerItems(currentQ).map((s) => s.toLowerCase())
+      );
       const remainingWrong = currentQ.choices.filter(
-        (c) => c.trim().toLowerCase() !== correctNorm && !disabledChoices.includes(c)
+        (c) => !correctAliases.has(c.trim().toLowerCase()) && !disabledChoices.includes(c)
       );
       if (remainingWrong.length > 0) {
-        const pick = remainingWrong[0];
+        const pick = remainingWrong[Math.floor(Math.random() * remainingWrong.length)];
         setDisabledChoices((prev) => [...prev, pick]);
         if (mcAnswer === pick) setMcAnswer('');
       }
@@ -537,6 +580,7 @@ export function QuizRunner({
               disabled={Boolean(feedback)}
               correctAnswer={currentQ.original.answer.split('|')[0].trim()}
               showFeedback={Boolean(feedback)}
+              disabledChoices={disabledChoices}
             />
           )}
 

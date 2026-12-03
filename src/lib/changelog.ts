@@ -10,6 +10,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.4.1',
+    date: '2026-12-03',
+    summary:
+      'Fixed Quiz Runner Hint behavior across True / False, Multiple Choice (pipe aliases), and Enumeration.',
+    fixed: [
+      'Enabled Hint for True / False on Mobile to eliminate and disable the incorrect option.',
+      'Fixed Multiple Choice Hint on Mobile (and hardened Web) so answers with pipe (|) aliases never eliminate the correct choice.',
+      'Aligned Mobile Enumeration and Identification Hints to reveal letters progressively across all items.',
+    ],
+  },
+  {
     version: 'v1.4.0',
     date: '2026-12-02',
     summary:
