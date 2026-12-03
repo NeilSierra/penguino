@@ -21,6 +21,7 @@
   /* Neutrals */
   --duo-snow: #ffffff;
   --duo-polar: #f7f7f7;
+  --duo-canvas: #f7f7f7;
   --duo-swan: #e5e5e5;
   --duo-hare: #afafaf;
   --duo-wolf: #777777;
@@ -63,6 +64,7 @@
 .dark {
   --duo-snow: #131f24;
   --duo-polar: #1c2c33;
+  --duo-canvas: #0d171c;
   --duo-swan: #2b3f49;
   --duo-hare: #637985;
   --duo-wolf: #9bb0bc;
@@ -108,7 +110,7 @@ html {
 }
 
 body {
-  background-color: var(--duo-snow);
+  background-color: var(--duo-canvas);
   color: var(--duo-eel);
   font-family: var(--font-body), 'Nunito', sans-serif;
   -webkit-font-smoothing: antialiased;

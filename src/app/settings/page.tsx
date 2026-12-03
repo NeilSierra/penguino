@@ -17,6 +17,7 @@ import { AppShell } from '@/components/AppShell';
 import { AccountModal } from '@/components/AccountModal';
 import { useAuth } from '@/components/AuthContext';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
+import { SectionHeader } from '@/components/SectionHeader';
 import { useSound } from '@/components/SoundContext';
 import { useTheme } from '@/components/ThemeContext';
 import { useUiSize, type UiSize } from '@/components/UiSizeContext';
@@ -47,7 +48,7 @@ const AUTO_SAVE_OPTIONS: { value: AutoSaveMode; label: string; desc: string }[] 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { uiSize, setUiSize } = useUiSize();
-  const { muted, toggleMute } = useSound();
+  const { muted, toggleMute, volume, setVolume } = useSound();
   const { user, username, syncing } = useAuth();
 
   const [autoSaveMode, setAutoSaveState] = useState<AutoSaveMode>('always');
@@ -73,7 +74,7 @@ export default function SettingsPage() {
 
   return (
     <AppShell stats={stats} recentAttempts={attempts}>
-      <div className="space-y-6">
+      <div className="space-y-7">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#E07B00] dark:text-[#FF9428] sm:text-3xl">
             Settings
@@ -256,14 +257,12 @@ export default function SettingsPage() {
 
         {/* SFX */}
         <section className="tactile-card space-y-4 p-5 sm:p-6">
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#3F5783] dark:text-[#84D8FF]">
-              Sound Effects (SFX)
-            </h2>
-            <p className="text-xs font-semibold text-[#777777] dark:text-[#9BB0BC]">
-              Toggle synthesized chimes for clicks, correct answers, and streaks.
-            </p>
-          </div>
+          <SectionHeader
+            icon={<Volume2 className="h-4 w-4" strokeWidth={2.5} />}
+            iconBgClassName="bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]"
+            title="Sound Effects (SFX)"
+            subtitle="Toggle synthesized chimes and adjust playback volume."
+          />
 
           <div className="grid grid-cols-1 gap-2.5 sm:flex sm:items-center sm:gap-3">
             <button
@@ -291,12 +290,42 @@ export default function SettingsPage() {
 
             <button
               type="button"
-              disabled={muted}
+              disabled={muted || volume === 0}
               onClick={() => playCorrect()}
               className="tactile-btn rounded-xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.04em] text-[#3F5783] shadow-[0_3px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#84D8FF] dark:shadow-[0_3px_0_#2B3F49] dark:hover:bg-[#243740]"
             >
               Test Sound
             </button>
+          </div>
+
+          <div className="space-y-2 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="sound-volume-slider"
+                className="text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]"
+              >
+                Sound Volume
+              </label>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-extrabold text-[#1899D6] dark:bg-[#131F24] dark:text-[#84D8FF]">
+                {muted ? '0% (Muted)' : `${volume}%`}
+              </span>
+            </div>
+            <input
+              id="sound-volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              onPointerUp={() => {
+                if (!muted) playClick();
+              }}
+              onKeyUp={() => {
+                if (!muted) playClick();
+              }}
+              className="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-[#E5E5E5] accent-[#58CC02] dark:bg-[#2B3F49]"
+            />
           </div>
         </section>
 

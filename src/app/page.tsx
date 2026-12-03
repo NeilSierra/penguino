@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowRight, Download, Flame, Sparkles, Trophy, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, Flame, PlusCircle, Trophy, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { DeckCard } from '@/components/DeckCard';
+import { EngagementPromptModal } from '@/components/EngagementPromptModal';
 import { LoveAndFeedbackSection } from '@/components/LoveAndFeedbackSection';
+import { SectionHeader } from '@/components/SectionHeader';
 
 const CsvImporter = dynamic(
   () => import('@/components/CsvImporter').then((m) => m.CsvImporter),
@@ -53,9 +55,9 @@ export default function HomePage() {
       recentAttempts={attempts}
       onOpenImporter={() => setShowImporter(true)}
     >
-      <div className="space-y-8">
+      <div className="space-y-7">
         {/* Welcome Hero Banner */}
-        <section className="tactile-card flex flex-col gap-5 bg-[#E8EDF5]/45 p-5 dark:bg-[#1C2C33] sm:p-6">
+        <section className="tactile-card flex flex-col gap-5 bg-[#E8EDF5]/55 p-5 dark:bg-[#162630] sm:p-6">
           <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
             <img
               src="/images/penguin-waving.png"
@@ -74,26 +76,30 @@ export default function HomePage() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <Link
-              href="/import"
+              href="/create?tab=import"
               onClick={() => playClick()}
               className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#D9730D] bg-[#FF9428] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A] sm:px-5 sm:text-sm"
             >
               <Upload className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              <span>Import Quiz</span>
+              <span>Import</span>
             </Link>
             <Link
-              href="/import?tab=prompt"
+              href="/create?tab=maker"
               onClick={() => playClick()}
               className="tactile-btn flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-[#2C3E60] bg-[#3F5783] px-3 py-3 text-xs font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#2C3E60] dark:border-[#22314D] dark:bg-[#31456B] dark:shadow-[0_4px_0_#22314D] sm:px-5 sm:text-sm"
             >
-              <Sparkles className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-              <span>AI Prompt</span>
+              <PlusCircle className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+              <span>Create</span>
             </Link>
           </div>
         </section>
 
         {/* Scoreboard & Recent Activity */}
-        <section className="space-y-4">
+        <section className="space-y-3">
+          <SectionHeader
+            icon={<Trophy className="h-4 w-4" strokeWidth={2.5} />}
+            title="Progress"
+          />
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <div className="tactile-card flex min-w-0 items-center justify-between gap-2 p-3 sm:gap-3 sm:p-3.5">
               <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -101,7 +107,7 @@ export default function HomePage() {
                   <Flame className="h-4 w-4 fill-[#FF9600] text-[#E07B00] sm:h-5 sm:w-5" strokeWidth={2.5} />
                 </div>
                 <div className="truncate text-[11px] font-extrabold uppercase tracking-[0.03em] text-[#777777] dark:text-[#9BB0BC] sm:text-xs sm:tracking-[0.04em]">
-                  Best Streak
+                  Streak
                 </div>
               </div>
               <div className="shrink-0 font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-2xl">
@@ -179,20 +185,23 @@ export default function HomePage() {
         </section>
 
         {/* Quick-Start Decks */}
-        <section>
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              Quick Start ({decks.length})
-            </h2>
-            <Link
-              href="/library"
-              onClick={() => playClick()}
-              className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.05em] text-[#1899D6] hover:underline dark:text-[#84D8FF]"
-            >
-              <span>View Library</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
-            </Link>
-          </div>
+        <section className="space-y-3">
+          <SectionHeader
+            icon={<BookOpen className="h-4 w-4" strokeWidth={2.5} />}
+            iconBgClassName="bg-[#FFF0DF] text-[#E07B00] dark:bg-[#2A2014] dark:text-[#FF9428]"
+            title="Quick Start"
+            count={decks.length}
+            action={
+              <Link
+                href="/library"
+                onClick={() => playClick()}
+                className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.05em] text-[#1899D6] hover:underline dark:text-[#84D8FF]"
+              >
+                <span>View Library</span>
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.5} />
+              </Link>
+            }
+          />
 
           {!loaded ? (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -264,6 +273,7 @@ export default function HomePage() {
           onSaved={() => refreshData()}
         />
       )}
+      <EngagementPromptModal quizzesCompleted={stats.quizzesCompleted} />
     </AppShell>
   );
 }

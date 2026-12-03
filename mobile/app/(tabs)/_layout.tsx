@@ -8,9 +8,9 @@ import {
   HelpCircle,
   Home,
   Moon,
+  PlusCircle,
   Settings,
   Sun,
-  Upload,
   User,
   Volume2,
   VolumeX,
@@ -304,7 +304,7 @@ export default function TabsLayout() {
   }, [isOnline]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.snow }}>
+    <View style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}>
       <MobileHeader
         onOpenAccount={() => setShowAccount(true)}
         onOpenPatchNotes={() => setShowPatchNotes(true)}
@@ -380,8 +380,8 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="import"
           options={{
-            title: 'Import',
-            tabBarIcon: ({ color }) => <Upload size={20} color={color} />,
+            title: 'Create',
+            tabBarIcon: ({ color }) => <PlusCircle size={20} color={color} />,
           }}
         />
         <Tabs.Screen

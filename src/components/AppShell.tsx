@@ -11,9 +11,9 @@ import {
   HelpCircle,
   Home,
   Moon,
+  PlusCircle,
   Settings,
   Sun,
-  Upload,
   User,
   Volume2,
   VolumeX,
@@ -95,7 +95,7 @@ export function AppShell({
 
       const routeMap: Record<string, string> = {
         '1': '/',
-        '2': '/import',
+        '2': '/create',
         '3': '/library',
         '4': '/settings',
         '5': '/help',
@@ -130,10 +130,10 @@ export function AppShell({
       active: pathname === '/',
     },
     {
-      href: '/import',
-      label: 'Import',
-      icon: Upload,
-      active: pathname === '/import' || pathname === '/prompt',
+      href: '/create',
+      label: 'Create',
+      icon: PlusCircle,
+      active: pathname === '/create' || pathname === '/import' || pathname === '/prompt',
     },
     {
       href: '/library',
@@ -156,7 +156,7 @@ export function AppShell({
   ];
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[var(--duo-snow)]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--duo-canvas)]">
       {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[#E5E5E5] bg-white px-3 py-2.5 dark:border-[#2B3F49] dark:bg-[#131F24] sm:px-4 lg:hidden">
         <div className="flex min-w-0 items-center gap-2">

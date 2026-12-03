@@ -9,9 +9,11 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ArrowRight, Flame, Sparkles, Trophy, Upload } from 'lucide-react-native';
+import { ArrowRight, BookOpen, Flame, PlusCircle, Trophy, Upload } from 'lucide-react-native';
 import { DeckCard } from '@/components/DeckCard';
+import { EngagementPromptModal } from '@/components/EngagementPromptModal';
 import { LoveAndFeedbackSection } from '@/components/LoveAndFeedbackSection';
+import { SectionHeader } from '@/components/SectionHeader';
 import { TactileButton } from '@/components/TactileButton';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
@@ -61,8 +63,9 @@ export default function HomeScreen() {
   const featuredDecks = decks.slice(0, width >= 768 ? 4 : 3);
 
   return (
+    <>
     <ScrollView
-      style={{ flex: 1, backgroundColor: palette.snow }}
+      style={{ flex: 1, backgroundColor: resolvedTheme === 'dark' ? '#0D171C' : palette.polar }}
       contentContainerStyle={styles.container}
     >
       {/* Welcome Hero Banner */}
@@ -71,7 +74,7 @@ export default function HomeScreen() {
           styles.heroCard,
           {
             backgroundColor:
-              resolvedTheme === 'dark' ? palette.polar : 'rgba(232, 237, 245, 0.45)',
+              resolvedTheme === 'dark' ? '#162630' : 'rgba(232, 237, 245, 0.55)',
             borderColor: palette.swan,
           },
         ]}
@@ -110,30 +113,34 @@ export default function HomeScreen() {
 
         <View style={styles.twoCol}>
           <TactileButton
-            label="Import CSV"
+            label="Import"
             variant="accent"
             onPress={() => {
               playClick();
-              router.push('/import');
+              router.push('/import?tab=import');
             }}
             icon={<Upload size={15} color="#FFFFFF" strokeWidth={2.5} />}
             style={{ flex: 1 }}
           />
           <TactileButton
-            label="AI Prompt"
+            label="Create"
             variant="primary"
             onPress={() => {
               playClick();
-              router.push('/import?tab=prompt');
+              router.push('/import?tab=maker');
             }}
-            icon={<Sparkles size={15} color="#FFFFFF" strokeWidth={2.5} />}
+            icon={<PlusCircle size={15} color="#FFFFFF" strokeWidth={2.5} />}
             style={{ flex: 1 }}
           />
         </View>
       </View>
 
       {/* Scoreboard & Recent Activity */}
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 12 }}>
+        <SectionHeader
+          icon={<Trophy size={15} color={palette.brandPrimary} strokeWidth={2.5} />}
+          title="Progress"
+        />
         <View style={styles.twoCol}>
           <View
             style={[
@@ -301,41 +308,38 @@ export default function HomeScreen() {
 
       {/* Quick-Start Decks */}
       <View style={{ gap: 12 }}>
-        <View style={styles.sectionHeader}>
-          <Text
-            style={{
-              color: palette.eel,
-              fontFamily: FONTS.display,
-              fontSize: 20,
-            }}
-          >
-            Quick Start ({decks.length})
-          </Text>
-          <Pressable
-            onPress={() => {
-              playClick();
-              router.push('/library');
-            }}
-            style={styles.viewLibLink}
-          >
-            <Text
-              style={{
-                color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
-                fontFamily: FONTS.bodyExtraBold,
-                fontSize: 12,
-                letterSpacing: 0.5,
-                textTransform: 'uppercase',
+        <SectionHeader
+          icon={<BookOpen size={15} color={palette.orangeDark} strokeWidth={2.5} />}
+          iconBgColor={palette.brandAccentTint}
+          title="Quick Start"
+          count={decks.length}
+          action={
+            <Pressable
+              onPress={() => {
+                playClick();
+                router.push('/library');
               }}
+              style={styles.viewLibLink}
             >
-              View Library
-            </Text>
-            <ArrowRight
-              size={14}
-              color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
-              strokeWidth={2.5}
-            />
-          </Pressable>
-        </View>
+              <Text
+                style={{
+                  color: resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6',
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 12,
+                  letterSpacing: 0.5,
+                  textTransform: 'uppercase',
+                }}
+              >
+                View Library
+              </Text>
+              <ArrowRight
+                size={14}
+                color={resolvedTheme === 'dark' ? '#84D8FF' : '#1899D6'}
+                strokeWidth={2.5}
+              />
+            </Pressable>
+          }
+        />
 
         {loaded && featuredDecks.length === 0 ? (
           <View
@@ -370,6 +374,8 @@ export default function HomeScreen() {
 
       <LoveAndFeedbackSection />
     </ScrollView>
+    <EngagementPromptModal quizzesCompleted={stats.quizzesCompleted} />
+    </>
   );
 }
 
