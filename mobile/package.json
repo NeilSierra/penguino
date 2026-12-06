@@ -1,6 +1,6 @@
 {
   "name": "penguino",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/fredoka": "^0.4.1",
@@ -22,6 +22,7 @@
     "expo-status-bar": "~58.0.5",
     "lucide-react-native": "^1.83.0",
     "papaparse": "^5.7.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@types/papaparse": "^5.5.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "vitest": "^2.1.8"

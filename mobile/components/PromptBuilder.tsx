@@ -24,8 +24,10 @@ import { useTheme } from '@/context/ThemeContext';
 import {
   buildPrompt,
   DEFAULT_MASTER_PROMPT,
+  PROMPT_QUESTION_MODE_LABELS,
   PROMPT_TERM_LABELS,
   QUESTION_TYPE_LABELS,
+  type PromptQuestionMode,
   type PromptTerm,
 } from '@/lib/shared/defaultPrompt';
 import { playClick, playCorrect } from '@/lib/soundEffects';
@@ -41,6 +43,7 @@ const ALL_TYPES: QuestionType[] = [
   'modified_true_false',
 ];
 const ALL_TERMS: PromptTerm[] = ['none', 'prelim', 'midterm', 'finals'];
+const ALL_MODES: PromptQuestionMode[] = ['terms_definitions', 'situational'];
 
 export function PromptBuilder() {
   const { palette } = useTheme();
@@ -52,6 +55,7 @@ export function PromptBuilder() {
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [draftCustomCount, setDraftCustomCount] = useState('25');
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
+  const [selectedModes, setSelectedModes] = useState<PromptQuestionMode[]>(ALL_MODES);
   const [copied, setCopied] = useState(false);
 
   const promptText = useMemo(
@@ -61,10 +65,21 @@ export function PromptBuilder() {
         count: questionCount,
         term,
         selectedTypes,
+        questionModes: selectedModes,
         topicOrNotes,
       }),
-    [questionCount, term, selectedTypes, topicOrNotes]
+    [questionCount, term, selectedTypes, selectedModes, topicOrNotes]
   );
+
+  const handleToggleMode = (mode: PromptQuestionMode) => {
+    playClick();
+    const exists = selectedModes.includes(mode);
+    if (exists && selectedModes.length === 1) return;
+    const next = exists
+      ? selectedModes.filter((m) => m !== mode)
+      : [...selectedModes, mode];
+    setSelectedModes(next);
+  };
 
   const chatbots = [
     {
@@ -312,6 +327,55 @@ export function PromptBuilder() {
                   }}
                 >
                   {QUESTION_TYPE_LABELS[t]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={[styles.label, { color: palette.eel, fontFamily: FONTS.bodyExtraBold }]}>
+          Question Mode
+        </Text>
+        <View style={styles.chipRow}>
+          {ALL_MODES.map((m) => {
+            const active = selectedModes.includes(m);
+            return (
+              <Pressable
+                key={m}
+                onPress={() => handleToggleMode(m)}
+                style={[
+                  styles.chip,
+                  {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: active ? palette.blueTint : palette.polar,
+                    borderColor: active ? palette.blue : palette.swan,
+                  },
+                ]}
+              >
+                <View
+                  style={{
+                    width: 16,
+                    height: 16,
+                    borderRadius: 4,
+                    borderWidth: 1.5,
+                    borderColor: active ? palette.blueDark : palette.hare,
+                    backgroundColor: active ? palette.blue : palette.snow,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {active && <Check size={11} color="#FFFFFF" strokeWidth={3} />}
+                </View>
+                <Text
+                  style={{
+                    color: active ? palette.blueDark : palette.wolf,
+                    fontFamily: FONTS.bodyExtraBold,
+                    fontSize: 11,
+                  }}
+                >
+                  {PROMPT_QUESTION_MODE_LABELS[m]}
                 </Text>
               </Pressable>
             );

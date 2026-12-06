@@ -159,6 +159,18 @@ export function QuizMaker({ onSaved }: QuizMakerProps) {
         <MobileQuestionListEditor questions={questions} onChange={setQuestions} />
       </View>
 
+      {!canSave ? (
+        <Text style={{ color: palette.yellowDark, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+          {!title.trim()
+            ? 'Enter a quiz title to save.'
+            : 'Complete at least 1 question (prompt & answer) to save.'}
+        </Text>
+      ) : (
+        <Text style={{ color: palette.greenDark, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+          {validQuestions.length} {validQuestions.length === 1 ? 'question' : 'questions'} ready
+        </Text>
+      )}
+
       <View style={styles.footer}>
         <TactileButton
           label="Save"

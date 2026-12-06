@@ -23,6 +23,7 @@ import {
   Play,
   Plus,
   Search,
+  Share2,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react-native';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { DeckCard } from '@/components/DeckCard';
+import { ShareModal, type ShareTarget } from '@/components/ShareModal';
 import { TactileButton } from '@/components/TactileButton';
 import { useTheme } from '@/context/ThemeContext';
 import { playClick } from '@/lib/soundEffects';
@@ -57,6 +59,7 @@ export default function LibraryScreen() {
   const [decks, setDecks] = useState<QuizDeck[]>([]);
   const [folders, setFolders] = useState<QuizFolder[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [showAddToFolderModal, setShowAddToFolderModal] = useState(false);
@@ -388,7 +391,7 @@ export default function LibraryScreen() {
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {activeFolderDecks.length > 0 && (
               <TactileButton
                 label={`Quiz All (${activeFolderDecks.length})`}
@@ -404,6 +407,21 @@ export default function LibraryScreen() {
                 textStyle={{ fontSize: 11 }}
               />
             )}
+            <TactileButton
+              label="Share"
+              variant="blue"
+              onPress={() => {
+                playClick();
+                setShareTarget({
+                  kind: 'folder',
+                  folder: activeFolder,
+                  decks: activeFolderDecks,
+                });
+              }}
+              icon={<Share2 size={13} color="#FFFFFF" strokeWidth={2.5} />}
+              style={{ flex: 1, minHeight: 38, paddingHorizontal: 10, paddingVertical: 6 }}
+              textStyle={{ fontSize: 11 }}
+            />
             <TactileButton
               label="Add Quiz"
               variant="green"
@@ -1186,6 +1204,8 @@ export default function LibraryScreen() {
           setPendingDeleteFolder(null);
         }}
       />
+
+      <ShareModal target={shareTarget} onClose={() => setShareTarget(null)} />
     </ScrollView>
   );
 }

@@ -375,42 +375,97 @@ export default function SettingsScreen() {
             onLayout={(e) => setSliderWidth(e.nativeEvent.layout.width)}
             onStartShouldSetResponder={() => true}
             onMoveShouldSetResponder={() => true}
+            onResponderTerminationRequest={() => false}
             onResponderGrant={(e) => {
               if (sliderWidth <= 0) return;
-              const pct = Math.max(0, Math.min(100, Math.round((e.nativeEvent.locationX / sliderWidth) * 100)));
+              const pad = 12;
+              const usable = Math.max(1, sliderWidth - pad * 2);
+              const ratio = Math.max(0, Math.min(1, (e.nativeEvent.locationX - pad) / usable));
+              const pct = Math.round(ratio * 100);
+              if (muted && pct > 0) toggleMute();
               setVolume(pct);
             }}
             onResponderMove={(e) => {
               if (sliderWidth <= 0) return;
-              const pct = Math.max(0, Math.min(100, Math.round((e.nativeEvent.locationX / sliderWidth) * 100)));
+              const pad = 12;
+              const usable = Math.max(1, sliderWidth - pad * 2);
+              const ratio = Math.max(0, Math.min(1, (e.nativeEvent.locationX - pad) / usable));
+              const pct = Math.round(ratio * 100);
+              if (muted && pct > 0) toggleMute();
               setVolume(pct);
             }}
             onResponderRelease={() => {
               if (!muted) playClick();
             }}
-            style={[styles.sliderTrack, { backgroundColor: palette.swan }]}
+            style={{
+              height: 36,
+              paddingHorizontal: 12,
+              justifyContent: 'center',
+            }}
           >
             <View
               pointerEvents="none"
-              style={[
-                styles.sliderFill,
-                {
-                  width: `${muted ? 0 : volume}%`,
-                  backgroundColor: palette.green,
-                },
-              ]}
-            />
+              style={[styles.sliderTrack, { backgroundColor: palette.swan }]}
+            >
+              <View
+                style={[
+                  styles.sliderFill,
+                  {
+                    width: `${muted ? 0 : volume}%`,
+                    backgroundColor: palette.green,
+                  },
+                ]}
+              />
+            </View>
             <View
               pointerEvents="none"
               style={[
                 styles.sliderThumb,
                 {
-                  left: `${muted ? 0 : volume}%`,
+                  left:
+                    sliderWidth > 24
+                      ? 12 + ((muted ? 0 : volume) / 100) * (sliderWidth - 24) - 11
+                      : 1,
                   backgroundColor: palette.snow,
                   borderColor: palette.greenDark,
                 },
               ]}
             />
+          </View>
+
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+            {[0, 50, 100].map((preset) => {
+              const currentVol = muted ? 0 : volume;
+              const active = currentVol === preset;
+              return (
+                <Pressable
+                  key={preset}
+                  onPress={() => {
+                    if (muted && preset > 0) toggleMute();
+                    setVolume(preset);
+                    if (preset > 0) playClick();
+                  }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 8,
+                    borderWidth: 1.5,
+                    borderColor: active ? palette.green : palette.swan,
+                    backgroundColor: active ? palette.greenTint : palette.snow,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                      color: active ? palette.greenDark : palette.wolf,
+                    }}
+                  >
+                    {preset}%
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       </View>
@@ -669,13 +724,12 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   sliderTrack: {
-    height: 12,
+    height: 10,
     borderRadius: 999,
-    justifyContent: 'center',
-    position: 'relative',
+    overflow: 'hidden',
   },
   sliderFill: {
-    height: 12,
+    height: '100%',
     borderRadius: 999,
   },
   sliderThumb: {
@@ -684,6 +738,5 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 999,
     borderWidth: 3,
-    marginLeft: -11,
   },
 });

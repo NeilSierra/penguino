@@ -226,6 +226,7 @@ export function FlashcardReviewer({
             </View>
 
             <ScrollView
+              style={{ width: '100%', flex: 1 }}
               contentContainerStyle={styles.cardBodyScroll}
               showsVerticalScrollIndicator={false}
             >

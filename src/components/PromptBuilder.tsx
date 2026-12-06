@@ -4,9 +4,11 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronDown, Copy, ExternalLink, FileUp, Loader2, Lock, Minus, Plus, X } from 'lucide-react';
 import {
   DEFAULT_MASTER_PROMPT,
+  PROMPT_QUESTION_MODE_LABELS,
   PROMPT_TERM_LABELS,
   QUESTION_TYPE_LABELS,
   buildPrompt,
+  type PromptQuestionMode,
   type PromptTerm,
 } from '@/lib/defaultPrompt';
 import { useDelayedLoading } from '@/lib/useDelayedLoading';
@@ -22,6 +24,7 @@ const ALL_TYPES: QuestionType[] = [
 ];
 
 const ALL_TERMS: PromptTerm[] = ['none', 'prelim', 'midterm', 'finals'];
+const ALL_MODES: PromptQuestionMode[] = ['terms_definitions', 'situational'];
 
 const CHATBOT_LINKS = [
   {
@@ -59,6 +62,7 @@ export function PromptBuilder() {
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [isCustomCount, setIsCustomCount] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<QuestionType[]>(ALL_TYPES);
+  const [selectedModes, setSelectedModes] = useState<PromptQuestionMode[]>(ALL_MODES);
   const [copied, setCopied] = useState(false);
   const copyLoading = useDelayedLoading<'copy'>(150);
 
@@ -69,10 +73,21 @@ export function PromptBuilder() {
         count: questionCount,
         term,
         selectedTypes,
+        questionModes: selectedModes,
         topicOrNotes,
       }),
-    [questionCount, term, selectedTypes, topicOrNotes]
+    [questionCount, term, selectedTypes, selectedModes, topicOrNotes]
   );
+
+  const handleToggleMode = (mode: PromptQuestionMode) => {
+    playClick();
+    const exists = selectedModes.includes(mode);
+    if (exists && selectedModes.length === 1) return;
+    const nextModes = exists
+      ? selectedModes.filter((m) => m !== mode)
+      : [...selectedModes, mode];
+    setSelectedModes(nextModes);
+  };
 
   const handleToggleType = (type: QuestionType) => {
     playClick();
@@ -240,6 +255,42 @@ export function PromptBuilder() {
                     {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
                   </span>
                   <span>{QUESTION_TYPE_LABELS[type]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Question Mode (Terms & Definitions / Situational) */}
+        <div>
+          <label className="mb-2 block text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] dark:text-[#F1F5F9]">
+            Question Mode (Select one or both)
+          </label>
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+            {ALL_MODES.map((mode) => {
+              const active = selectedModes.includes(mode);
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleToggleMode(mode)}
+                  className={`tactile-btn flex min-h-[44px] w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors sm:w-auto ${
+                    active
+                      ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] shadow-[0_2px_0_#84D8FF] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF] dark:shadow-[0_2px_0_#1CB0F6]'
+                      : 'border-[#E5E5E5] bg-white text-[#777777] shadow-[0_2px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:shadow-[0_2px_0_#2B3F49] dark:hover:bg-[#243740]'
+                  }`}
+                >
+                  <span
+                    className={`flex h-4 w-4 items-center justify-center rounded border-2 ${
+                      active
+                        ? 'border-[#1899D6] bg-[#1CB0F6] text-white dark:border-[#1CB0F6] dark:bg-[#1CB0F6]'
+                        : 'border-[#AFAFAF] bg-transparent'
+                    }`}
+                  >
+                    {active && <Check className="h-3 w-3" strokeWidth={3.5} />}
+                  </span>
+                  <span>{PROMPT_QUESTION_MODE_LABELS[mode]}</span>
                 </button>
               );
             })}

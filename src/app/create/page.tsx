@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { PenLine, Sparkles, Upload } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Link2, PenLine, Sparkles, Upload } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { CsvImporter } from '@/components/CsvImporter';
 import { PromptBuilder } from '@/components/PromptBuilder';
 import { QuizMaker } from '@/components/QuizMaker';
+import { extractShareCode } from '@/lib/shareService';
 import { playClick } from '@/lib/soundEffects';
 import { getAttempts, getUserStats } from '@/lib/storage';
 import type { QuizAttempt, UserStats } from '@/types/quiz';
@@ -13,7 +15,10 @@ import type { QuizAttempt, UserStats } from '@/types/quiz';
 type CreateTab = 'maker' | 'import' | 'prompt';
 
 export default function CreatePage() {
+  const router = useRouter();
   const [tab, setTab] = useState<CreateTab>('maker');
+  const [shareInput, setShareInput] = useState('');
+  const [shareError, setShareError] = useState<string | null>(null);
   const [attempts, setAttempts] = useState<QuizAttempt[]>([]);
   const [stats, setStats] = useState<UserStats>({
     bestStreak: 0,
@@ -99,7 +104,53 @@ export default function CreatePage() {
         {tab === 'maker' ? (
           <QuizMaker onSaved={() => refreshStats()} />
         ) : tab === 'import' ? (
-          <CsvImporter inline onSaved={() => refreshStats()} />
+          <div className="space-y-5">
+            <div className="tactile-card space-y-3 p-4 sm:p-5">
+              <div className="flex items-center gap-2">
+                <Link2 className="h-4 w-4 text-[#1899D6] dark:text-[#84D8FF]" strokeWidth={2.5} />
+                <h2 className="font-display text-base font-bold text-[#3F5783] dark:text-[#84D8FF]">
+                  Have a Share Link or Code?
+                </h2>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const code = extractShareCode(shareInput);
+                  if (!code) {
+                    setShareError('Enter a valid share link or code (e.g. k7m2p9x4).');
+                    return;
+                  }
+                  setShareError(null);
+                  playClick();
+                  router.push(`/share/${code}`);
+                }}
+                className="flex flex-col gap-2 sm:flex-row"
+              >
+                <input
+                  type="text"
+                  value={shareInput}
+                  onChange={(e) => {
+                    setShareInput(e.target.value);
+                    if (shareError) setShareError(null);
+                  }}
+                  placeholder="Paste share URL or code (e.g. k7m2p9x4)"
+                  className="min-w-0 flex-1 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7] px-3.5 py-2.5 text-sm font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] focus:bg-white dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:focus:bg-[#131F24]"
+                />
+                <button
+                  type="submit"
+                  className="tactile-btn min-h-[42px] shrink-0 rounded-xl border-2 border-[#1177A8] bg-[#1899D6] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_3px_0_#1177A8] dark:border-[#0E5D85] dark:bg-[#147EB0] dark:shadow-[0_3px_0_#0E5D85]"
+                >
+                  Open Share
+                </button>
+              </form>
+              {shareError && (
+                <p className="text-xs font-bold text-[#EA2B2B] dark:text-[#FF7A7A]">
+                  {shareError}
+                </p>
+              )}
+            </div>
+            <CsvImporter inline onSaved={() => refreshStats()} />
+          </div>
         ) : (
           <PromptBuilder />
         )}

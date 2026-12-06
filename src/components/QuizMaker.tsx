@@ -134,7 +134,19 @@ export function QuizMaker({ onSaved }: QuizMakerProps) {
       <QuestionListEditor questions={questions} onChange={setQuestions} />
 
       {/* Footer CTAs */}
-      <div className="flex flex-col-reverse gap-3 border-t border-[#E5E5E5] pt-4 dark:border-[#2B3F49] sm:flex-row sm:justify-end">
+      <div className="flex flex-col gap-3 border-t border-[#E5E5E5] pt-4 dark:border-[#2B3F49] sm:flex-row sm:items-center sm:justify-between">
+        {!canSave ? (
+          <p className="text-xs font-bold text-[#946800] dark:text-[#FFC800]">
+            {!title.trim()
+              ? 'Enter a quiz title to save.'
+              : 'Complete at least 1 question (prompt & answer) to save.'}
+          </p>
+        ) : (
+          <p className="text-xs font-bold text-[#58A700] dark:text-[#89E219]">
+            {validQuestions.length} {validQuestions.length === 1 ? 'question' : 'questions'} ready
+          </p>
+        )}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
         <button
           type="button"
           disabled={!canSave || saveLoading.isLoading()}
@@ -164,6 +176,7 @@ export function QuizMaker({ onSaved }: QuizMakerProps) {
           )}
           <span>Save &amp; Play</span>
         </button>
+        </div>
       </div>
     </div>
   );

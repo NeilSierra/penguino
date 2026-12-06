@@ -128,3 +128,25 @@ create policy "Users can read their own feedback"
   on public.feedback
   for select
   using (auth.uid() = user_id);
+
+-- 7. Shared Quizzes & Folders (short-code sharing via QR / link)
+create table if not exists public.shared_items (
+  code text primary key,
+  kind text not null check (kind in ('deck', 'folder')),
+  title text not null,
+  payload jsonb not null,
+  user_id uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.shared_items enable row level security;
+
+create policy "Anyone can view shared items"
+  on public.shared_items
+  for select
+  using (true);
+
+create policy "Anyone can create shared items"
+  on public.shared_items
+  for insert
+  with check (true);

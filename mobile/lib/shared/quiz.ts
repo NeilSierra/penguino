@@ -7,7 +7,7 @@ export type QuestionType =
 
 export type CheckingMode = 'immediate' | 'end' | 'gamified';
 
-export type FormatConversion = 'original' | 'random_mix' | 'custom_mix';
+export type FormatConversion = 'original' | 'all_mc' | 'all_id' | 'random_mix' | 'custom_mix';
 
 export interface Question {
   id: string;

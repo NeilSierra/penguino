@@ -1,6 +1,6 @@
 {
   "name": "penguino",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -16,6 +16,7 @@
     "lucide-react": "^0.468.0",
     "next": "^15.1.6",
     "papaparse": "^5.4.1",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -24,6 +25,7 @@
     "@types/canvas-confetti": "^1.6.4",
     "@types/node": "^22.10.0",
     "@types/papaparse": "^5.3.15",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",

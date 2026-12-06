@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Trash2, X } from 'lucide-react';
 import { playClick } from '@/lib/soundEffects';
 import type { Question, QuestionType } from '@/types/quiz';
 
@@ -20,15 +20,56 @@ export function createBlankQuestion(): Question {
 }
 
 export function isQuestionValid(q: Question): boolean {
-  return Boolean(q.question.trim() && q.answer.trim());
+  if (!q.question.trim()) return false;
+  if (q.type === 'enumeration') {
+    return q.answer.split('|').some((s) => s.trim().length > 0);
+  }
+  if (q.type === 'modified_true_false') {
+    const [verdict, replacement] = q.answer.split('|').map((s) => s.trim());
+    if (verdict?.toLowerCase() === 'false') {
+      return Boolean(replacement);
+    }
+    return Boolean(verdict);
+  }
+  return Boolean(q.answer.trim());
 }
 
-const QUESTION_TYPE_OPTIONS: { value: QuestionType; short: string; label: string }[] = [
-  { value: 'multiple_choice', short: 'MC', label: 'Multiple Choice' },
-  { value: 'identification', short: 'ID', label: 'Identification' },
-  { value: 'enumeration', short: 'ENUM', label: 'Enumeration' },
-  { value: 'true_false', short: 'TF', label: 'True / False' },
-  { value: 'modified_true_false', short: 'MTF', label: 'Modified T/F' },
+const QUESTION_TYPE_OPTIONS: {
+  value: QuestionType;
+  short: string;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'multiple_choice',
+    short: 'MC',
+    label: 'Multiple Choice',
+    hint: '1 correct answer + 3 wrong choices',
+  },
+  {
+    value: 'identification',
+    short: 'ID',
+    label: 'Identification',
+    hint: 'Short recall answer (optional wrong choices enable MC mode)',
+  },
+  {
+    value: 'enumeration',
+    short: 'ENUM',
+    label: 'Enumeration',
+    hint: 'List multiple required items below',
+  },
+  {
+    value: 'true_false',
+    short: 'TF',
+    label: 'True / False',
+    hint: 'Declarative statement answered True or False',
+  },
+  {
+    value: 'modified_true_false',
+    short: 'MTF',
+    label: 'Modified True / False',
+    hint: 'Wrap the underlined phrase in __double underscores__',
+  },
 ];
 
 interface QuestionListEditorProps {
@@ -83,9 +124,22 @@ export function QuestionListEditor({ questions, onChange }: QuestionListEditorPr
         distractor_3: '',
       });
     } else if (type === 'modified_true_false') {
+      const currentVerdict = activeQuestion.answer.split('|')[0]?.trim();
       updateQuestion(safeIndex, {
         type,
-        answer: activeQuestion.answer || 'True',
+        answer: currentVerdict?.toLowerCase() === 'false' ? activeQuestion.answer : 'True',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+      });
+    } else if (type === 'enumeration') {
+      const existing = activeQuestion.answer
+        ? activeQuestion.answer.split('|').map((s) => s.trim()).filter(Boolean)
+        : [];
+      const seeded = existing.length >= 2 ? existing : existing.length === 1 ? [existing[0], ''] : ['', ''];
+      updateQuestion(safeIndex, {
+        type,
+        answer: seeded.join(' | '),
         distractor_1: '',
         distractor_2: '',
         distractor_3: '',
@@ -97,13 +151,20 @@ export function QuestionListEditor({ questions, onChange }: QuestionListEditorPr
 
   if (!activeQuestion) return null;
 
-  const answerPlaceholder =
+  const activeTypeMeta = QUESTION_TYPE_OPTIONS.find((o) => o.value === activeQuestion.type);
+  const enumItems =
     activeQuestion.type === 'enumeration'
-      ? 'Items separated by | (e.g. Red | Green | Blue)'
-      : activeQuestion.type === 'modified_true_false'
-      ? 'True or False | Replacement (e.g. False | Mitochondria)'
-      : activeQuestion.type === 'identification'
-      ? 'Correct answer (use | for accepted aliases)'
+      ? activeQuestion.answer
+        ? activeQuestion.answer.split('|').map((s) => s.trimStart())
+        : ['', '']
+      : [];
+  const mtfParts = activeQuestion.answer.split('|');
+  const mtfVerdict = mtfParts[0]?.trim().toLowerCase() === 'false' ? 'False' : 'True';
+  const mtfReplacement = (mtfParts[1] ?? '').trimStart();
+
+  const answerPlaceholder =
+    activeQuestion.type === 'identification'
+      ? 'Correct answer (use | for accepted aliases, e.g. DNA | Deoxyribonucleic Acid)'
       : 'Correct answer';
 
   return (
@@ -176,39 +237,46 @@ export function QuestionListEditor({ questions, onChange }: QuestionListEditorPr
       {/* Active Question Card */}
       <div className="space-y-3 rounded-2xl border-2 border-[#E5E5E5] bg-[#F7F7F7] p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33] sm:p-4">
         {/* Type Pills + Delete */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            {QUESTION_TYPE_OPTIONS.map((opt) => {
-              const selected = activeQuestion.type === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  title={opt.label}
-                  onClick={() => handleTypeChange(opt.value)}
-                  className={`rounded-lg border-2 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                    selected
-                      ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                      : 'border-[#E5E5E5] bg-white text-[#777777] hover:text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9]'
-                  }`}
-                >
-                  {opt.short}
-                </button>
-              );
-            })}
-          </div>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {QUESTION_TYPE_OPTIONS.map((opt) => {
+                const selected = activeQuestion.type === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    title={opt.label}
+                    onClick={() => handleTypeChange(opt.value)}
+                    className={`rounded-lg border-2 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                      selected
+                        ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                        : 'border-[#E5E5E5] bg-white text-[#777777] hover:text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#9BB0BC] dark:hover:text-[#F1F5F9]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
 
-          {questions.length > 1 && (
-            <button
-              type="button"
-              onClick={() => handleDeleteQuestion(safeIndex)}
-              aria-label={`Delete question ${safeIndex + 1}`}
-              title="Delete question"
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-extrabold text-[#EA2B2B] transition-colors hover:bg-[#FFDFE0] dark:text-[#FF7A7A] dark:hover:bg-[#3B191B]"
-            >
-              <Trash2 className="h-4 w-4" strokeWidth={2.5} />
-              <span className="hidden sm:inline">Delete</span>
-            </button>
+            {questions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => handleDeleteQuestion(safeIndex)}
+                aria-label={`Delete question ${safeIndex + 1}`}
+                title="Delete question"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-extrabold text-[#EA2B2B] transition-colors hover:bg-[#FFDFE0] dark:text-[#FF7A7A] dark:hover:bg-[#3B191B]"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={2.5} />
+                <span className="hidden sm:inline">Delete</span>
+              </button>
+            )}
+          </div>
+          {activeTypeMeta && (
+            <p className="text-[11px] font-semibold text-[#777777] dark:text-[#9BB0BC]">
+              {activeTypeMeta.hint}
+            </p>
           )}
         </div>
 
@@ -234,7 +302,7 @@ export function QuestionListEditor({ questions, onChange }: QuestionListEditorPr
         {/* Answer */}
         <div>
           <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-            Answer
+            {activeQuestion.type === 'enumeration' ? `Answer Items (${enumItems.length})` : 'Answer'}
           </label>
           {activeQuestion.type === 'true_false' ? (
             <div className="grid grid-cols-2 gap-2">
@@ -258,6 +326,97 @@ export function QuestionListEditor({ questions, onChange }: QuestionListEditorPr
                   </button>
                 );
               })}
+            </div>
+          ) : activeQuestion.type === 'modified_true_false' ? (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                {(['True', 'False'] as const).map((tf) => {
+                  const selected = mtfVerdict === tf;
+                  return (
+                    <button
+                      key={tf}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        updateQuestion(safeIndex, {
+                          answer: tf === 'True' ? 'True' : `False | ${mtfReplacement}`,
+                        });
+                      }}
+                      className={`rounded-xl border-2 py-2 text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
+                        selected
+                          ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:border-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                          : 'border-[#E5E5E5] bg-white text-[#777777] hover:text-[#4B4B4B] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#9BB0BC]'
+                      }`}
+                    >
+                      {tf}
+                    </button>
+                  );
+                })}
+              </div>
+              {mtfVerdict === 'False' && (
+                <div>
+                  <label className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+                    Correct Replacement Term
+                  </label>
+                  <input
+                    type="text"
+                    value={mtfReplacement}
+                    onChange={(e) =>
+                      updateQuestion(safeIndex, {
+                        answer: `False | ${e.target.value}`,
+                      })
+                    }
+                    placeholder="e.g., Mitochondria"
+                    className="w-full rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-2 text-sm font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#F1F5F9]"
+                  />
+                </div>
+              )}
+            </div>
+          ) : activeQuestion.type === 'enumeration' ? (
+            <div className="space-y-2">
+              {enumItems.map((item, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DDF4FF] text-xs font-extrabold text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]">
+                    {idx + 1}
+                  </span>
+                  <input
+                    type="text"
+                    value={item}
+                    onChange={(e) => {
+                      const next = [...enumItems];
+                      next[idx] = e.target.value;
+                      updateQuestion(safeIndex, { answer: next.join(' | ') });
+                    }}
+                    placeholder={`Item ${idx + 1}`}
+                    className="w-full rounded-xl border-2 border-[#E5E5E5] bg-white px-3 py-2 text-sm font-semibold text-[#4B4B4B] outline-none transition-colors focus:border-[#1CB0F6] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#F1F5F9]"
+                  />
+                  {enumItems.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        const next = enumItems.filter((_, i) => i !== idx);
+                        updateQuestion(safeIndex, { answer: next.join(' | ') });
+                      }}
+                      aria-label={`Remove item ${idx + 1}`}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[#E5E5E5] bg-white text-[#EA2B2B] transition-colors hover:bg-[#FFDFE0] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#FF7A7A] dark:hover:bg-[#3B191B]"
+                    >
+                      <X className="h-4 w-4" strokeWidth={2.5} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  updateQuestion(safeIndex, { answer: [...enumItems, ''].join(' | ') });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-dashed border-[#1CB0F6] bg-[#DDF4FF]/50 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-[#1899D6] transition-colors hover:bg-[#DDF4FF] dark:bg-[#163447]/60 dark:text-[#84D8FF]"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
+                <span>Add Item</span>
+              </button>
             </div>
           ) : (
             <input

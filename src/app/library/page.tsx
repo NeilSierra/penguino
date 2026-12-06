@@ -16,6 +16,7 @@ import {
   Play,
   Plus,
   Search,
+  Share2,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -24,6 +25,7 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { ConfirmDeleteModal } from '@/components/ConfirmDeleteModal';
 import { DeckCard } from '@/components/DeckCard';
+import { ShareModal, type ShareTarget } from '@/components/ShareModal';
 import {
   deleteDeck,
   deleteFolder,
@@ -61,6 +63,7 @@ export default function LibraryPage() {
   });
 
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [showAddToFolderModal, setShowAddToFolderModal] = useState(false);
@@ -478,6 +481,21 @@ export default function LibraryPage() {
                   <span>Quiz All ({activeFolderDecks.length})</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setShareTarget({
+                    kind: 'folder',
+                    folder: activeFolder,
+                    decks: activeFolderDecks,
+                  });
+                }}
+                className="tactile-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#1177A8] bg-[#1899D6] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white shadow-[0_2px_0_#1177A8] dark:border-[#0E5D85] dark:bg-[#147EB0] dark:shadow-[0_2px_0_#0E5D85]"
+              >
+                <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+                <span>Share Folder</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -1111,6 +1129,8 @@ export default function LibraryPage() {
           onConfirm={confirmDeleteFolder}
         />
       )}
+
+      <ShareModal target={shareTarget} onClose={() => setShareTarget(null)} />
     </AppShell>
   );
 }

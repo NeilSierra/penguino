@@ -38,15 +38,51 @@ export function createBlankQuestion(): Question {
 }
 
 export function isQuestionValid(q: Question): boolean {
-  return Boolean(q.question.trim() && q.answer.trim());
+  if (!q.question.trim()) return false;
+  if (q.type === 'enumeration') {
+    return q.answer.split('|').some((s) => s.trim().length > 0);
+  }
+  if (q.type === 'modified_true_false') {
+    const [verdict, replacement] = q.answer.split('|').map((s) => s.trim());
+    if (verdict?.toLowerCase() === 'false') {
+      return Boolean(replacement);
+    }
+    return Boolean(verdict);
+  }
+  return Boolean(q.answer.trim());
 }
 
-const QUESTION_TYPES: { value: QuestionType; short: string }[] = [
-  { value: 'multiple_choice', short: 'MC' },
-  { value: 'identification', short: 'ID' },
-  { value: 'enumeration', short: 'ENUM' },
-  { value: 'true_false', short: 'TF' },
-  { value: 'modified_true_false', short: 'MTF' },
+const QUESTION_TYPES: { value: QuestionType; short: string; label: string; hint: string }[] = [
+  {
+    value: 'multiple_choice',
+    short: 'MC',
+    label: 'Multiple Choice',
+    hint: '1 correct answer + 3 wrong choices',
+  },
+  {
+    value: 'identification',
+    short: 'ID',
+    label: 'Identification',
+    hint: 'Short recall answer (wrong choices enable MC mode)',
+  },
+  {
+    value: 'enumeration',
+    short: 'ENUM',
+    label: 'Enumeration',
+    hint: 'List multiple required items below',
+  },
+  {
+    value: 'true_false',
+    short: 'TF',
+    label: 'True / False',
+    hint: 'Declarative statement answered True or False',
+  },
+  {
+    value: 'modified_true_false',
+    short: 'MTF',
+    label: 'Modified T/F',
+    hint: 'Wrap the underlined phrase in __double underscores__',
+  },
 ];
 
 interface MobileQuestionListEditorProps {
@@ -105,9 +141,22 @@ export function MobileQuestionListEditor({
         distractor_3: '',
       });
     } else if (type === 'modified_true_false') {
+      const currentVerdict = activeQuestion.answer.split('|')[0]?.trim();
       updateQuestion(safeIndex, {
         type,
-        answer: activeQuestion.answer || 'True',
+        answer: currentVerdict?.toLowerCase() === 'false' ? activeQuestion.answer : 'True',
+        distractor_1: '',
+        distractor_2: '',
+        distractor_3: '',
+      });
+    } else if (type === 'enumeration') {
+      const existing = activeQuestion.answer
+        ? activeQuestion.answer.split('|').map((s) => s.trim()).filter(Boolean)
+        : [];
+      const seeded = existing.length >= 2 ? existing : existing.length === 1 ? [existing[0], ''] : ['', ''];
+      updateQuestion(safeIndex, {
+        type,
+        answer: seeded.join(' | '),
         distractor_1: '',
         distractor_2: '',
         distractor_3: '',
@@ -119,12 +168,19 @@ export function MobileQuestionListEditor({
 
   if (!activeQuestion) return null;
 
-  const answerPlaceholder =
+  const activeTypeMeta = QUESTION_TYPES.find((o) => o.value === activeQuestion.type);
+  const enumItems =
     activeQuestion.type === 'enumeration'
-      ? 'Items separated by | (e.g. Red | Green | Blue)'
-      : activeQuestion.type === 'modified_true_false'
-      ? 'True or False | Replacement (e.g. False | Mitochondria)'
-      : activeQuestion.type === 'identification'
+      ? activeQuestion.answer
+        ? activeQuestion.answer.split('|').map((s) => s.trimStart())
+        : ['', '']
+      : [];
+  const mtfParts = activeQuestion.answer.split('|');
+  const mtfVerdict = mtfParts[0]?.trim().toLowerCase() === 'false' ? 'False' : 'True';
+  const mtfReplacement = (mtfParts[1] ?? '').trimStart();
+
+  const answerPlaceholder =
+    activeQuestion.type === 'identification'
       ? 'Correct answer (use | for aliases)'
       : 'Correct answer';
 
@@ -263,7 +319,7 @@ export function MobileQuestionListEditor({
                       fontSize: 10,
                     }}
                   >
-                    {t.short}
+                    {t.label}
                   </Text>
                 </Pressable>
               );
@@ -278,11 +334,19 @@ export function MobileQuestionListEditor({
             </Pressable>
           )}
         </View>
+        {activeTypeMeta && (
+          <Text style={{ color: palette.wolf, fontFamily: FONTS.bodyMedium, fontSize: 11 }}>
+            {activeTypeMeta.hint}
+          </Text>
+        )}
 
+        <Text style={[styles.label, { color: palette.wolf }]}>
+          Question {safeIndex + 1}
+        </Text>
         <TextInput
           value={activeQuestion.question}
           onChangeText={(val) => updateQuestion(safeIndex, { question: val })}
-          placeholder={`Question ${safeIndex + 1}`}
+          placeholder={`Enter question ${safeIndex + 1}...`}
           placeholderTextColor={palette.hare}
           multiline
           style={[
@@ -301,6 +365,11 @@ export function MobileQuestionListEditor({
           </Text>
         )}
 
+        <Text style={[styles.label, { color: palette.wolf }]}>
+          {activeQuestion.type === 'enumeration'
+            ? `Answer Items (${enumItems.length})`
+            : 'Answer'}
+        </Text>
         {activeQuestion.type === 'true_false' ? (
           <View style={styles.typeRow}>
             {(['True', 'False'] as const).map((tf) => {
@@ -336,6 +405,151 @@ export function MobileQuestionListEditor({
               );
             })}
           </View>
+        ) : activeQuestion.type === 'modified_true_false' ? (
+          <View style={{ gap: 8 }}>
+            <View style={styles.typeRow}>
+              {(['True', 'False'] as const).map((tf) => {
+                const selected = mtfVerdict === tf;
+                return (
+                  <Pressable
+                    key={tf}
+                    onPress={() => {
+                      playClick();
+                      updateQuestion(safeIndex, {
+                        answer: tf === 'True' ? 'True' : `False | ${mtfReplacement}`,
+                      });
+                    }}
+                    style={[
+                      styles.typePill,
+                      {
+                        flex: 1,
+                        alignItems: 'center',
+                        paddingVertical: 8,
+                        backgroundColor: selected ? palette.greenTint : palette.snow,
+                        borderColor: selected ? palette.green : palette.swan,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: selected ? palette.greenDark : palette.wolf,
+                        fontFamily: FONTS.bodyExtraBold,
+                        fontSize: 12,
+                      }}
+                    >
+                      {tf}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {mtfVerdict === 'False' && (
+              <View style={{ gap: 4 }}>
+                <Text style={[styles.label, { color: palette.wolf }]}>
+                  Correct Replacement Term
+                </Text>
+                <TextInput
+                  value={mtfReplacement}
+                  onChangeText={(val) =>
+                    updateQuestion(safeIndex, { answer: `False | ${val}` })
+                  }
+                  placeholder="Correct replacement term (e.g. Mitochondria)"
+                  placeholderTextColor={palette.hare}
+                  style={[
+                    styles.smallInput,
+                    {
+                      backgroundColor: palette.snow,
+                      borderColor: palette.swan,
+                      color: palette.eel,
+                    },
+                  ]}
+                />
+              </View>
+            )}
+          </View>
+        ) : activeQuestion.type === 'enumeration' ? (
+          <View style={{ gap: 8 }}>
+            {enumItems.map((item, idx) => (
+              <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 8,
+                    backgroundColor: palette.blueTint,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: palette.blueDark,
+                      fontFamily: FONTS.bodyExtraBold,
+                      fontSize: 11,
+                    }}
+                  >
+                    {idx + 1}
+                  </Text>
+                </View>
+                <TextInput
+                  value={item}
+                  onChangeText={(val) => {
+                    const next = [...enumItems];
+                    next[idx] = val;
+                    updateQuestion(safeIndex, { answer: next.join(' | ') });
+                  }}
+                  placeholder={`Item ${idx + 1}`}
+                  placeholderTextColor={palette.hare}
+                  style={[
+                    styles.smallInput,
+                    {
+                      flex: 1,
+                      backgroundColor: palette.snow,
+                      borderColor: palette.swan,
+                      color: palette.eel,
+                    },
+                  ]}
+                />
+                {enumItems.length > 1 && (
+                  <Pressable
+                    onPress={() => {
+                      playClick();
+                      const next = enumItems.filter((_, i) => i !== idx);
+                      updateQuestion(safeIndex, { answer: next.join(' | ') });
+                    }}
+                    hitSlop={6}
+                    style={{ padding: 6 }}
+                  >
+                    <X size={16} color={palette.redDark} />
+                  </Pressable>
+                )}
+              </View>
+            ))}
+            <Pressable
+              onPress={() => {
+                playClick();
+                updateQuestion(safeIndex, { answer: [...enumItems, ''].join(' | ') });
+              }}
+              style={[
+                styles.addBtn,
+                {
+                  alignSelf: 'flex-start',
+                  borderStyle: 'dashed',
+                },
+              ]}
+            >
+              <Plus size={14} color={palette.blueDark} strokeWidth={2.5} />
+              <Text
+                style={{
+                  color: palette.blueDark,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 11,
+                }}
+              >
+                ADD ITEM
+              </Text>
+            </Pressable>
+          </View>
         ) : (
           <TextInput
             value={activeQuestion.answer}
@@ -356,6 +570,12 @@ export function MobileQuestionListEditor({
         {(activeQuestion.type === 'multiple_choice' ||
           activeQuestion.type === 'identification') && (
           <View style={{ gap: 6 }}>
+            <Text style={[styles.label, { color: palette.wolf }]}>
+              Wrong Choices{' '}
+              {activeQuestion.type === 'identification'
+                ? '(Optional, enables MC mode)'
+                : ''}
+            </Text>
             {(['distractor_1', 'distractor_2', 'distractor_3'] as const).map(
               (key, dIdx) => (
                 <TextInput
@@ -378,10 +598,13 @@ export function MobileQuestionListEditor({
           </View>
         )}
 
+        <Text style={[styles.label, { color: palette.wolf }]}>
+          Explanation (Optional)
+        </Text>
         <TextInput
           value={activeQuestion.explanation}
           onChangeText={(val) => updateQuestion(safeIndex, { explanation: val })}
-          placeholder="Explanation (optional)"
+          placeholder="Why is this the answer?"
           placeholderTextColor={palette.hare}
           style={[
             styles.smallInput,

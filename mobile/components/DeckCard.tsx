@@ -7,6 +7,7 @@ import {
   Pencil,
   Play,
   Settings,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react-native';
@@ -16,6 +17,7 @@ import { playClick } from '@/lib/soundEffects';
 import type { QuizDeck, QuizFolder } from '@/lib/shared/quiz';
 import { FONTS } from '@/theme/tokens';
 import { EditDeckModal } from './EditDeckModal';
+import { ShareModal } from './ShareModal';
 
 interface DeckCardProps {
   deck: QuizDeck;
@@ -46,9 +48,10 @@ export function DeckCard({
   const { palette, resolvedTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const isList = layout ? layout === 'list' : compact;
-  const hasSettings = Boolean(onDelete || onUpdated);
+  const hasSettings = true;
 
   const badges = (
     <View style={styles.metaRow}>
@@ -297,6 +300,27 @@ export function DeckCard({
               </Pressable>
             </View>
 
+            <Pressable
+              onPress={() => {
+                playClick();
+                setMenuOpen(false);
+                setSharing(true);
+              }}
+              style={[styles.sheetItem, { borderColor: palette.swan }]}
+            >
+              <Share2 size={16} color={palette.blueDark} />
+              <Text
+                style={{
+                  color: palette.eel,
+                  fontFamily: FONTS.bodyExtraBold,
+                  fontSize: 13,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Share
+              </Text>
+            </Pressable>
+
             {onUpdated && (
               <Pressable
                 onPress={() => {
@@ -407,6 +431,11 @@ export function DeckCard({
           onSaved={() => onUpdated?.()}
         />
       )}
+
+      <ShareModal
+        target={sharing ? { kind: 'deck', deck } : null}
+        onClose={() => setSharing(false)}
+      />
     </>
   );
 }

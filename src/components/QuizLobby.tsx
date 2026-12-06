@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowLeftRight,
-  ArrowRight,
   Check,
   CheckSquare,
   Flame,
@@ -66,8 +65,10 @@ const MODE_OPTIONS: {
   },
 ];
 
-const CONVERSION_OPTIONS: { id: 'original' | 'random_mix' | 'custom_mix'; label: string }[] = [
+const CONVERSION_OPTIONS: { id: FormatConversion; label: string }[] = [
   { id: 'original', label: 'Original' },
+  { id: 'all_mc', label: 'All MC' },
+  { id: 'all_id', label: 'All ID' },
   { id: 'random_mix', label: 'Random' },
   { id: 'custom_mix', label: 'Mix' },
 ];
@@ -78,7 +79,6 @@ export function QuizLobby({
   onChangeConfig,
   onStart,
 }: QuizLobbyProps) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [showLivesModal, setShowLivesModal] = useState(false);
   const [draftLives, setDraftLives] = useState(String(config.livesCount));
   const [showSkipModal, setShowSkipModal] = useState(false);
@@ -128,13 +128,11 @@ export function QuizLobby({
     onChangeConfig({ ...config, includedTypes: nextTypes });
   };
 
-  const rawFormat = config.formatConversion as string;
-  const effectiveFormat =
-    rawFormat === 'all_mc' || rawFormat === 'all_id' ? 'custom_mix' : rawFormat;
+  const effectiveFormat = config.formatConversion;
   const mixPercent =
-    rawFormat === 'all_mc'
+    config.formatConversion === 'all_mc'
       ? 100
-      : rawFormat === 'all_id'
+      : config.formatConversion === 'all_id'
       ? 0
       : ((config as QuizConfig & { mcMixPercent?: number }).mcMixPercent ?? 50);
 
@@ -170,43 +168,203 @@ export function QuizLobby({
         </div>
       </div>
 
-      {/* Step Indicator */}
-      <div className="mb-5 flex items-center gap-2">
-        {[
-          { num: 1 as const, label: '1. Mode' },
-          { num: 2 as const, label: '2. Types' },
-          { num: 3 as const, label: '3. Options' },
-        ].map((s) => {
-          const active = step === s.num;
-          const completed = step > s.num;
-          return (
-            <button
-              key={s.num}
-              type="button"
-              onClick={() => {
-                playClick();
-                setStep(s.num);
-              }}
-              className={`flex-1 rounded-xl border-2 px-3 py-2 text-center text-xs font-extrabold uppercase tracking-[0.04em] transition-colors ${
-                active
-                  ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                  : completed
-                  ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
-                  : 'border-[#E5E5E5] bg-white text-[#777777] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC]'
+      <div className="space-y-6">
+        {/* 1. Question Types & Format */}
+        <section className="tactile-card space-y-5 p-4 sm:p-5">
+          <div>
+            <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+              1. Question Types &amp; Format
+            </h2>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {(
+                [
+                  { id: 'multiple_choice', label: 'Multiple Choice' },
+                  { id: 'identification', label: 'Identification' },
+                  { id: 'enumeration', label: 'Enumeration' },
+                  { id: 'true_false', label: 'True / False' },
+                  { id: 'modified_true_false', label: 'Modified True / False' },
+                ] as const
+              ).map((item) => {
+                const count = typeCounts[item.id];
+                const checked = config.includedTypes.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={count === 0}
+                    onClick={() => toggleType(item.id)}
+                    className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
+                      count === 0
+                        ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F7F7F7] text-[#AFAFAF] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#637985]'
+                        : checked
+                        ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
+                        : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
+                    }`}
+                  >
+                    <span className="min-w-0 truncate">{item.label}</span>
+                    <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs font-extrabold dark:bg-[#131F24]/80">
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
+              Format Conversion (MC ↔ Identification)
+            </h3>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {CONVERSION_OPTIONS.map((opt) => {
+                const active = effectiveFormat === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      onChangeConfig({
+                        ...config,
+                        formatConversion: opt.id,
+                        ...(opt.id === 'custom_mix'
+                          ? { mcMixPercent: mixPercent }
+                          : {}),
+                      } as QuizConfig);
+                    }}
+                    className={`min-w-0 rounded-xl border-2 px-3 py-2.5 text-center text-sm font-bold transition-colors ${
+                      active
+                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:hover:bg-[#243740]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {effectiveFormat === 'custom_mix' && (
+              <div className="mt-3 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs font-extrabold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      onChangeConfig({
+                        ...config,
+                        formatConversion: 'custom_mix',
+                        mcMixPercent: 0,
+                      } as QuizConfig);
+                    }}
+                    className="rounded-lg px-1.5 py-0.5 text-[#1899D6] transition-colors hover:bg-[#DDF4FF] dark:text-[#84D8FF] dark:hover:bg-[#163447]"
+                    title="Set MC to 0% (100% ID)"
+                  >
+                    MC: {mixPercent}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      onChangeConfig({
+                        ...config,
+                        formatConversion: 'custom_mix',
+                        mcMixPercent: 100,
+                      } as QuizConfig);
+                    }}
+                    className="rounded-lg px-1.5 py-0.5 text-[#777777] transition-colors hover:bg-[#E5E5E5]/60 dark:text-[#9BB0BC] dark:hover:bg-[#2B3F49]"
+                    title="Set ID to 0% (100% MC)"
+                  >
+                    ID: {100 - mixPercent}%
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  aria-label="Multiple Choice vs Identification mix percentage"
+                  value={mixPercent}
+                  onChange={(e) => {
+                    onChangeConfig({
+                      ...config,
+                      formatConversion: 'custom_mix',
+                      mcMixPercent: Number(e.target.value),
+                    } as QuizConfig);
+                  }}
+                  className="h-2 w-full cursor-pointer accent-[#1CB0F6]"
+                />
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  {[
+                    { label: '0% MC', value: 0 },
+                    { label: '50 / 50', value: 50 },
+                    { label: '0% ID', value: 100 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        onChangeConfig({
+                          ...config,
+                          formatConversion: 'custom_mix',
+                          mcMixPercent: preset.value,
+                        } as QuizConfig);
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                        mixPercent === preset.value
+                          ? 'border-[#1CB0F6] bg-[#DDF4FF] text-[#1899D6] dark:bg-[#163447] dark:text-[#84D8FF]'
+                          : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#131F24] dark:text-[#9BB0BC]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(config.convertMtfToTf)}
+            onClick={() => {
+              playClick();
+              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <ArrowLeftRight
+                className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
+                strokeWidth={2.3}
+              />
+              <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
+                Use Modified True/False as True/False
+              </span>
+            </div>
+            <span
+              aria-hidden="true"
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
+                config.convertMtfToTf
+                  ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
+                  : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
               }`}
             >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                  config.convertMtfToTf ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
+        </section>
 
-      <div className="space-y-6">
-        {/* Step 1. Checking Mode & Lives */}
-        {step === 1 && (
+        {/* 2. Checking Mode & Lives */}
         <section className="tactile-card p-4 sm:p-5">
           <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-            1. Checking Mode
+            2. Checking Mode
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {MODE_OPTIONS.map((mode) => {
@@ -278,157 +436,11 @@ export function QuizLobby({
             </div>
           )}
         </section>
-        )}
 
-        {/* Step 2. Question Types & Format */}
-        {step === 2 && (
-        <section className="tactile-card space-y-5 p-4 sm:p-5">
-          <div>
-            <h2 className="mb-3 font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-              2. Question Types & Format
-            </h2>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {(
-                [
-                  { id: 'multiple_choice', label: 'Multiple Choice' },
-                  { id: 'identification', label: 'Identification' },
-                  { id: 'enumeration', label: 'Enumeration' },
-                  { id: 'true_false', label: 'True / False' },
-                  { id: 'modified_true_false', label: 'Modified True / False' },
-                ] as const
-              ).map((item) => {
-                const count = typeCounts[item.id];
-                const checked = config.includedTypes.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={count === 0}
-                    onClick={() => toggleType(item.id)}
-                    className={`flex min-w-0 items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-sm font-bold transition-colors ${
-                      count === 0
-                        ? 'cursor-not-allowed border-[#E5E5E5] bg-[#F7F7F7] text-[#AFAFAF] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#637985]'
-                        : checked
-                        ? 'border-[#58CC02] bg-[#D7FFB8] text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]'
-                        : 'border-[#E5E5E5] bg-white text-[#777777] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#9BB0BC] dark:hover:bg-[#243740]'
-                    }`}
-                  >
-                    <span className="min-w-0 truncate">{item.label}</span>
-                    <span className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs font-extrabold dark:bg-[#131F24]/80">
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-xs font-extrabold uppercase tracking-[0.04em] text-[#777777] dark:text-[#9BB0BC]">
-              Format Conversion (MC ↔ Identification)
-            </h3>
-            <div className="grid grid-cols-3 gap-2">
-              {CONVERSION_OPTIONS.map((opt) => {
-                const active = effectiveFormat === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      playClick();
-                      onChangeConfig({
-                        ...config,
-                        formatConversion: opt.id as FormatConversion,
-                        ...(opt.id === 'custom_mix'
-                          ? { mcMixPercent: mixPercent }
-                          : {}),
-                      } as QuizConfig);
-                    }}
-                    className={`min-w-0 rounded-xl border-2 px-3 py-2.5 text-center text-sm font-bold transition-colors ${
-                      active
-                        ? 'border-[#84D8FF] bg-[#DDF4FF] text-[#1899D6] dark:border-[#1CB0F6] dark:bg-[#163447] dark:text-[#84D8FF]'
-                        : 'border-[#E5E5E5] bg-white text-[#4B4B4B] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:hover:bg-[#243740]'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {effectiveFormat === 'custom_mix' && (
-              <div className="mt-3 rounded-xl border-2 border-[#E5E5E5] bg-[#F7F7F7]/60 p-3.5 dark:border-[#2B3F49] dark:bg-[#1C2C33]/60">
-                <div className="mb-2 flex items-center justify-between gap-2 text-xs font-extrabold">
-                  <span className="text-[#1899D6] dark:text-[#84D8FF]">
-                    MC: {mixPercent}%
-                  </span>
-                  <span className="text-[#777777] dark:text-[#9BB0BC]">
-                    ID: {100 - mixPercent}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  aria-label="Multiple Choice vs Identification mix percentage"
-                  value={mixPercent}
-                  onChange={(e) => {
-                    onChangeConfig({
-                      ...config,
-                      formatConversion: 'custom_mix' as FormatConversion,
-                      mcMixPercent: Number(e.target.value),
-                    } as QuizConfig);
-                  }}
-                  className="h-2 w-full cursor-pointer accent-[#1CB0F6]"
-                />
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={Boolean(config.convertMtfToTf)}
-            onClick={() => {
-              playClick();
-              onChangeConfig({ ...config, convertMtfToTf: !config.convertMtfToTf });
-            }}
-            className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#E5E5E5] bg-white px-4 py-3 text-left transition-colors hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:hover:bg-[#243740]"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <ArrowLeftRight
-                className="h-5 w-5 shrink-0 text-[#3F5783] dark:text-[#84D8FF]"
-                strokeWidth={2.3}
-              />
-              <span className="break-words text-sm font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-                Use Modified True/False as True/False
-              </span>
-            </div>
-            <span
-              aria-hidden="true"
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 transition-colors ${
-                config.convertMtfToTf
-                  ? 'border-[#58A700] bg-[#58CC02] dark:border-[#255C12] dark:bg-[#36821B]'
-                  : 'border-[#D4D4D4] bg-[#E5E5E5] dark:border-[#3A515E] dark:bg-[#2B3F49]'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
-                  config.convertMtfToTf ? 'translate-x-5' : 'translate-x-0.5'
-                }`}
-              />
-            </span>
-          </button>
-
-        </section>
-        )}
-
-        {/* Step 3. Quiz Options */}
-        {step === 3 && (
+        {/* 3. Quiz Options & Limits */}
         <section className="tactile-card space-y-5 p-4 sm:p-5">
           <h2 className="font-display text-lg font-bold text-[#4B4B4B] dark:text-[#F1F5F9]">
-            3. Quiz Options
+            3. Quiz Options &amp; Limits
           </h2>
 
           <div className="space-y-2.5">
@@ -605,53 +617,24 @@ export function QuizLobby({
             </div>
           </div>
         </section>
-        )}
 
       </div>
 
-      {/* Fixed Bottom Wizard Navigation / Start CTA */}
+      {/* Fixed Bottom Start CTA */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#E5E5E5] bg-white/95 px-4 py-3.5 backdrop-blur-sm dark:border-[#2B3F49] dark:bg-[#131F24]/95">
         <div className="mx-auto flex max-w-[680px] items-center gap-3">
-          {step > 1 && (
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setStep((s) => (s === 3 ? 2 : 1));
-              }}
-              className="tactile-btn flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-[#E5E5E5] bg-white px-5 py-3 text-sm font-extrabold uppercase tracking-[0.05em] text-[#4B4B4B] shadow-[0_4px_0_#E5E5E5] hover:bg-[#F7F7F7] dark:border-[#2B3F49] dark:bg-[#1C2C33] dark:text-[#F1F5F9] dark:shadow-[0_4px_0_#2B3F49]"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={2.5} />
-              <span>Back</span>
-            </button>
-          )}
-
-          {step < 3 ? (
-            <button
-              type="button"
-              onClick={() => {
-                playClick();
-                setStep((s) => (s === 1 ? 2 : 3));
-              }}
-              className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-[#1177A8] bg-[#1899D6] py-3.5 text-base font-extrabold uppercase tracking-[0.05em] text-white shadow-[0_4px_0_#1177A8] hover:bg-[#1589C0] dark:border-[#0E5D85] dark:bg-[#147EB0] dark:shadow-[0_4px_0_#0E5D85]"
-            >
-              <span>Next</span>
-              <ArrowRight className="h-5 w-5" strokeWidth={2.5} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={activeQuestionCount === 0}
-              onClick={() => {
-                playClick();
-                onStart();
-              }}
-              className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-3.5 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
-            >
-              <Play className="h-5 w-5 fill-white" />
-              <span>Start Quiz ({effectiveQuestionCount} Qs)</span>
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={activeQuestionCount === 0}
+            onClick={() => {
+              playClick();
+              onStart();
+            }}
+            className="tactile-btn flex min-h-[52px] flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 border-[#D9730D] bg-[#FF9428] py-3.5 text-base font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_4px_0_#D9730D] disabled:opacity-50 dark:border-[#8F460A] dark:bg-[#BA6012] dark:shadow-[0_4px_0_#8F460A]"
+          >
+            <Play className="h-5 w-5 fill-white" />
+            <span>Start Quiz ({effectiveQuestionCount} Qs)</span>
+          </button>
         </div>
       </div>
 

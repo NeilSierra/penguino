@@ -2,10 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Folder, Layers, Pencil, Play, Settings, Trash2 } from 'lucide-react';
+import { Check, Folder, Layers, Pencil, Play, Settings, Share2, Trash2 } from 'lucide-react';
 import { playClick } from '@/lib/soundEffects';
 import type { Question, QuizDeck, QuizFolder } from '@/types/quiz';
 import { EditDeckModal } from './EditDeckModal';
+import { ShareModal } from './ShareModal';
 
 interface DeckCardProps {
   deck: QuizDeck;
@@ -35,6 +36,7 @@ export function DeckCard({
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -93,7 +95,7 @@ export function DeckCard({
     </Link>
   );
 
-  const hasSettings = Boolean(onDelete || onUpdate || onUpdated);
+  const hasSettings = true;
 
   const settingsButton = hasSettings ? (
     <div ref={menuRef} className="relative shrink-0">
@@ -117,6 +119,18 @@ export function DeckCard({
 
       {menuOpen && (
         <div className="animate-pop absolute right-0 top-full z-20 mt-1.5 w-48 overflow-hidden rounded-xl border-2 border-[#E5E5E5] bg-white p-1.5 shadow-[0_4px_0_#E5E5E5] dark:border-[#2B3F49] dark:bg-[#131F24] dark:shadow-[0_4px_0_#2B3F49]">
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setMenuOpen(false);
+              setSharing(true);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-extrabold uppercase tracking-[0.04em] text-[#4B4B4B] transition-colors hover:bg-[#DDF4FF] hover:text-[#1899D6] dark:text-[#F1F5F9] dark:hover:bg-[#163447] dark:hover:text-[#84D8FF]"
+          >
+            <Share2 className="h-3.5 w-3.5" strokeWidth={2.5} />
+            <span>Share</span>
+          </button>
           {(onUpdate || onUpdated) && (
             <button
               type="button"
@@ -302,6 +316,11 @@ export function DeckCard({
           }}
         />
       )}
+
+      <ShareModal
+        target={sharing ? { kind: 'deck', deck } : null}
+        onClose={() => setSharing(false)}
+      />
     </>
   );
 }

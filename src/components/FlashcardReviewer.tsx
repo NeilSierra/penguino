@@ -167,7 +167,7 @@ export function FlashcardReviewer({
       );
     }
 
-    if (current.type === 'enumeration' && answerItems.length > 1) {
+    if (current.type === 'enumeration' && answerItems.length > 0) {
       return (
         <ul className="space-y-1.5">
           {answerItems.map((item, i) => (
@@ -175,7 +175,9 @@ export function FlashcardReviewer({
               key={i}
               className="flex items-start gap-2 font-display text-lg font-bold text-[#58A700] dark:text-[#89E219] sm:text-xl"
             >
-              <span className="text-sm opacity-70">{i + 1}.</span>
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#D7FFB8] text-xs font-extrabold text-[#58A700] dark:bg-[#1F3A14] dark:text-[#89E219]">
+                {i + 1}
+              </span>
               <span className="break-words">{item}</span>
             </li>
           ))}
@@ -268,7 +270,7 @@ export function FlashcardReviewer({
             </span>
           </div>
 
-          <div className="my-auto py-4">
+          <div className="my-auto max-h-[340px] w-full overflow-y-auto py-4">
             {!flipped ? (
               <h2 className="break-words font-display text-xl font-bold leading-snug text-[#4B4B4B] dark:text-[#F1F5F9] sm:text-2xl">
                 {renderQuestionFront(current.question)}

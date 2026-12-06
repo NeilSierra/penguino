@@ -1,20 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { PenLine, Sparkles, Upload } from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Link2, PenLine, Sparkles, Upload } from 'lucide-react-native';
 import { CsvImporter } from '@/components/CsvImporter';
 import { PromptBuilder } from '@/components/PromptBuilder';
 import { QuizMaker } from '@/components/QuizMaker';
+import { TactileButton } from '@/components/TactileButton';
 import { useTheme } from '@/context/ThemeContext';
+import { extractShareCode } from '@/lib/shareService';
 import { playClick } from '@/lib/soundEffects';
 import { FONTS } from '@/theme/tokens';
 
 type CreateTab = 'maker' | 'import' | 'prompt';
 
 export default function CreateScreen() {
+  const router = useRouter();
   const { palette, resolvedTheme } = useTheme();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<CreateTab>('maker');
+  const [shareInput, setShareInput] = useState('');
+  const [shareError, setShareError] = useState<string | null>(null);
 
   useEffect(() => {
     if (params.tab === 'import' || params.tab === 'prompt' || params.tab === 'maker') {
@@ -121,7 +126,68 @@ export default function CreateScreen() {
       {tab === 'maker' ? (
         <QuizMaker />
       ) : tab === 'import' ? (
-        <CsvImporter />
+        <View style={{ gap: 14 }}>
+          <View
+            style={{
+              borderWidth: 2,
+              borderBottomWidth: 4,
+              borderRadius: 18,
+              borderColor: palette.swan,
+              backgroundColor: palette.snow,
+              padding: 16,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Link2 size={16} color={palette.blueDark} strokeWidth={2.5} />
+              <Text style={{ color: palette.brandPrimary, fontFamily: FONTS.display, fontSize: 16 }}>
+                Have a Share Link or Code?
+              </Text>
+            </View>
+            <TextInput
+              value={shareInput}
+              onChangeText={(val) => {
+                setShareInput(val);
+                if (shareError) setShareError(null);
+              }}
+              placeholder="Paste share URL or code (e.g. k7m2p9x4)"
+              placeholderTextColor={palette.hare}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={{
+                borderWidth: 2,
+                borderColor: palette.swan,
+                backgroundColor: palette.polar,
+                color: palette.eel,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 13,
+                fontFamily: FONTS.bodyMedium,
+              }}
+            />
+            {shareError ? (
+              <Text style={{ color: palette.redDark, fontFamily: FONTS.bodyBold, fontSize: 12 }}>
+                {shareError}
+              </Text>
+            ) : null}
+            <TactileButton
+              label="Open Share"
+              variant="blue"
+              onPress={() => {
+                const code = extractShareCode(shareInput);
+                if (!code) {
+                  setShareError('Enter a valid share link or code (e.g. k7m2p9x4).');
+                  return;
+                }
+                setShareError(null);
+                playClick();
+                router.push(`/share/${code}`);
+              }}
+            />
+          </View>
+          <CsvImporter />
+        </View>
       ) : (
         <PromptBuilder />
       )}

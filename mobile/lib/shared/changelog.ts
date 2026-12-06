@@ -10,6 +10,27 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: 'v1.6.0',
+    date: '2026-12-07',
+    summary:
+      'Quiz & Folder Sharing via QR Code/Link, Single-Page Quiz Lobby, All MC/All ID Format Buttons, Structured Quiz Maker Inputs, AI Prompt Modes, and Review & Audio Fixes.',
+    added: [
+      'Added Quiz & Folder Sharing via QR code and short link (/share/[code]) with Import to Library, Import & Play, and Share Link/Code paste import on Web and Mobile.',
+      'Added top-level All MC and All ID buttons to Format Conversion in the Pre-Quiz Lobby.',
+      'Added Terms & Definitions and Situational question mode toggles to AI Prompt Builder.',
+      'Added structured per-type inputs (numbered item rows for Enumeration, True/False + Replacement Term for Modified T/F), full type labels/hints, and field labels on Mobile Quiz Builder.',
+    ],
+    changed: [
+      'Rearranged the Pre-Quiz Lobby into a single-page flow (1. Question Types & Format, 2. Checking Mode, 3. Quiz Options & Limits) with Start Quiz always accessible.',
+      'Refined the master AI prompt to cover all terms, brands, tools, and apps without bloated repetition, and to default Multiple Choice questions to asking for the term.',
+    ],
+    fixed: [
+      'Fixed Mix slider edge reaching (0% MC / 0% ID) with clickable labels, snap presets, and smooth mobile touch dragging.',
+      'Fixed Enumeration answers not displaying properly in Mobile Flashcard Review and added scrollable list layout on Web.',
+      'Fixed Mobile Settings Sound Volume slider touch-drag handling and thumb alignment.',
+    ],
+  },
+  {
     version: 'v1.5.0',
     date: '2026-12-04',
     summary:
